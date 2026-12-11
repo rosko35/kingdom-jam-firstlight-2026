@@ -13,3 +13,4 @@ Genel ozet (jam sonunda Google Forms'a bu bilgiyi gireriz):
 | 2026-12-11 23:04 | origin/ali dali (Alev Diyari plani) main'e birlestirildi, cakisma yok | CLAUDE.md, AI_USAGE.md | Emre |
 | 2026-12-11 23:09 | Izometrik gorunum takim karari olarak islendi, ilgili acik nokta silindi | CLAUDE.md | Ali |
 | 2026-12-11 23:12 | origin/ali (izometrik karari) main'e birlestirildi; AI_USAGE.md cakismasi iki satir da korunarak cozuldu | CLAUDE.md, AI_USAGE.md | Emre |
+| 2026-12-11 23:15 | Rol atamalari (A/B Emre, C Kaan, D Emir) ve kendini tanitma kurali eklendi, ilgili acik nokta silindi | CLAUDE.md | Ali |

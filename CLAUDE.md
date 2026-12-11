@@ -130,12 +130,18 @@ Ilk deneme degerleri; ilk oynanabilir surumden sonra takim oynayarak ayarlar. He
 | Kamera genisligi (ortografik size) | Sovalyeler yan yanayken 14, en acik durumda 24 |
 
 ## 3. Ekip gorev dagilimi
-| Kisi | Rol | Isler |
-|---|---|---|
-| A | Programci: oyuncular | Kol girisi (4 kol), sovalye hareketi, odun isi sistemi, ruh hareketi ve yetenekleri, titresim. |
-| B | Programci: dunya ve akis | Tek ekran kamerasi, engeller, lav, sunaklar, tur akisi (geri sayim, bitis, puan), denge dosyasi. |
-| C | Modeller ve animasyon | Sovalye, ruh, odun, zemin ve engel modelleri; tum animasyonlar; Godot'ya aktarim ve AnimationTree kurulumu. |
-| D | Efekt, ses, arayuz, parkur | Parcacik efektleri, lav golgelendiricisi, ses efektleri ve muzik, oyun ici gostergeler, parkurun dizilmesi. |
+| Kisi | Kim | Rol | Isler |
+|---|---|---|---|
+| A | Emre | Programci: oyuncular | Kol girisi (4 kol), sovalye hareketi, odun isi sistemi, ruh hareketi ve yetenekleri, titresim. |
+| B | Emre | Programci: dunya ve akis | Tek ekran kamerasi, engeller, lav, sunaklar, tur akisi (geri sayim, bitis, puan), denge dosyasi. |
+| C | Kaan | Modeller ve animasyon | Sovalye, ruh, odun, zemin ve engel modelleri; tum animasyonlar; Godot'ya aktarim ve AnimationTree kurulumu. |
+| D | Emir | Efekt, ses, arayuz, parkur | Parcacik efektleri, lav golgelendiricisi, ses efektleri ve muzik, oyun ici gostergeler, parkurun dizilmesi. |
+
+Kendini tanitma kurali (Claude icin):
+- Biri oturumda kendini tanittiginda (or. "ben Kaan") yukaridaki tablodan rolunu bul ve gorevlerini ata: o rolun islerini ve "Adim adim yapim" bolumunde o harfle isaretli maddeleri, bulunulan asamadan baslayarak sirala.
+- Emre hem A hem B'dir; ikisinin islerini birlikte ata.
+- Kisi kendini tanitmadiysa is atamadan once kim oldugunu sor. Tabloda olmayan biri gelirse rol uydurma, sor.
+- Baskasinin rolune ait isi, o kisi ya da takim acikca istemeden yapma.
 
 Ortak kural: herkes kendi sahne dosyasinda calisir (`sovalye.tscn`, `ruh.tscn`, `alev_duvari.tscn`...). Ana sahneye (`alev_diyari.tscn`) sadece B dokunur.
 
@@ -441,5 +447,4 @@ Hazir varlik kullanilacaksa once paketin lisansi ve jam kurallarinin izin verip 
 1. Klasor adlari: yukaridaki Teknik bolumu `scenes/`, `scripts/`, `assets/art/`, `assets/audio/`, `ui/` diyor; plan `sahneler/`, `betikler/`, `modeller/`, `sesler/`, `efektler/`, `arayuz/` diyor. Karar verilmeden klasor olusturma.
 2. Hedef platform: Teknik bolumu WebGL/itch.io diyor; plan 4 DualSense, kol titresimi ve "baska bir bilgisayarda acilma" uzerine kurulu. Tarayicida 4 kol ve titresim destegi dogrulanmadi.
 3. Sure: plan 20 saatlik calismaya gore; jam 48 saat. Plan "oranlari koruyun" diyor, asama saatleri takvime oturtulmadi.
-4. A/B/C/D rollerinin kimde oldugu yazilmadi.
-5. "1. minigame" ve "puanlar bir sonraki minigame'e aktariliyor": diger minigame'ler ve puanin nereye aktarilacagi planda tanimli degil.
+4. "1. minigame" ve "puanlar bir sonraki minigame'e aktariliyor": diger minigame'ler ve puanin nereye aktarilacagi planda tanimli degil.
