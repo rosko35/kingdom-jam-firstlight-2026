@@ -19,6 +19,8 @@ Genel ozet (jam sonunda Google Forms'a bu bilgiyi gireriz):
 | 2026-12-11 23:37 | Asama 0: pencere 1920x1080 ve carpisma katmani adlari (1-6) eklendi; .gitignore'a build/ ve export/ eklendi (Claude, Haiku alt ajani ile; ayarlar penceresiz Godot ile dogrulandi) | project.godot, .gitignore | Emre |
 | 2026-12-11 23:38 | Asama 0: klasorler olusturuldu (scenes, scripts, assets/art, assets/audio, ui; her birinde .gitkeep); Ingilizce klasor adi karari CLAUDE.md'ye islendi, ilgili acik nokta silindi (Claude, Haiku alt ajani ile) | CLAUDE.md, scenes/, scripts/, assets/, ui/ | Emre |
 | 2026-12-11 23:40 | emre dali (Asama 0) main'e birlestirildi, cakisma yok | AI_USAGE.md | Emre |
+| 2026-12-12 00:06 | Asama 1 gri kutu prototip: denge dosyasi, cihaz numarali girdi, kapsul sovalye (kosu, sicrama, atilma), kure ruh (ucus, 12 m bag, sondurme), alev duvari, serit, izometrik kamera ve ana sahne yazildi (Claude, Sonnet alt ajani ile); seritler arasi duvar cakismasi bulunup 1 m boslukla duzeltildi; olcumler enjekte girdili Godot testiyle dogrulandi, gercek kolla denenmedi | denge.tres, scripts/*.gd, scenes/*.tscn, project.godot | Emre |
+| 2026-12-12 00:56 | emre dali (Asama 1 gri kutu prototip) main'e birlestirildi, cakisma yok | AI_USAGE.md | Emre |
 | 2026-12-12 00:12 | Claude ile CLAUDE.md, README.md, GDD.md okunup proje kurallari ozetlendi (dosya degisikligi yok) | CLAUDE.md, README.md, GDD.md | Emirhan |
 | 2026-12-12 00:12 | Claude ile git durumu kontrol edildi; yerel main origin/main'e ileri saralarak guncellendi (5 commit, force yok) | - (git) | Emirhan |
 | 2026-12-12 00:12 | Claude ile emirhan-ozellik dali main'e ileri sarildi (dal zaten vardi, kendi commiti yoktu) | - (git) | Emirhan |
@@ -30,3 +32,4 @@ Genel ozet (jam sonunda Google Forms'a bu bilgiyi gireriz):
 | 2026-12-12 00:37 | Asama 0 (D): ses veri yollari Muzik, Efekt, Ortam (Master'a bagli) Claude ile olusturuldu, Godot 4.7.2 headless ile yuklendigi dogrulandi | default_bus_layout.tres | Emirhan |
 | 2026-12-12 00:45 | Claude ile guncel main (Emre Asama 0) emirhan-ozellik'e birlestirildi; AI_USAGE.md cakismasi Emirhan'in onayiyla iki taraf da korunarak cozuldu | AI_USAGE.md | Emirhan |
 | 2026-12-12 00:47 | D: ses_calar.gd (SesCalar) Claude ile yazildi: cesitlerden rastgele secim, perde +-%10, seride gore sol/sag kaydirma; kaydirma icin EfektSol/EfektSag bus'lari (AudioEffectPanner, pan -0.3/+0.3) eklendi; Godot 4.7.2 headless testlerle dogrulandi | scripts/ses_calar.gd, default_bus_layout.tres | Emirhan |
+| 2026-12-12 02:09 | Claude ile guncel main (Emre Asama 1) emirhan-ozellik'e birlestirildi; AI_USAGE.md cakismasi Emirhan'in onayiyla iki taraf da korunarak cozuldu | AI_USAGE.md | Emirhan |
