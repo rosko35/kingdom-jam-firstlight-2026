@@ -43,7 +43,7 @@ Cadi her sovalyeye kutsal bir odun verir. Iki takim yan yana iki seritte, alevle
 - Takim renkleri: mavi / kirmizi.
 
 Planin varsayimlari (takim farkli karar verirse ilgili bolum degisir):
-- Gorsel: 3B modeller, sabit acili ortografik (izometrik) kamera. 2B sprite secilirse model ve animasyon listeleri ayni kalir, her biri sprite sayfasi olur.
+- Gorsel: 3B modeller, sabit acili ortografik (izometrik) kamera. TAKIM KARARI (kesin): oyun izometrik. Bunu tekrar sorma.
 - Ekran: tek ekran. Iki serit yan yana; tek kamera iki sovalyeyi birden kadrajda tutar.
 - Odun: isi gostergesi var; aninda yanmaz, tutusur ve ruhun kurtarmasi icin kisa sure tanir.
 - Gorev dagilimi: 2 programci, 1 modelci/animator, 1 efekt-ses-arayuz sorumlusu.
@@ -443,4 +443,3 @@ Hazir varlik kullanilacaksa once paketin lisansi ve jam kurallarinin izin verip 
 3. Sure: plan 20 saatlik calismaya gore; jam 48 saat. Plan "oranlari koruyun" diyor, asama saatleri takvime oturtulmadi.
 4. A/B/C/D rollerinin kimde oldugu yazilmadi.
 5. "1. minigame" ve "puanlar bir sonraki minigame'e aktariliyor": diger minigame'ler ve puanin nereye aktarilacagi planda tanimli degil.
-6. 3B izometrik mi 2B sprite mi: plan 3B varsayiyor, takim onayi yazilmadi.
