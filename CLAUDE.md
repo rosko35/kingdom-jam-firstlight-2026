@@ -21,3 +21,426 @@
 - Her AI destekli degisiklikten sonra `AI_USAGE.md` dosyasina tek satir ekle: ne, hangi dosya, kim yaptirdi.
 - Bu dosya dogru tutulur. AI kullanimini asla eksik veya yanlis yazma, jam kurallari beyan disi kullanimi diskalifiye sayar.
 - Harici asset (gorsel, ses, font, kutuphane) `CREDITS.md` dosyasina kaynak ve lisansiyla yazilir.
+
+---
+
+# Oyun: Alev Diyari - Yapim Plani
+
+Kaynak: takimin "Alev Diyari - Yapim Plani" belgesi (The Bond, 1. minigame, yerel 2v2, kol destekli).
+
+## Plana baglilik (Claude icin kural)
+- Bu bolum oyunun tek kaynagidir. Mekanik, deger, engel, kontrol, sahne yapisi ve kapsam buradan alinir.
+- Burada yazmayan bir mekanik, engel, yetenek, ekran, mod ya da ozellik EKLEME. "Iyi olur" diye kendiliginden bir sey onerip kodlama.
+- Burada yazan bir degeri ya da davranisi kendiliginden degistirme. Denge degisikligi takim oynayip karar verince yapilir.
+- Plan bir seyi acik birakiyorsa ya da iki yer celisiyorsa tahmin etme, takima sor. Bilinen celiskiler en altta "Acik noktalar" basliginda.
+- "Sure kalirsa" basligindaki isler, sart isler bitmeden ve takim acikca istemeden yapilmaz.
+- Takim plani degistirirse once bu dosya guncellenir, sonra kod.
+
+## 1. Ozet
+Cadi her sovalyeye kutsal bir odun verir. Iki takim yan yana iki seritte, alevlerle dolu bir parkurda ayni anda kosar. Sovalye odunu yakmadan bitise tasir; esinin ruhu onundeki alevleri kisa sureligine sondurur. Arkadan lav gelir, yavas kalan takim yanar.
+
+- Tek tur: 75-90 saniye. Oyuncu: 4 (takim basina 1 sovalye + 1 ruh).
+- Takim renkleri: mavi / kirmizi.
+
+Planin varsayimlari (takim farkli karar verirse ilgili bolum degisir):
+- Gorsel: 3B modeller, sabit acili ortografik (izometrik) kamera. 2B sprite secilirse model ve animasyon listeleri ayni kalir, her biri sprite sayfasi olur.
+- Ekran: tek ekran. Iki serit yan yana; tek kamera iki sovalyeyi birden kadrajda tutar.
+- Odun: isi gostergesi var; aninda yanmaz, tutusur ve ruhun kurtarmasi icin kisa sure tanir.
+- Gorev dagilimi: 2 programci, 1 modelci/animator, 1 efekt-ses-arayuz sorumlusu.
+
+## 2. Mekanikler
+
+### 2.1 Sovalye
+- Hareket: sol analog cubukla 8 yonlu kosu. Kendi seridinin disina cikamaz.
+- Sicrama: zemindeki bosluklari ve alcak alevleri asar. Sabit yukseklik, havada yon kontrolu var.
+- Atilma: kisa, hizli ileri hamle. Alevin icinden gecirir ama odunu isitir; bekleme suresi var.
+- Odunu sarma: basili tutuldugunda odunu pelerinine sarar: isinma yariya iner, kosu hizi %40 duser.
+
+### 2.2 Kutsal odun (isi gostergesi)
+- Isi 0-100. Alev alaninin icindeyken artar, disindayken yavasca duser.
+- 100 olunca odun tutusur. 3 saniyelik geri sayim baslar; kol titrer, odun alev alir.
+- Kurtarma: ruh bu 3 saniye icinde odunun ustune gelip sondururse isi 50'ye iner, oyun devam eder. Oyundaki "bag" ani budur.
+- Kurtarilamazsa: odun yanar; sovalye oldugu yerde 2,5 saniye diz coker, cadi yeni odun verir. Geri isinlanma yok; ceza kaybedilen zamandir, lav durmaz.
+
+### 2.3 Ruh
+- Hareket: serbest ucar, engellerden ve bosluklardan etkilenmez. Sovalyeden en fazla 12 m uzaklasabilir; bag gerilir ve geri ceker.
+- Sondurme: yakinindaki alevi 3 saniye sondurur. Her kullanim enerji harcar; enerji kendiliginden dolar.
+- Odunu kurtarma: ayni tus, tutusmus odunun yanindayken odunu sondurur. Enerji harcamaz, 4 saniye bekleme suresi var.
+- Ruh ruzgari: enerji tam doluyken kullanilir; sovalyeye 2 saniye %30 hiz verir, enerjinin tamamini harcar.
+
+### 2.4 Engeller (yalnizca bu alti engel var)
+| Engel | Davranis | Nasil asilir |
+|---|---|---|
+| Alev duvari | Seridin bir kismini kapatan sabit alev. | Ruh sondurur ya da yandan dolasilir. |
+| Alev gayzeri | Yerdeki delikten 1 sn uyari, 1,5 sn puskurme, 2 sn bosluk dongusu. | Zamanlamayla gecilir; ruh sondururse bir dongu atlar. |
+| Yuvarlanan ates topu | Seridi enine, ileri geri kat eder. | Sicrama ya da ruhun sondurmesi. |
+| Yanan kopru | Ustune basilinca 1,5 sn sonra coker; alti lav. | Durmadan gecilir. Ruh sonduremez. |
+| Kor yagmuru | Yerde kirmizi halka belirir, 1 sn sonra kor duser. | Halkadan cikilir; ruh havadaki koru sondurebilir. |
+| Kizgin zemin | Ustunde duruldugu surece odunu yavasca isitir. | Hizli gecilir ya da odun sarilir. |
+
+### 2.5 Lav
+- Baslangictan 8 saniye sonra parkurun basindan ilerlemeye baslar, iki seritte ayni hizadadir.
+- Hizi parkur boyunca artar; hatasiz kosan sovalye her zaman onunde kalabilir.
+- Sovalyeye degdigi an o takim yanar ve turu kaybeder.
+- Ondeki lavi ceker: lav, ondeki sovalyenin 32 m'den fazla gerisinde kalamaz; gerekirse hizlanip arayi kapatir. Boylece iki sovalye hep ayni ekrana sigar.
+- Lav yaklastikca o takimin seridi kizarir, gurleme sesi yukselir, kol titrer.
+
+### 2.6 Sunaklar
+Parkur 3 bolum; her bolumun sonunda her seritte bir sunak. Sovalye gecince sunak yanar, odunun isisi sifirlanir, ruhun enerjisi dolar. Sunak donus noktasi (checkpoint) DEGILDIR.
+
+### 2.7 Kazanma ve cadinin puani
+| Durum | Sonuc | Puan |
+|---|---|---|
+| Odunla bitise ilk varan takim | Turu kazanir | 3 |
+| Bitise ikinci varan takim | Kaybeder ama tamamlamistir | 1 |
+| Lavda yanan takim | Kaybeder | 0 |
+| Iki takim da yanarsa | Daha uzaga giden kazanir | Kazanan 2, diger 0 |
+
+### 2.8 Kontroller (PS5 DualSense)
+| Tus | Sovalye | Ruh |
+|---|---|---|
+| Sol analog | Kosu | Ucus |
+| Carpi | Sicrama | Sondurme / odunu kurtarma |
+| Kare | Atilma | Ruh ruzgari |
+| R2 (basili) | Odunu sarma | - |
+| Options | Duraklat | Duraklat |
+
+### 2.9 Baslangic denge degerleri
+Ilk deneme degerleri; ilk oynanabilir surumden sonra takim oynayarak ayarlar. Hepsi tek bir kaynak dosyasinda (or. `denge.tres`) tutulur, koda gomulmez.
+
+| Deger | Baslangic |
+|---|---|
+| Parkur uzunlugu | 240 m (3 bolum x 80 m) |
+| Serit genisligi | 8 m |
+| Sovalye kosu hizi | 5 m/sn |
+| Atilma | 12 m/sn, 0,25 sn surer, 1,2 sn bekleme, oduna +20 isi |
+| Sicrama | 1,2 m yukseklik, yaklasik 3 m mesafe |
+| Odun isinmasi | Alev icinde +60/sn, kizgin zeminde +15/sn, disarida -15/sn |
+| Tutusma suresi | 3 sn |
+| Yeni odun bekleme suresi | 2,5 sn |
+| Ruh ucus hizi | 9 m/sn |
+| Ruh bag siniri | 12 m |
+| Sondurme | 2,5 m menzil, alev 3 sn sonuk kalir, 25 enerji |
+| Odunu kurtarma | Isi 50'ye iner, enerji harcamaz, 4 sn bekleme |
+| Ruh ruzgari | 2 sn, +%30 hiz, enerjinin tamami |
+| Odunu sarma | Isinma yariya, kosu hizi -%40 |
+| Ruh enerjisi | 100 ust sinir, +12/sn dolum |
+| Lav | 8 sn gecikme, 3 m/sn ile baslar, bitiste 4,6 m/sn |
+| Lavin ondekine en fazla uzakligi | 32 m |
+| Kamera genisligi (ortografik size) | Sovalyeler yan yanayken 14, en acik durumda 24 |
+
+## 3. Ekip gorev dagilimi
+| Kisi | Rol | Isler |
+|---|---|---|
+| A | Programci: oyuncular | Kol girisi (4 kol), sovalye hareketi, odun isi sistemi, ruh hareketi ve yetenekleri, titresim. |
+| B | Programci: dunya ve akis | Tek ekran kamerasi, engeller, lav, sunaklar, tur akisi (geri sayim, bitis, puan), denge dosyasi. |
+| C | Modeller ve animasyon | Sovalye, ruh, odun, zemin ve engel modelleri; tum animasyonlar; Godot'ya aktarim ve AnimationTree kurulumu. |
+| D | Efekt, ses, arayuz, parkur | Parcacik efektleri, lav golgelendiricisi, ses efektleri ve muzik, oyun ici gostergeler, parkurun dizilmesi. |
+
+Ortak kural: herkes kendi sahne dosyasinda calisir (`sovalye.tscn`, `ruh.tscn`, `alev_duvari.tscn`...). Ana sahneye (`alev_diyari.tscn`) sadece B dokunur.
+
+## 4. Adim adim yapim
+Sureler toplam yaklasik 20 saatlik calismaya gore; jam suresi farkliysa oranlar korunur. Her asamanin sonunda oyun calisir durumda olmali.
+
+**Asama 0 - Kurulum (1 saat, herkes)**
+- Git deposu, Godot 4.7.2 projesi, .gitignore. (B)
+- Klasorler: `sahneler/`, `betikler/`, `modeller/`, `sesler/`, `efektler/`, `arayuz/`. (B) (bkz. Acik noktalar)
+- Proje Ayarlari: pencere 1920x1080, esnetme modu `canvas_items`; carpisma katmanlari 5.3'teki tabloya gore adlandirilir. (B)
+- 4 kol baglanir, Godot'nun hepsini ayri cihaz gordugu dogrulanir. (A)
+- Olcek: 1 birim = 1 metre, sovalye 1,8 m. (C)
+- Ses veri yollari: Muzik, Efekt, Ortam. (D)
+
+**Asama 1 - Gri kutu prototip (4 saat)**
+- Kapsul sovalye: kosu, sicrama, atilma. Girdiyi cihaz numarasina gore okuyan `OyuncuGirdisi` betigi. (A)
+- Kure ruh: ucus, sovalyeye 12 m bag siniri. (A)
+- Yan yana iki duz serit ve iki sovalyeyi kadrajlayan tek ortografik kamera (mesafeye gore uzaklasir). (B)
+- Kirmizi kutudan alev duvari: icine girince sinyal verir, `sondur(sure)` fonksiyonu var. (B)
+- Sovalye, ruh ve odun icin kaba taslak modeller. (C)
+- Yer tutucu sesler: adim, sondurme, tutusma. Gostergelerin kagit taslagi. (D)
+- Hedef: iki takim yan yana kosabiliyor, ruh kutuyu kapatip acabiliyor.
+
+**Asama 2 - Cekirdek dongu (5 saat)**
+- Odun isi sistemi: isinma, soguma, tutusma, 3 sn sayac, yaninca 2,5 sn bekleme ve yeni odun. (A)
+- Ruhun sondurmesi, enerji, odunu kurtarma, ruh ruzgari. (A)
+- Lav: ilerleyen alan, hiz egrisi, ondekine 32 m siniri, degince takimi eleme. (B)
+- Sunaklar, bitis cizgisi, tur akisi: geri sayim -> oyun -> sonuc -> puan. (B)
+- Sovalye ve ruhun son modelleri, iskelet ve ilk uc animasyon: bekleme, kosu, sicrama. (C)
+- Gostergeler: odun isisi, ruh enerjisi, lav mesafesi, ilerleme cubugu. (D)
+- Hedef: bastan sona oynanabilen, kazanani belli, cirkin ama eksiksiz bir tur. Bu noktada dort kisi birlikte oynayip denge degerlerini ayarlar.
+
+**Asama 3 - Engeller ve parkur (4 saat)**
+- Gayzer, ates topu, yanan kopru. (B)
+- Kor yagmuru, kizgin zemin; titresim olaylari. (A)
+- Engel modelleri ve zemin karolari; kalan sovalye animasyonlari. (C)
+- Parkur dizilir: 1. bolum ogretir (tek tek engeller), 2. bolum birlestirir, 3. bolum sikistirir. Iki serit birebir ayni. (D)
+- Hedef: tam uzunlukta parkur, tum engeller calisiyor.
+
+**Asama 4 - Gorsellik ve ses (4 saat)**
+- AnimationTree baglantilari: hareket durumuna gore gecisler. (A + C)
+- Kamera sarsintisi, vurus aninda kisa duraksama, kamera yakinlasma sinirlarinin ayari. (B)
+- Ruh animasyonlari, yari saydam ruh golgelendiricisi, dekor modelleri. (C)
+- Alev, duman, buhar, kivilcim parcaciklari; lav golgelendiricisi; tum ses efektleri ve muzik. (D)
+
+**Asama 5 - Test ve teslim (2 saat, herkes)**
+- Ekip disindan dort kisiye aciklama yapmadan oynatilir; takildiklari yerler not edilir.
+- Denge son kez ayarlanir: iki takim da genelde bitise varabilmeli, lav son bolumde tehdit olmali.
+- Teslim oncesi kontrol listesi (bolum 11) bastan sona gecilir.
+- Disa aktarilir, temiz bir bilgisayarda dort kolla denenir.
+
+## 5. Godot teknik kurulum
+
+### 5.1 Ana sahne agaci
+```
+AlevDiyari (Node)                  <- tur akisi betigi
+├─ Dunya (Node3D)
+│  ├─ Serit1 (Node3D)              <- zemin, engeller, sunaklar
+│  ├─ Serit2 (Node3D)              <- Serit1 sahnesinin kopyasi, X ekseninde kaydirilmis
+│  ├─ Lav (Area3D)
+│  ├─ Sovalye1, Ruh1, Sovalye2, Ruh2
+│  ├─ WorldEnvironment, DirectionalLight3D
+│  ├─ Kamera (Camera3D)            <- iki sovalyeyi kadrajlayan betik
+├─ Arayuz (CanvasLayer)
+└─ Sesler (Node)                   <- muzik ve ortam sesleri
+```
+
+### 5.2 Dikkat edilecek noktalar
+- Dort kol: Giris Haritasi eylemleri oyunculari ayirmaz. Her oyuncuya bir cihaz numarasi verilir, girdi dogrudan o cihazdan okunur:
+```gdscript
+# oyuncu_girdisi.gd
+@export var cihaz := 0
+func yon() -> Vector2:
+    var v := Vector2(Input.get_joy_axis(cihaz, JOY_AXIS_LEFT_X),
+                     Input.get_joy_axis(cihaz, JOY_AXIS_LEFT_Y))
+    return v if v.length() > 0.2 else Vector2.ZERO
+func sicrama() -> bool:
+    return Input.is_joy_button_pressed(cihaz, JOY_BUTTON_A)   # DualSense: Carpi
+func titret(zayif: float, guclu: float, sure: float) -> void:
+    Input.start_joy_vibration(cihaz, zayif, guclu, sure)
+```
+- Tek ekran kamerasi: hayattaki iki sovalyenin orta noktasini yumusakca takip eder, aralarindaki mesafeye gore `size` degerini 14 ile 24 arasinda degistirir. Bir takim elenince kalan sovalyeye odaklanir.
+- Izometrik kamera: Camera3D, projeksiyon Orthogonal, donus X = -35, Y = 45 derece. Parkur ekranda sol alttan sag uste uzanir; kadrajin alt kenarinda lav, ustunde sovalyelerin onundeki en az iki engel gorunur.
+- Alevler: her engel bir Area3D; ortak bir temel betikten turer ve `sondur(sure)` fonksiyonu vardir. Ruh, menzilindeki `sondurulebilir` grubundaki en yakin dugumu cagirir.
+- Seritlerin esitligi: parkur tek sahne (`serit.tscn`) olarak kurulur, ana sahnede iki kez kullanilir.
+- Sesler: dunyadaki sesler normal AudioStreamPlayer ile calinir (konumlu degil). Sol seridin sesleri hafif sola, sagdakinin hafif saga kaydirilir.
+
+### 5.3 Carpisma katmanlari
+| Katman | Ad | Kim kullanir |
+|---|---|---|
+| 1 | Zemin | Zemin karolari, kopruler, duvarlar |
+| 2 | Sovalye | Sovalyelerin govdesi |
+| 3 | Ruh | Ruhlarin algilama alani |
+| 4 | Tehlike | Alevler, ates topu, kor, kizgin zemin |
+| 5 | Lav | Lav alani ve kopru altindaki lav |
+| 6 | Tetikleyici | Sunaklar, bitis cizgisi, kopru basma alani |
+
+## 6. Modeller
+Oncelik: Sart = onsuz oyun anlasilmaz; Iyi olur = Asama 4'te; Kalirsa = sure artarsa. Uslup: dusuk poligonlu, duz renkli.
+
+| Model | Ayrinti | Oncelik |
+|---|---|---|
+| Sovalye | Tek model, iskeletli, 3-5 bin ucgen. Pelerin ve migfer tuyu takim renginde. Bir elinde odun icin kemik yuvasi. | Sart |
+| Ruh | Belden asagisi duman gibi incelen yari saydam kadin silueti, basit iskelet (govde, kollar, bas, 3 kuyruk kemigi). Takim renginde parlar. | Sart |
+| Kutsal odun | Runlu kisa kutuk. Uc hal, tek modelde malzeme degisimiyle: saglam, tuten (runler turuncu), yanan. | Sart |
+| Zemin karolari | 4x4 m bazalt karo: duz, catlak, kenar, kose. Kizgin zemin icin kor damarli ayri karo. | Sart |
+| Lav yuzeyi | Duz duzlem; hareketi golgelendirici verir. On kenar icin kabaran dalga modeli. | Sart |
+| Alev duvari tabani | Uzun yarik ya da komur hendegi. Alevin kendisi parcaciktir. | Sart |
+| Gayzer deligi | Kenarlari kararmis yuvarlak delik; uyari sirasinda ici parlar. | Sart |
+| Ates topu | Catlaklarindan isik sizan kaya kuresi. | Sart |
+| Yanan kopru | 4-5 ayri tahta kalas (cokerken dagilsin) ve iki zincir. | Sart |
+| Sunak | Tas kaide ve mesale kabi; iki hal: sonuk, yaniyor. | Sart |
+| Bitis kapisi | Tas kemer ve cadinin muhru; varista acilan iki kanat. | Sart |
+| Kor parcasi | Kucuk, koseli parlak tas. | Iyi olur |
+| Serit ayirici | Iki serit arasinda alcak obsidyen duvar ya da lav kanali. | Iyi olur |
+| Dekor | Sivri kayalar, komurlesmis agac, iskelet kalintisi, kirik sutun. | Iyi olur |
+| Cadi | Baslangicta ve bitiste duran sabit pozlu figur ya da heykel. | Kalirsa |
+
+## 7. Animasyonlar
+
+### 7.1 Sovalye
+Tum animasyonlarda sol el odunu gogse yakin tutar; odun sol el kemigine baglidir.
+
+| Animasyon | Dongu | Aciklama | Oncelik |
+|---|---|---|---|
+| Bekleme | Evet | Nefes alir, odunu kollar, arada arkaya bakar. | Sart |
+| Kosu | Evet | Odunu koruyarak one egik kosu; 8 yonde govde donusuyle. | Sart |
+| Sicrama: kalkis | Hayir | 0,15 sn comelip itme. | Sart |
+| Sicrama: havada | Evet | Bacaklar toplu, pelerin dalgalanir. | Sart |
+| Sicrama: inis | Hayir | 0,2 sn dizleri kirarak yere basma. | Sart |
+| Atilma | Hayir | Omuz onde, pelerinle yuzunu kapatarak ileri firlama. | Sart |
+| Odunu sarma | Evet | Pelerini odunun ustune kapatip kambur, yavas yuruyus. | Sart |
+| Odun tutustu | Evet | Odunu kol boyu uzakta tutup telasla kosma. | Sart |
+| Lavda olum | Hayir | Geriye sendeleyip lavda kaybolma; odunu havaya kaldirir. | Sart |
+| Odun yandi | Hayir | Kule bakip dizlerinin ustune cokme (1 sn). | Iyi olur |
+| Yeni odunu alma | Hayir | Onunde beliren odunu yakalayip ayaga kalkma (1,5 sn). | Iyi olur |
+| Zafer | Evet | Odunu basinin ustune kaldirma. | Iyi olur |
+| Yenilgi | Evet | Yere cokup basini egme. | Iyi olur |
+| Geri sayim durusu | Evet | Kosuya hazir, one egik bekleme. | Kalirsa |
+
+### 7.2 Ruh
+| Animasyon | Dongu | Aciklama | Oncelik |
+|---|---|---|---|
+| Suzulme | Evet | Yerinde hafifce yukselip alcalir, kuyruk dalgalanir. | Sart |
+| Ucus | Evet | Gidis yonune egilir, kollar geride, kuyruk uzar. | Sart |
+| Sondurme | Hayir | Iki elini one uzatip ufler; 0,4 sn. | Sart |
+| Odunu kurtarma | Hayir | Sovalyenin eline egilip odunu avuclarina alir. | Iyi olur |
+| Ruh ruzgari | Hayir | Kollarini acip sovalyeyi arkadan iter. | Iyi olur |
+| Enerji bitti | Evet | Soluklasir, omuzlari duser, titrer. | Iyi olur |
+| Bag gerildi | Hayir | Sovalyeye dogru geri cekilirken elini uzatir. | Kalirsa |
+| Sevinc / uzuntu | Evet | Tur sonu: sovalyenin cevresinde doner / yuzunu kapatir. | Kalirsa |
+
+### 7.3 Cevre ve kamera
+| Oge | Animasyon | Nasil yapilir |
+|---|---|---|
+| Alev duvari | Yanma, sonme (0,3 sn kuculme), yeniden alevlenme (0,5 sn). | Parcacik yayimini ac/kapat + isik enerjisini Tween ile degistir. |
+| Gayzer | Uyari parlamasi, puskurme, sonme. | AnimationPlayer: malzeme parlamasi ve parcacik tetikleme. |
+| Ates topu | Yuvarlanma. | Kodla dondurme ve ileri geri hareket. |
+| Yanan kopru | Titreme (1,5 sn), kalaslarin dusmesi. | Kalaslari RigidBody3D'ye cevirip birakma. |
+| Kor yagmuru | Halkanin daralmasi, korun dusmesi, carpma. | Tween + parcacik. |
+| Sunak | Yanma ani: alevin yukselmesi. | AnimationPlayer. |
+| Bitis kapisi | Kanatlarin acilmasi. | AnimationPlayer. |
+| Lav | Yuzey akisi, on dalganin kabarmasi. | Golgelendirici (kayan gurultu dokusu). |
+| Odun | Runlerin isiya gore parlamasi. | Isi degerini malzemenin emisyon gucune baglama. |
+| Kamera | Sarsinti (tutusma, gayzer, kopru cokusu); acildikca uzaklasma, yaklastikca yakinlasma. | Kamera betiginde gurultu tabanli sarsinti. |
+
+## 8. Gorsel efektler
+| Efekt | Nerede | Not |
+|---|---|---|
+| Alev | Tum ates engelleri | GPUParticles3D, yukari dogru, saridan kirmiziya renk gecisi, eklemeli karisim. |
+| Duman | Alevlerin ustu, yanan odun | Seyrek, koyu gri, yavas. |
+| Kivilcim | Alevler, ates topu, lav | Kucuk, hizli, kisa omurlu. |
+| Buhar patlamasi | Sondurme ani | Beyaz, tek seferlik, hizli dagilir. Sondurmenin en onemli gorsel karsiligi. |
+| Ruh izi | Ruhun arkasi | Takim renginde soluk parcacik seridi. |
+| Bag cizgisi | Sovalye ile ruh arasi | Ince, parlak cizgi; gerildikce titrer ve rengi acilir. |
+| Odun tuttu / tutustu | Odun | Isi 60'i gecince ince duman, 100'de alev. |
+| Ruzgar cizgileri | Ruh ruzgari sirasinda sovalye | Arkaya dogru beyaz cizgiler. |
+| Toz | Kosu, inis, atilma | Ayak altinda kucuk bulut. |
+| Lav kabarcigi ve isi pusu | Lav | Yuzeyde patlayan kabarciklar; sure kalirsa ekran bukulmesi. |
+| Kor uyari halkasi | Kor yagmuru | Yerde daralan kirmizi halka. |
+| Serit kizarmasi | Lav yaklasinca | Tehlikedeki takimin seridinde zemini kaplayan kirmizi parlama. |
+| Takim halkasi | Dort karakterin ayak alti | Takim renginde ince halka. |
+
+## 9. Ses
+Bicim: kisa efektler `.wav`, muzik ve ortam donguleri `.ogg`. Sik calan seslerin (adim, kivilcim) 3-4 cesidi olur, her calista perde +-%10 oynatilir.
+
+### 9.1 Sovalye
+| Ses | Ne zaman | Not |
+|---|---|---|
+| Adim (tas zemin) | Kosarken her adimda | 4 cesit; zirh singirtisi ustune bindirilmis. |
+| Adim (tahta kopru) | Koprude | 3 cesit, boguk ve catirtili. |
+| Sicrama | Kalkis | Kisa efor sesi + kumas hisirtisi. |
+| Inis | Yere basinca | Agir zirh tok sesi. |
+| Atilma | Atilma ani | Hizli "vuss" + pelerin. |
+| Odunu sarma | R2 basilinca / birakilinca | Kumas sarma, kumas acma. |
+| Aci sesi | Aleve degince | Kisa inleme; 2 cesit. |
+| Lavda olum | Lav yakalayinca | Ciglik + cizirti, sonu boguk. |
+
+### 9.2 Kutsal odun
+| Ses | Ne zaman | Not |
+|---|---|---|
+| Tutme | Isi 60'i gecince, dongu | Hafif cizirti; isi arttikca sesi yukselir. |
+| Tutusma | Isi 100 olunca | Sert alevlenme; oyunun en belirgin uyari sesi. |
+| Yanma sayaci | Tutusma suresince, dongu | Hizlanan citirti ya da kalp atisi. |
+| Kurtarildi | Ruh odunu sondurunce | "Tisss" + yumusak can. |
+| Yandi | Sayac bitince | Kuru catirti + kule donusme. |
+| Yeni odun | Cadi yenisini verince | Kisa, tekinsiz fisilti. |
+
+### 9.3 Ruh
+| Ses | Ne zaman | Not |
+|---|---|---|
+| Suzulme | Surekli, dongu | Cok hafif ugultu; hiza gore perdesi yukselir. |
+| Sondurme | Yetenek kullanilinca | Ufleme + buhar tislamasi. |
+| Enerji yetersiz | Enerji yokken tusa basinca | Kisik, bos bir "puf". |
+| Enerji doldu | Enerji 100 olunca | Tek, ince can. |
+| Ruh ruzgari | Yetenek kullanilinca | Yukselen ruzgar + koro benzeri tek nota. |
+| Bag gerildi | Menzil sinirinda | Gerilen tel sesi. |
+
+### 9.4 Engeller ve lav
+| Ses | Ne zaman | Not |
+|---|---|---|
+| Alev duvari | Yanarken, dongu | Gur ates ugultusu. |
+| Alev sondu | Ruh sondurunce | Tislama; sondurme sesiyle ust uste biner. |
+| Alev yeniden yandi | 3 sn sonra | Kisa alevlenme; oyuncuya uyari. |
+| Gayzer uyarisi | Puskurmeden 1 sn once | Yukselen tislama. |
+| Gayzer puskurmesi | Puskurme ani | Patlamali gurleme. |
+| Ates topu | Yuvarlanirken, dongu | Tas yuvarlanmasi + ates. |
+| Kopru catirtisi | Basilinca | Gerilen tahta ve zincir. |
+| Kopru cokusu | 1,5 sn sonra | Kirilma + lava dusen parcalarin cizirtisi. |
+| Kor dususu | Havadayken | Alcalan islik. |
+| Kor carpmasi | Yere degince | Tok patlama + kivilcim. |
+| Kizgin zemin | Ustundeyken, dongu | Hafif cizirti. |
+| Lav gurlemesi | Surekli, dongu | Derin ugultu; lav yaklastikca yukselir. |
+| Lav kabarcigi | Rastgele | "Glup" sesleri, 3 cesit. |
+| Lav alarmi | Lav 6 m'den yakinken | Hizlanan davul ya da nabiz. |
+
+### 9.5 Oyun akisi ve arayuz
+| Ses | Ne zaman | Not |
+|---|---|---|
+| Cadinin acilis sozu | Tur basinda | Kisa kahkaha ya da tek cumle; seslendirme yoksa yalnizca kahkaha. |
+| Geri sayim | 3, 2, 1 | Uc davul vurusu. |
+| Basla | Tur baslangici | Gong ya da boru. |
+| Sunak yandi | Sovalye sunaktan gecince | Alevlenme + onay cani. |
+| Bitise varis | Ilk takim kapidan gecince | Tas kapi acilmasi + zafer ezgisi. |
+| Tur kaybedildi | Kaybeden takim icin | Dusen, kisa ezgi. |
+| Puan verme | Cadi puan dagitirken | Her puan icin bozuk para / run sesi. |
+| Menu: gezinme, onay, geri | Menulerde | Uc kisa, kuru ses. |
+| Oyuncu katildi | Kol baglanip tusa basinca | Takima gore iki farkli nota. |
+| Duraklat | Options | Tum seslerin kisildigi kisa "vup". |
+
+### 9.6 Muzik ve ortam
+- Ana muzik: davul agirlikli, gergin, 60-90 sn'lik dongu.
+- Son bolum katmani: ondeki sovalye 3. bolume girince eklenen daha hizli vurmali katman. Ayni tempoda iki ayri dosya, ikincisinin sesi acilir.
+- Zafer ve yenilgi ezgileri: 3-5 saniyelik iki kisa parca.
+- Ortam: uzak gurleme, ruzgar ve arada uzak patlamalar iceren dongu.
+
+### 9.7 Kol titresimi
+| Olay | Kim | Titresim |
+|---|---|---|
+| Odun isiniyor (60 ustu) | Sovalye | Hafif, surekli; isiyla artar. |
+| Odun tutustu | Sovalye ve ruh | Guclu, kesik kesik, 3 sn. |
+| Sondurme basarili | Ruh | Kisa, tek vurus. |
+| Lav yakin | Sovalye | Dusuk, ugultulu; mesafe azaldikca artar. |
+| Gayzer / kopru cokusu yakinda | Sovalye | Orta, 0,3 sn. |
+| Inis, atilma | Sovalye | Cok kisa, hafif. |
+
+## 10. Arayuz
+- Odun isi gostergesi: sovalyenin basinin ustunde, dunyaya bagli kucuk cubuk; maviden kirmiziya doner, tutusunca yanip soner.
+- Ruh enerjisi: ruhun cevresinde halka; dolunca parlar.
+- Ilerleme cubugu: ekranin ust ortasinda; iki sovalyenin ve lavin konumu tek cizgide.
+- Takim etiketleri: sol ve sag ust kosede takim rengi ve oyuncu simgeleri; seritlerin zemin kenarlari da takim renginde.
+- Geri sayim ve sonuc ekrani: buyuk rakamlar; sonucta kazanan, sureler ve cadinin verdigi puan.
+- Ilk 5 saniye tus ipuclari: her karakterin ustunde tus simgeleri. Ayri bir ogretici bolum YOK.
+
+## 11. Teslim oncesi kontrol listesi
+- Dort kol da dogru karaktere bagli; oyun sirasinda bir kol kopunca oyun durakliyor.
+- Iki serit birebir ayni; hicbir takimin yolu daha kisa ya da kolay degil.
+- Odun tutusunca ruhun kurtarmasi icin sure gercekten yetiyor.
+- Kamera en uzak durumdayken bile dort karakter ve odun isi gostergeleri okunuyor.
+- Ondeki sovalye ne kadar acarsa acsin iki sovalye de ekranda kaliyor; bir takim elenince kamera digerine geciyor.
+- Iki takim ayni karede bitirirse ya da ayni karede yanarsa sonuc belli.
+- Ruh, sovalyeden uzaklasip ekran disinda kaybolamiyor.
+- Sondurulen alev yeniden yanarken sovalye icindeyse haksiz olum olmuyor (yanmadan once 0,5 sn uyari).
+- Atilma ile duvarlarin ya da serit ayiricinin icinden gecilemiyor.
+- Her sesin duzeyi dengeli; odun tutusmasi ve lav alarmi muzigin ustunden duyuluyor.
+- Tur bitince puanlar bir sonraki minigame'e aktariliyor.
+- Oyun, disa aktarilmis haliyle baska bir bilgisayarda aciliyor.
+
+## 12. Sure kalirsa (takim acikca istemeden yapilmaz)
+- Karsi seride mudahale: ruh sondurdugu alevi "toplar" ve bir tusla rakip seride kisa omurlu alev olarak birakir. Ilk eklenecek ozellik budur.
+- Ikinci parkur duzeni: ayni engellerle farkli dizilim.
+- Cadinin mudahalesi: geride kalan takimin onundeki bir alevi sondurur ya da ondekinin onune kor yagdirir.
+
+## 13. Ucretsiz kaynaklar
+Hazir varlik kullanilacaksa once paketin lisansi ve jam kurallarinin izin verip vermedigi kontrol edilir; kullanilan her sey `CREDITS.md`'ye yazilir.
+- KayKit, Quaternius, Kenney: dusuk poligonlu karakter, zindan ve dekor paketleri.
+- Mixamo: insansi iskelete hazir kosu, sicrama, dusme animasyonlari.
+- Freesound, Kenney ses paketleri: ates, adim, arayuz sesleri.
+- jsfxr: tarayicida hizli arayuz ve uyari sesi uretimi.
+- Audacity: kesme, dongu yapma, ses duzeyi esitleme.
+
+## Acik noktalar (takim karar verecek, Claude tahmin etmez)
+1. Klasor adlari: yukaridaki Teknik bolumu `scenes/`, `scripts/`, `assets/art/`, `assets/audio/`, `ui/` diyor; plan `sahneler/`, `betikler/`, `modeller/`, `sesler/`, `efektler/`, `arayuz/` diyor. Karar verilmeden klasor olusturma.
+2. Hedef platform: Teknik bolumu WebGL/itch.io diyor; plan 4 DualSense, kol titresimi ve "baska bir bilgisayarda acilma" uzerine kurulu. Tarayicida 4 kol ve titresim destegi dogrulanmadi.
+3. Sure: plan 20 saatlik calismaya gore; jam 48 saat. Plan "oranlari koruyun" diyor, asama saatleri takvime oturtulmadi.
+4. A/B/C/D rollerinin kimde oldugu yazilmadi.
+5. "1. minigame" ve "puanlar bir sonraki minigame'e aktariliyor": diger minigame'ler ve puanin nereye aktarilacagi planda tanimli degil.
+6. 3B izometrik mi 2B sprite mi: plan 3B varsayiyor, takim onayi yazilmadi.
