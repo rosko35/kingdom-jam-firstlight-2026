@@ -151,7 +151,7 @@ Sureler toplam yaklasik 20 saatlik calismaya gore; jam suresi farkliysa oranlar 
 
 **Asama 0 - Kurulum (1 saat, herkes)**
 - Git deposu, Godot 4.7.2 projesi, .gitignore. (B)
-- Klasorler: `sahneler/`, `betikler/`, `modeller/`, `sesler/`, `efektler/`, `arayuz/`. (B) (bkz. Acik noktalar)
+- Klasorler: `scenes/`, `scripts/`, `assets/art/`, `assets/audio/`, `ui/`. (B) TAKIM KARARI (kesin): Ingilizce klasor adlari. Dosya, sahne ve betik adlari plandaki gibi kalir.
 - Proje Ayarlari: pencere 1920x1080, esnetme modu `canvas_items`; carpisma katmanlari 5.3'teki tabloya gore adlandirilir. (B)
 - 4 kol baglanir, Godot'nun hepsini ayri cihaz gordugu dogrulanir. (A)
 - Olcek: 1 birim = 1 metre, sovalye 1,8 m. (C)
@@ -445,7 +445,6 @@ Hazir varlik kullanilacaksa once paketin lisansi ve jam kurallarinin izin verip 
 - Audacity: kesme, dongu yapma, ses duzeyi esitleme.
 
 ## Acik noktalar (takim karar verecek, Claude tahmin etmez)
-1. Klasor adlari: yukaridaki Teknik bolumu `scenes/`, `scripts/`, `assets/art/`, `assets/audio/`, `ui/` diyor; plan `sahneler/`, `betikler/`, `modeller/`, `sesler/`, `efektler/`, `arayuz/` diyor. Karar verilmeden klasor olusturma.
-2. Hedef platform: Teknik bolumu WebGL/itch.io diyor; plan 4 DualSense, kol titresimi ve "baska bir bilgisayarda acilma" uzerine kurulu. Tarayicida 4 kol ve titresim destegi dogrulanmadi.
-3. Sure: plan 20 saatlik calismaya gore; jam 48 saat. Plan "oranlari koruyun" diyor, asama saatleri takvime oturtulmadi.
-4. "1. minigame" ve "puanlar bir sonraki minigame'e aktariliyor": diger minigame'ler ve puanin nereye aktarilacagi planda tanimli degil.
+1. Hedef platform: Teknik bolumu WebGL/itch.io diyor; plan 4 DualSense, kol titresimi ve "baska bir bilgisayarda acilma" uzerine kurulu. Tarayicida 4 kol ve titresim destegi dogrulanmadi.
+2. Sure: plan 20 saatlik calismaya gore; jam 48 saat. Plan "oranlari koruyun" diyor, asama saatleri takvime oturtulmadi.
+3. "1. minigame" ve "puanlar bir sonraki minigame'e aktariliyor": diger minigame'ler ve puanin nereye aktarilacagi planda tanimli degil.
