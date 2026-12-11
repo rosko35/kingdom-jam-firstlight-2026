@@ -10,3 +10,4 @@ Genel ozet (jam sonunda Google Forms'a bu bilgiyi gireriz):
 | Tarih/saat | Ne | Dosya | Kim |
 |---|---|---|---|
 | 2026-12-11 22:59 | Alev Diyari yapim plani (takimin docx belgesi) Claude ile CLAUDE.md'ye aktarildi; plana baglilik kurali ve acik noktalar listesi eklendi | CLAUDE.md | Ali |
+| 2026-12-11 23:09 | Izometrik gorunum takim karari olarak islendi, ilgili acik nokta silindi | CLAUDE.md | Ali |
