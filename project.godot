@@ -16,8 +16,19 @@ config/icon="res://icon.svg"
 
 [display]
 
+window/size/viewport_width=1920
+window/size/viewport_height=1080
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[layer_names]
+
+3d_physics/layer_1="Zemin"
+3d_physics/layer_2="Sovalye"
+3d_physics/layer_3="Ruh"
+3d_physics/layer_4="Tehlike"
+3d_physics/layer_5="Lav"
+3d_physics/layer_6="Tetikleyici"
 
 [physics]
 
