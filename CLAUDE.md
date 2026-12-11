@@ -133,13 +133,12 @@ Ilk deneme degerleri; ilk oynanabilir surumden sonra takim oynayarak ayarlar. He
 | Kisi | Kim | Rol | Isler |
 |---|---|---|---|
 | A | Emre | Programci: oyuncular | Kol girisi (4 kol), sovalye hareketi, odun isi sistemi, ruh hareketi ve yetenekleri, titresim. |
-| B | Emre | Programci: dunya ve akis | Tek ekran kamerasi, engeller, lav, sunaklar, tur akisi (geri sayim, bitis, puan), denge dosyasi. |
+| B | Ali | Programci: dunya ve akis | Tek ekran kamerasi, engeller, lav, sunaklar, tur akisi (geri sayim, bitis, puan), denge dosyasi. |
 | C | Kaan | Modeller ve animasyon | Sovalye, ruh, odun, zemin ve engel modelleri; tum animasyonlar; Godot'ya aktarim ve AnimationTree kurulumu. |
 | D | Emir | Efekt, ses, arayuz, parkur | Parcacik efektleri, lav golgelendiricisi, ses efektleri ve muzik, oyun ici gostergeler, parkurun dizilmesi. |
 
 Kendini tanitma kurali (Claude icin):
 - Biri oturumda kendini tanittiginda (or. "ben Kaan") yukaridaki tablodan rolunu bul ve gorevlerini ata: o rolun islerini ve "Adim adim yapim" bolumunde o harfle isaretli maddeleri, bulunulan asamadan baslayarak sirala.
-- Emre hem A hem B'dir; ikisinin islerini birlikte ata.
 - Kisi kendini tanitmadiysa is atamadan once kim oldugunu sor. Tabloda olmayan biri gelirse rol uydurma, sor.
 - Baskasinin rolune ait isi, o kisi ya da takim acikca istemeden yapma.
 
