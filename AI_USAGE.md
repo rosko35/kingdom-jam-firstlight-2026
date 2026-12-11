@@ -29,3 +29,4 @@ Genel ozet (jam sonunda Google Forms'a bu bilgiyi gireriz):
 | 2026-12-12 00:19 | Claude ile emirhan-ozellik guncel main'e getirildi; AI_USAGE.md stash cakismasi Emirhan'in onayiyla iki taraf da korunarak cozuldu | AI_USAGE.md | Emirhan |
 | 2026-12-12 00:37 | Asama 0 (D): ses veri yollari Muzik, Efekt, Ortam (Master'a bagli) Claude ile olusturuldu, Godot 4.7.2 headless ile yuklendigi dogrulandi | default_bus_layout.tres | Emirhan |
 | 2026-12-12 00:45 | Claude ile guncel main (Emre Asama 0) emirhan-ozellik'e birlestirildi; AI_USAGE.md cakismasi Emirhan'in onayiyla iki taraf da korunarak cozuldu | AI_USAGE.md | Emirhan |
+| 2026-12-12 00:47 | D: ses_calar.gd (SesCalar) Claude ile yazildi: cesitlerden rastgele secim, perde +-%10, seride gore sol/sag kaydirma; kaydirma icin EfektSol/EfektSag bus'lari (AudioEffectPanner, pan -0.3/+0.3) eklendi; Godot 4.7.2 headless testlerle dogrulandi | scripts/ses_calar.gd, default_bus_layout.tres | Emirhan |

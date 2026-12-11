@@ -1,4 +1,12 @@
-[gd_resource type="AudioBusLayout" format=3]
+[gd_resource type="AudioBusLayout" load_steps=3 format=3]
+
+[sub_resource type="AudioEffectPanner" id="AudioEffectPanner_sol"]
+resource_name = "Panner"
+pan = -0.3
+
+[sub_resource type="AudioEffectPanner" id="AudioEffectPanner_sag"]
+resource_name = "Panner"
+pan = 0.3
 
 [resource]
 bus/1/name = &"Muzik"
@@ -19,3 +27,19 @@ bus/3/mute = false
 bus/3/bypass_fx = false
 bus/3/volume_db = 0.0
 bus/3/send = &"Master"
+bus/4/name = &"EfektSol"
+bus/4/solo = false
+bus/4/mute = false
+bus/4/bypass_fx = false
+bus/4/volume_db = 0.0
+bus/4/send = &"Efekt"
+bus/4/effect/0/effect = SubResource("AudioEffectPanner_sol")
+bus/4/effect/0/enabled = true
+bus/5/name = &"EfektSag"
+bus/5/solo = false
+bus/5/mute = false
+bus/5/bypass_fx = false
+bus/5/volume_db = 0.0
+bus/5/send = &"Efekt"
+bus/5/effect/0/effect = SubResource("AudioEffectPanner_sag")
+bus/5/effect/0/enabled = true
