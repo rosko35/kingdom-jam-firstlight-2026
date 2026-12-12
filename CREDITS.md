@@ -92,6 +92,7 @@
 | Ses | dans_final_bozuldu.mp3 | Pixabay | Pixabay Lisansi |
 | Muzik | dans_muzik.mp3 ("80s synthwave vibe loop" parcasindan, oyunun tempo egrisine gore hizlandirildi) | Pixabay | Pixabay Lisansi |
 | | | | |
+| Maskot | Kanzi ve Indy | Kingdom Jam ekibinin maskotlari | Kingdom Jam ekibinin maskotlari, ekibin istegiyle kullanildi; oyundaki cizimler referanstan uretilmis yer tutucu |
 
 Not: ASCII harf atlasi su an sistem yazi tipinden uretiliyor (SF Mono / Menlo / Consolas).
 Tarayici disa aktariminda bunlar yoktur; tek aralikli bir yazi tipi depoya eklenip lisansiyla

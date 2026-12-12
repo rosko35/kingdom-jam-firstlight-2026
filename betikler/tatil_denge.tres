@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="TatilDenge" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://betikler/tatil_denge.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+altin_sayisi = 6
+altin_yeniden = 2.0
+cicek_fiyati = 3
+kolye_fiyati = 3
