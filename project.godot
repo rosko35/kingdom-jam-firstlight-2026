@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="KINGDOMJAM"
-run/main_scene="res://scenes/alev_diyari.tscn"
+run/main_scene="res://sahneler/alev_diyari.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
@@ -19,17 +19,7 @@ config/icon="res://icon.svg"
 
 window/size/viewport_width=1920
 window/size/viewport_height=1080
-window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
-
-[layer_names]
-
-3d_physics/layer_1="Zemin"
-3d_physics/layer_2="Sovalye"
-3d_physics/layer_3="Ruh"
-3d_physics/layer_4="Tehlike"
-3d_physics/layer_5="Lav"
-3d_physics/layer_6="Tetikleyici"
+window/stretch/mode="viewport"
 
 [physics]
 
@@ -37,6 +27,7 @@ window/stretch/aspect="expand"
 
 [rendering]
 
+textures/canvas_textures/default_texture_filter=0
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"

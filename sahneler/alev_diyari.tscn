@@ -1,0 +1,30 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://betikler/alev_diyari.gd" id="1"]
+[ext_resource type="Resource" path="res://betikler/denge.tres" id="2"]
+[ext_resource type="Shader" path="res://efektler/zemin.gdshader" id="3"]
+[ext_resource type="Script" path="res://betikler/karakter_katmani.gd" id="4"]
+[ext_resource type="Script" path="res://betikler/arayuz.gd" id="5"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_zemin"]
+shader = ExtResource("3")
+
+[node name="AlevDiyari" type="Node2D"]
+script = ExtResource("1")
+denge = ExtResource("2")
+
+[node name="Zemin" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_zemin")
+offset_right = 1920.0
+offset_bottom = 1080.0
+color = Color(0, 0, 0, 1)
+
+[node name="Karakterler" type="Node2D" parent="."]
+script = ExtResource("4")
+
+[node name="Arayuz" type="CanvasLayer" parent="."]
+
+[node name="Gosterge" type="Control" parent="Arayuz"]
+offset_right = 1920.0
+offset_bottom = 1080.0
+script = ExtResource("5")
