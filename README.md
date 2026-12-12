@@ -69,6 +69,38 @@ Test (kol gerekmez):
 
 Ekran goruntusu (hata ayiklama araci): `Godot --path . res://sahneler/golge_mahzeni.tscn -- --ekran /yol/ekran.png --sahne buyuk_isik --sure 0.7`. Sahneler: `baslangic`, `buyuk_isik`, `vurus`, `rakip`, `yakalanma`, `sonuc`, `en_kotu`. Ek bayraklar: `--aydinlik` (tum oda aydinlik, yalnizca hata ayiklama), `--fps-olc`, `--tohum N`, `--kirp /yol.png --kirp-hedef sovalye|golem`.
 
+## Vice City Tatili (3. minigame, puansiz mola)
+Yaris yok, puan yok: dort oyuncu sahil kenarindaki ormanlik aciklikta gun batiminda eslerini mutlu eder. Her takimin iki gorevi var: once Kanzi'nin cicekcisinden esine cicek, sonra Indy'nin tezgahindan esine kolye. Ruh ucar ve altinlara dokunarak toplar (en cok 3), sovalyesine yaklasinca altin ona akar; sovalye tezgahin onunde Carpi ile satin alir ve hediyeyi esinin (kendi ruhunun) yaninda Carpi ile verir. Ekranin ustunde her takimin iki gorev karti var (cicek ve kolye). Kisa bir mola: cicek 3, kolye 3 altin. Iki takim da bitirince "GOREV TAMAM" ve puansiz sonuc. Plan: `CLAUDE.md` > "Oyun 3: Vice City Tatili". Su an TASLAK: gorunumler yer tutucu (maskotlar referanstan cizilmis yer tutucu), ses yok (yalnizca sinyaller).
+
+Ayri sahnedir; ana sahne (Alev Diyari) degismedi. Acmak icin editorde `sahneler/vice_city_tatili.tscn` > F6, ya da:
+
+    Godot --path . res://sahneler/vice_city_tatili.tscn
+
+| Tus | Sovalye | Ruh |
+|---|---|---|
+| Sol analog | Yuru | Uc (altina dokun) |
+| Carpi | Tezgah onunde satin al; hediye eldeyken esinin yaninda ver | - |
+| Options | Duraklat | Duraklat |
+
+Kollar: 0 = mavi sovalye, 1 = mavi ruh, 2 = kirmizi sovalye, 3 = kirmizi ruh. Kol yoksa test icin klavye (`betikler/girdi.gd`, Alev Diyari ile ayni):
+
+| | Hareket | Carpi |
+|---|---|---|
+| Mavi sovalye | WASD | Space |
+| Mavi ruh | TFGH | R |
+| Kirmizi sovalye | IJKL | U |
+| Kirmizi ruh | Ok tuslari | Enter |
+
+Klavyede Esc duraklatir. Sonuc ekraninda Carpi (ya da her an `[` ya da Turkce klavyede U-umlaut tusu) turu yeniden baslatir.
+
+Denge ve renk degerleri `betikler/tatil_denge.tres` (alanlar `betikler/tatil_denge.gd`, "VARSAYIM" isaretli; `renk_tonlama` 0 = ham dogal renk).
+
+Test (kol gerekmez):
+
+    Godot --headless --path . --script res://betikler/tatil_testi.gd
+
+Ekran goruntusu (hata ayiklama araci; botlar oynar): `Godot --path . res://sahneler/vice_city_tatili.tscn -- --ekran /yol/ekran.png --sahne dukkan`. Sahneler: `giris`, `kart`, `oyun`, `dukkan`, `yetmedi`, `hediye`, `ikinci_kart`, `tamam`, `sonuc`, `maskot_montaj`. Ek bayraklar: `--renk X` (renk derecelendirme gucu), `--tohum N`, `--kirp /yol.png` (`--odak x,y`).
+
 ## Hayat Kosusu (4. minigame)
 Cadi dort oyuncuyu oluler diyarina goturur ve roller tersine doner: ruh kadinlarin ayaklari vardir ve iki dag arasinda dipsiz ucurumun ustundeki yuzen kayalardan kosarlar; sovalyeler hayalet olur ve tuzak kurar. Ekran dikey ikiye bolunur: sol yari 1. kopru (mavi kadin kosar, kirmizi sovalye ruhu tuzak kurar), sag yari 2. kopru (kirmizi kadin, mavi sovalye ruhu); olcek sabit, kamera tam piksel (harfler titremez). Sovalye ruhu rakip koprude menzildeki (3,5 m) en yakin dugmeye Carpi ile basar, Kare ile ~6 m ruh hamlesi yapar; ekranin ortasindaki cizgiye ucarak esinin koprusune gecer ve orada Kare ile yardim eder (dusen esini yakalar ya da tuzagi 3 sn kilitler). Dort tuzak: dusen kaya, kutuk sarkaci, ruh alevi, ruzgar; hepsi kisa uyarilidir ve calistiktan sonra 4 sn bekler. Catal yollarda iki kolun dugmeleri ortak beklemelidir. Kadinin yerde atilmasi bosluga tasmaz (kenarda durur); genis bosluklar yalniz ziplayip havada atilarak gecilir. Olen kadin ~1 sn sonra son checkpoint'te dogar. Kendi kadini bitise (altin isikli hayata donus kapisi) ilk varan takim kazanir; puan sureye gore. Plan: `CLAUDE.md` > "Oyun 4: Hayat Kosusu". Su an TASLAK: gorunumler yer tutucu, ses yok (yalnizca sinyaller).
 

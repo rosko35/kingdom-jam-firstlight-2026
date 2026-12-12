@@ -80,6 +80,7 @@
 | Ses | savas_buzlanma.mp3 | Pixabay | Pixabay Lisansi |
 | Ses | savas_bag_hamlesi.mp3 | Pixabay | Pixabay Lisansi |
 | | | | |
+| Maskot | Kanzi ve Indy | Kingdom Jam ekibinin maskotlari | Kingdom Jam ekibinin maskotlari, ekibin istegiyle kullanildi; oyundaki cizimler referanstan uretilmis yer tutucu |
 
 Not: ASCII harf atlasi su an sistem yazi tipinden uretiliyor (SF Mono / Menlo / Consolas).
 Tarayici disa aktariminda bunlar yoktur; tek aralikli bir yazi tipi depoya eklenip lisansiyla

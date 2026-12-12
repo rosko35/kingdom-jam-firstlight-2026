@@ -24,7 +24,7 @@ Claude icin kurallar:
 - Jam kurali: AI, oyunun sanat diline ve eglence konseptine baskin olmamali. Claude'un urettigi her gorsel ve mekanik `AI_USAGE.md`'ye dogru yazilir; son sanatin ve kararlarin takima ait oldugu boyle belgelenir.
 
 ## Turnuva sirasi (Emre, 12 Aralik)
-1. Alev Diyari, 2. Golge Mahzeni, 3. easter egg (TANIMLI DEGIL), 4. Hayat Kosusu (tanimli, taslak: "Oyun 4: Hayat Kosusu"), 5. Son Dans, 6. Son Savas (son oyun).
+1. Alev Diyari, 2. Golge Mahzeni, 3. Vice City Tatili (tanimli, taslak: "Oyun 3: Vice City Tatili"; puansiz mola / easter egg bolumu), 4. Hayat Kosusu (tanimli, taslak: "Oyun 4: Hayat Kosusu"), 5. Son Dans, 6. Son Savas (son oyun).
 Tanimli olmayan oyunlari UYDURMA; Emre'ye sor. Puanin oyunlar arasi aktarimi da henuz tanimli degil.
 
 ## Commit
@@ -624,6 +624,93 @@ Yer tutucu ekranlar (`betikler/mahzen_arayuz.gd`): yari basina ust panel (takim 
 
 ---
 
+# Oyun 3: Vice City Tatili - Yapim Plani
+
+Kaynak: Emre'nin tarifi (12 Aralik) ve ayni gunku / 13 Aralik renk duzeltmeleri. Turnuvanin 3. bolumu: PUANSIZ MOLA / easter egg bolumu (acik dunya suc oyunlarindaki "esine cicek / kolye al" gorev kartina gonderme). Su anki hali oynanabilir TASLAK: gorunumler yer tutucu ASCII ve yer tutucu cizilmis maskotlar (Kaan yeniden cizer), ses yok (sinyaller var, Emirhan baglar), menu / ara sahne / sahne gecisi yok. "Takim karari" yazanlar kesin (Emre'nin tarifi); "varsayim" yazanlar takim oynayip degistirebilir. Burada yazmayan mekanik eklenmez (Alev Diyari'daki "plana baglilik" kurallari burada da gecerli).
+
+Dosyalar: sahne `sahneler/vice_city_tatili.tscn` (ana sahne degil; `Godot --path . res://sahneler/vice_city_tatili.tscn`), betikler `betikler/vice_city_tatili.gd` (tur akisi, altin, satin alma, hediye, maskot tepkileri, kamera, isiklar, sinyaller, ekran goruntusu araci), `tatil_sovalye.gd`, `tatil_ruh.gd`, `tatil_figur.gd` (sovalye ve ruh pozlari; Son Dans'in silahsiz figurunu kullanir), `tatil_maskot.gd` (Kanzi ve Indy `_draw` cizimi), `tatil_katmani.gd` (figur, altin, mallar, maskotlar, tabela yazilari, balonlar, parcacik; `karakter_katmani.gd`'yi genisletir; maskotlar acilista dokuya pisirilir), `tatil_arayuz.gd` (gorev karti, baslik, GOREV TAMAM, sonuc, yer tutucu HUD), `tatil_titresim.gd`, `tatil_malzeme.gd` (malzemeler ve palet), `tatil_bot.gd` (yalnizca test / ekran araci), golgelendiriciler `efektler/tatil.gdshader` (zemin), `efektler/tatil_figur.gdshader` (figur katmani derecelendirmesi), `efektler/tatil_renk.gdshaderinc` (ortak renk derecelendirme fonksiyonu), denge `betikler/tatil_denge.tres` (alanlar `tatil_denge.gd`), test `betikler/tatil_testi.gd`. Ortak dosyada tek degisiklik: `betikler/karakter_katmani.gd` (geri uyumlu, varsayilani kapali iki alan: `figur_dolgu` -1 = eski dolgu carpani, `figur_ton_dolgu` 0,45 = eski ton dolgusu; yalniz Vice City Tatili degistirir, diger oyunlarin cizimi ayni).
+
+## V1. Ozet
+- Yaris YOK, puan YOK, kimse kaybetmez (takim karari). Dort oyuncu ayni ekranda, ayni haritada (bolunmus ekran yok).
+- Kollar: cihaz 0 = mavi sovalye, 1 = mavi ruh, 2 = kirmizi sovalye, 3 = kirmizi ruh. Klavye Alev Diyari ile ayni (`betikler/girdi.gd`).
+- Her takimin iki gorevi sirayla: 1) HANIMA CICEK (Kanzi'nin cicekcisinden), 2) ESINE KOLYE AL (Indy'nin kolyecisinden). Ruh altin toplar ve sovalyesine getirir; sovalye tezgahtan alir ve esine (kendi ruhuna) verir.
+- Iki takim da iki gorevi bitirince "GOREV TAMAM" seridi, eslerin kalpleri, maskotlarin sevinci, sonra sonuc ekrani (puansiz). Sure siniri yok (varsayim).
+
+## V2. Ekran ve harita
+- Tek ekran, SABIT olcek (64 px/m, varsayim), kamera tam piksel; butun harita tek kadrajda. Izometrik izdusum ve ASCII kurallari Alev Diyari 0. bolum ile ayni; izgara dunyaya civili.
+- Harita (takim karari): sahil kenarinda ormanlik aciklik, gun batimi. Arkadan one: gok, gunes, deniz, kopuk, kum, cimenli aciklik, kenarlarda palmiye ve orman zemini, onde calilar. Kumda iki kucuk tezgah: solda CICEKCI (Kanzi), sagda KOLYECI (Indy); seritli tente, kameraya bakan neon tabela (yazi karakter katmaninda), tezgahta mallar (cicek saksilari / kolyeler).
+- Sovalye kuma ve acikliga yuruyebilir, denize ve tezgahin arkasina gecemez; tezgah ve palmiye govdesi carpisir (varsayim). Ruh daha genis alanda ucar. Oyuncular arasi carpisma YOK (tarif).
+
+## V2.1 Renk yonu (takim karari, Emre 12-13 Aralik; ucuncu hali gecerli)
+Once palet boyama, sonra pastel denendi; ikisi de begenilmedi. Gecerli yaklasim "DOGAL RENK + RENK DERECELENDIRME + NEON ISIK":
+1. Malzemeler gercek dunya renginde: kum kum rengi, cimen / yaprak yesil, govde kahverengi, deniz mavi-turkuaz, tezgah ahsap ve boyali tente (`betikler/tatil_malzeme.gd`). Karakterler ve maskotlar kendi renginde.
+2. Golgelendiricide split-toning (`efektler/tatil_renk.gdshaderinc`, zemin ve figur katmani ortak): golgeler mora (#3B146B -> #7B208F), orta tonlar hafifce macenta-pembeye, acik tonlar mercan / turuncu-sariya. Guc tek deger: `renk_tonlama` (varsayilan 0,45; 0 = ham dogal renk; 0 / 0,45 / 0,8 karsilastirildi, 0,45 secildi, Emre son karari verir). Figur katmani kendi zayif degeriyle derecelenir: `figur_tonlama` 0,12 (13 Aralik; eskiden renk_tonlama x 0,6 figurleri karartiyordu).
+3. Neon isik: iki tabela (cicekci macenta, kolyeci pembe-turuncu), dort palmiye dibi lambasi (mercan pembe) ve ufuktaki gun batimi (yonlu) hucre rengine renkli isik ekler; mesafeyle surekli ve yumusak azalir, zemine isik havuzu duser. Altinlarin cevresine kucuk sicak isik (okunurluk). Bloom, bulaniklik, kareden kareye gurultu YOK; parlama hissi yalniz hucre renginden.
+4. Gok alacakaranlik: ustte koyu mor-lacivert, ufukta macenta / mercan serit. Oynanis alani (aciklik, orman zemini, calilar) kumsala yakin parlaklikta (13 Aralik, Emre: "koyu haki-bordo, camurlu"): `zemin_isigi` 1,3 ek aydinlatma ve daha acik, sicak altin-yesil cim / kumlu orman zemini / cali rampalari (ortam isigi 0,78).
+. Karakterler (13 Aralik, Emre: "neredeyse siyah"): figur isigi 2,1 (eski 1,32), ic dolgu renk carpani 0,72 (`figur_dolgu`; ortak varsayilan 0,3), ruh takim renginin acik tonuna kayar (`ruh_ton` 0,8, dolgu `ruh_dolgu` 0,85): mavi / kirmizi pelerin ve tuy canli, ruh acik mavi / acik pembe. Koyu ince kontur ve ayak alti takim halkasi aynen kalir.
+Palet (derecelendirme ve vurgu): koyu mor #3B146B, mor #7B208F, macenta #C9349B, mercan pembe #F36A78, mercan #F87572, turuncu #FF9B55, sicak sari #FFB458. Baslik ve GOREV TAMAM seridi bu paletten; gorev karti koyu lacivert (V5).
+
+## V3. Maskotlar (takim karari)
+- CICEKCI: maymun Kanzi; KOLYECI: kedi Indy (Kingdom Jam ekibinin maskotlari). Referans: Kanzi lacivert goril, sari yuz / karin / el-ayak; Indy beyaz uzun govdeli kedi, boynunda mor kulaklik, renkli pati uclari, siyah kuyruk ucu.
+- ASCII DEGIL: `_draw` ile basit sekillerden yer tutucu cizim (`tatil_maskot.gd`), acilista dokuya pisirilir, tezgahin arkasinda, okunur boyda (~96 x 106 px, varsayim).
+- Tepkiler: bekleme (hafif salinim), sovalye 4 m'den yaklasinca el sallama + balon, satista basparmak / gulen yuz, altin yetmeyince Kanzi saskin ("?") / Indy somurtuk, bolum sonunda sevinc. Balon metinleri kisa ve Turkce (varsayim).
+
+## V4. Altin ve gorevler
+- Haritada ayni anda 6 altin (iki takim ortak; varsayim, Emre 13 Aralik); alinan altin 2 sn sonra baska yerde cikar (varsayim). Altin ASCII degil: `_draw` ile cizilmis yuvarlak para (sicak sari dolgu, koyu ince kontur, ic acik halka, ortada yildiz, parlama vurgusu), acilista dokuya pisirilir; haritada ~30 px cap, yavasca suzulur ve doner (yatayda daralip genisler), yerde eliptik golge. Ruhun tasidigi, sovalyeye akan altin ve kart sayaci ayni paranin kucuk hali.
+- RUH ucar, dokununca altini alir (en cok 3 tasir, tarif); sovalyesine 1,9 m'den yakinken tasidigi altin ona akar.
+- SOVALYE yurur; siradaki urunun tezgahinin onunde Carpi = satin al. Altin yetmezse maskot tepkisi + kisa yazi ("ALTIN YETMEDI x/y"). Yanlis tezgahta kisa ipucu ("ONCE CICEK" / "CICEK TAMAM, SIRA KOLYEDE"). Alinan hediye elde tasinir; esine (kendi ruhuna) 2,3 m'den yakin Carpi = ver (kalpler, ruhun sevinc pozu). Esi uzaktaysa "ESINE YAKLAS".
+- Fiyat: cicek 3, kolye 3 altin (TAKIM KARARI, Emre 13 Aralik). Bolum kisa bir mola: 45-60 sn hedefi kalkti. Rakibe engel olmak, hediye dusurmek YOK.
+
+## V5. Akis
+- Giris 3 sn: baslik "VICE CITY TATILI" (kendi cizimimiz: kalin, egik, paletin sicak renkleriyle harf harf gecis, koyu mor kontur), kisa yazi (cadinin konusmasi yerine; ara sahne Emirhan'in). Geri sayim.
+- Oyun (Emre 13 Aralik, referans gorev kartina gore yeniden): takim basina IKI kart alt alta (cicek ustte, kolye altta, 8 px ara); mavi sol ust, kirmizi sag ust; en 420 px. Duz, hafif yuvarlak koseli koyu lacivert panel (#1B2440, %88); cerceve, neon kontur, kalin yan serit ve yuvarlak rozet YOK; ust kenarda ince pembe-mor gecis cizgisi. 1. satir: kucuk KARE portre (mercan zemin, bizim sovalyenin bustu, takim renginde tuy; `_draw` ile cizilip dokuya pisirilir) + kalin, dar, buyuk harfli beyaz baslik (30 px; sistem yazi tipi Impact > Haettenschweiler > Arial Narrow > Arial) + kucuk takim renkli nokta. 2. satir: pembe nokta + kalp + "Esin bunu takdir edecek". 3. satir: duz beyaz orantili aciklama (17 px; Segoe UI > Arial > Helvetica), 1-2 satir; etkin kartta altinda kucuk para simgesi ve sari sayac `x / fiyat` (eldeyse "ELDE - esine gotur"). Etkin gorev tam opak, siradaki soluk; biten gorevde portrenin ustunde kucuk tik ve kart soluk. Kart metinleri Turkce harfli ("HANIMA CICEK", "ESINE KOLYE AL"; yazi tipinde glif yoksa ASCII). Bitiren cift digerini beklerken kartlarin altinda "Diger cift bekleniyor..." yazar; GOREV TAMAM aninda yazmaz. Hicbir oyunun yazi tipi dosyasi, logosu ya da portresi kullanilmadi.
+- Iki takim bitince "GOREV TAMAM" seridi (4 sn), sonra sonuc (PUAN YOK, "MOLA BITTI", iki ciftin bitis suresi). Carpi (0,8 sn sonra) yeniden baslatir. Options (herhangi bir kol) duraklatir; tur basinda bagli bir kol koparsa oyun durur.
+- Ilk 5 sn karakterlerin ustunde tus ipuclari ve altta tek satir aciklama.
+
+## V6. Kontroller (PS5 DualSense)
+| Tus | Sovalye | Ruh |
+|---|---|---|
+| Sol analog | Yuru | Uc (altina dokununca alir) |
+| Carpi | Tezgah onunde: satin al. Hediye eldeyken esinin yaninda: ver | - |
+| Options | Duraklat | Duraklat |
+
+## V7. Denge degerleri (`betikler/tatil_denge.tres`)
+Hepsi tek kaynakta; koda gomulu deger yok. Takim oynayip ayarlar.
+
+| Deger | Baslangic |
+|---|---|
+| Akis | giris 3 sn; ipucu 5 sn; GOREV TAMAM 4 sn; yeniden 0,8 sn |
+| Hareket | sovalye 4,6 m/sn, ruh 6 m/sn; sovalye yaricap 0,4 m (varsayim) |
+| Altin | 6 tane, yeniden cikma 2 sn (varsayim, Emre 13 Aralik), cap 30 px, alma 0,95 m, ruh en cok 3, aktarma 1,9 m (varsayim; 3 tarif) |
+| Dukkan | cicek 3, kolye 3 (TAKIM KARARI, Emre 13 Aralik); satin alma 1,6 m; verme 2,3 m; maskot selami 4 m |
+| Harita | olcek 64 px/m; tezgahlar (-5,5 / 5,5, -5,6); tente 3,1 m; 8 palmiye, 8 cali (varsayim) |
+| Renk | renk_tonlama 0,45; figur_tonlama 0,12; figur_isigi 2,1; figur_dolgu 0,72; ruh_ton 0,8, ruh_dolgu 0,85; zemin_isigi 1,3; ortam isigi 0,78; doygunluk siniri 0,6; tabela isigi 4,2 m / 1,1; 4 lamba 3 m / 0,5-0,55; altin isigi 1,3 m / 0,55 (varsayim) |
+| Titresim | altin, aktarma, satis, yetmedi, hediye, tamam (siddetler varsayim) |
+
+Bot olcumu (`tatil_testi`, 6 tohum, 13 Aralik degerleriyle): bolum ortalama ~10,9 sn (takimlar 7-13 sn; insanlar muhtemelen daha yavas). Kisa mola bolumu olarak kabul (Emre).
+
+## V8. Kaan'in yeniden cizecegi gorunumler (simdi yer tutucu)
+- Maskotlar Kanzi ve Indy (cizilmis sekil): bekleme, el sallama (2 kare), satis, red (Kanzi saskin, Indy somurtuk), sevinc.
+- Silahsiz sovalye (Son Dans figuru) yurume, hediye tasima, verme, zafer; ruh ucus ve sevinc.
+- Tezgahlar, tente, neon tabela, mallar (cicek saksilari, kolyeler), elde cicek ve kolye, altin, palmiyeler, calilar, deniz, kum, aciklik, gok ve gunes.
+- Gorev karti portresi, baslik yazisi (son hali takimin), kalpler, konfeti ve kivilcimlar.
+
+## V9. Emirhan'in baglayacagi sinyaller ve ekranlar
+Sinyaller `ViceCityTatili` dugumunde (ses calinmaz):
+`geri_sayim_degisti(kalan)`, `tur_basladi`, `gorev_basladi(takim, gorev)` (1 cicek, 2 kolye), `altin_toplandi(takim)`, `altin_verildi(takim, adet)`, `satin_alindi(takim, urun)`, `altin_yetmedi(takim, urun)`, `hediye_verildi(takim, urun)`, `gorev_tamam(takim, gorev)`, `bolum_tamam`, `tur_bitti(sonuc)` (puan yok), `duraklatildi_degisti(durum)`, `maskot_tepki(dukkan, tepki)` (0 Kanzi, 1 Indy; "selam" / "satis" / "red" / "sevinc").
+Yer tutucu ekranlar (`betikler/tatil_arayuz.gd`): giris basligi, gorev kartlari, alt ipucu, GOREV TAMAM seridi, sonuc paneli, duraklatma yazisi. Ara sahne noktasi: giris (cadinin talimati) - taslakta YOK.
+
+## V10. Varsayimlar ve acik noktalar (takim karar verecek)
+1. Maskot izni: Kanzi ve Indy'nin oyunda kullanilmasini jam ekibi KENDISI rica etti (Emre, 12 Aralik); `CREDITS.md`'de yazili. Oyundaki cizimler referanstan uretilmis yer tutucudur.
+2. "Vice City" adi baskasinin markasina ait bir isim; takim riski bilerek secti. Baslik bizim cizimimiz; hicbir oyunun yazi tipi, logosu ya da HUD gorseli kullanilmadi, gorev metinleri bizim Turkce metnimiz.
+3. Fiyatlar 3 / 3 takim karari; altin sayisi 6 ve yeniden cikma 2 sn varsayim; insanla denenmedi.
+4. Sure siniri yok; biri hic bitirmezse bolum bitmez (gerekirse sinir eklenir, takim karari).
+5. Dunya yazilari ASCII (Turkce harf yok, diger oyunlarla ayni yazi tipi); gorev kartlari sistem yazi tipiyle Turkce harfli (V5; tarayicida Impact / Segoe UI yoksa yedek yazi tipine duser, OLCULMEDI). Kalpler ve altin cizilmis sekil.
+6. Renk derecelendirme gucu ve isiklar: 0 / 0,45 / 0,8 karsilastirmasindan 0,45 secildi; gercek ekranda ve tarayicida denenmedi.
+7. Gercek kolla his, titresim siddetleri ve tarayici performansi olculmedi.
+
+---
+
 # Oyun 4: Hayat Kosusu - Yapim Plani
 
 Kaynak: Emre'nin tarifi (12 Aralik) ve ayni gunku duzeltmesi (goruntu bozulmasi, bolunmus ekran, tuzak dugmeleri, ruh hizi ve hamlesi, genis bosluklar, atmosfer, his). Su anki hali oynanabilir TASLAK: gorunumler yer tutucu ASCII ve yer tutucu cizilmis sekil (Kaan yeniden cizer), ses yok (sinyaller var, Emirhan baglar), menu / ara sahne / sahne gecisi yok. "Takim karari" yazanlar kesin (Emre'nin tarifi); "varsayim" yazanlar takim oynayip degistirebilir. Burada yazmayan mekanik eklenmez (Alev Diyari'daki "plana baglilik" kurallari burada da gecerli).
@@ -875,7 +962,7 @@ Yer tutucu ekranlar (`betikler/dans_arayuz.gd`, 12 Aralik duzeni, bkz. D2): ust 
 
 # Oyun 6: Son Savas - Yapim Plani
 
-Kaynak: Emre'nin tarifi (12 Aralik) ve ayni gunku duzeltmesi: "lavli bir atmosfer istemiyoruz, cember daralmasini bosverelim; dagin ustunde bir tepe; kazan, kazan oldugu ve cemberi pek guzel durmuyor". Su anki hali oynanabilir TASLAK: gorunumler yer tutucu ASCII (Kaan yeniden cizer), ses yok (sinyaller var, Emirhan baglar), menu / ara sahne / sahne gecisi yok. Turnuvanin SON (6.) minigame'i; 3. (easter egg) minigame henuz tanimli degil; 4. (Hayat Kosusu) taslak olarak tanimli (bkz. "Turnuva sirasi"). "Takim karari" yazanlar kesin (Emre onayladi); "varsayim" yazanlar takim oynayip degistirebilir. Burada yazmayan mekanik eklenmez (Alev Diyari'daki "plana baglilik" kurallari burada da gecerli).
+Kaynak: Emre'nin tarifi (12 Aralik) ve ayni gunku duzeltmesi: "lavli bir atmosfer istemiyoruz, cember daralmasini bosverelim; dagin ustunde bir tepe; kazan, kazan oldugu ve cemberi pek guzel durmuyor". Su anki hali oynanabilir TASLAK: gorunumler yer tutucu ASCII (Kaan yeniden cizer), ses yok (sinyaller var, Emirhan baglar), menu / ara sahne / sahne gecisi yok. Turnuvanin SON (6.) minigame'i; 3. (Vice City Tatili, puansiz mola bolumu) ve 4. (Hayat Kosusu) taslak olarak tanimli (bkz. "Turnuva sirasi"). "Takim karari" yazanlar kesin (Emre onayladi); "varsayim" yazanlar takim oynayip degistirebilir. Burada yazmayan mekanik eklenmez (Alev Diyari'daki "plana baglilik" kurallari burada da gecerli).
 
 Dosyalar: sahne `sahneler/son_savas.tscn` (ana sahne degil; `Godot --path . res://sahneler/son_savas.tscn`), betikler `betikler/son_savas.gd` (tur akisi, kurallar, kamera, sinyaller, ekran goruntusu araci), `savas_arena.gd` (teras siniri, otlar, sunaklar, nesneler), `dag_olaylari.gd` (dag olaylari: zamanlama, torba, etkiler), `savas_sovalye.gd` (dusus ve geri getirme dahil), `savas_ruh.gd`, `kazan.gd` (sunak; kod adi `kazan` kaldi), `ot.gd`, `arena_nesnesi.gd`, `savas_titresim.gd`, `savas_katmani.gd` (karakter, nesne ve efekt cizimi), `savas_arayuz.gd` (yer tutucu HUD), `savas_malzeme.gd`, golgelendirici `efektler/savas.gdshader`, denge `betikler/savas_denge.tres` (alanlar `savas_denge.gd`), test `betikler/savas_testi.gd`. Ortak dosyada tek degisiklik: `betikler/figur.gd` (geri uyumlu; altin kilic rengi, "sendeleme" / "karistirma" (sunagi muhurleme) / "zafer" / "olum" kilic pozlari ve `savas_pozu()` hizli dovus pozlari. Yalnizca bu durum adlariyla calisir; Alev Diyari ve Golge Mahzeni figurleri degismez).
 
@@ -1032,7 +1119,7 @@ Ara sahne noktasi: sonuc ekrani (`tur_bitti`) turnuvanin sonu. Final / toren ara
 
 ## S15. Varsayimlar ve acik noktalar (takim karar verecek)
 1. ~~Puan~~ (12 Aralik Ali karari): Son Savas'i kazanan turnuvayi kazanir; onceki puanlar yalnizca guclu kilici (S10, +%8) belirler. Sonuc metni kazanan TAKIMI (sovalye ve ruhu) yazar; son metin Emirhan'in.
-2. `onceki_puanlar` disaridan elle veriliyor; 3. (easter egg) ve 4. (Hayat Kosusu) minigame ve puan aktarimi tanimli degil (Alev Diyari acik nokta 3). 5. oyun Son Dans'tir.
+2. `onceki_puanlar` disaridan elle veriliyor; 4. (Hayat Kosusu) minigame puaninin aktarimi tanimli degil (3. Vice City Tatili puansizdir) (Alev Diyari acik nokta 3). 5. oyun Son Dans'tir.
 3. Iksir fazi bitince islenmekte olan iksir hazir sayiliyor (varsayim).
 4. Ruh ucurumun ustunde de ucabiliyor, cezasi yok (merkezden 10,5 m, varsayim).
 5. Dusme hasari 25, geri getirme ~1,2 sn ve 1 sn inis dokunulmazligi varsayim (yakin ruhla daha az, S7). Sovalye yuruyerek de kenardan dusebilir (Ali 12 Aralik: boyle kalir) (kenar uyarisi var); "yuruyerek dusulmesin, yalnizca itmeyle" istenirse kucuk degisiklik.

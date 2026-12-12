@@ -40,6 +40,10 @@ var dolgu_kademesi := 0
 var figur_ton := Color(0, 0, 0, 0)
 var figur_kontur := Color(0, 0, 0, 0)
 var figur_gri := 0.0
+# Vice City Tatili (13 Aralik): kontur kipinde (2) ic dolgunun renk carpani. < 0 = kapali (sovalye 0,3 / ruh 0,5; diger oyunlar degismez)
+var figur_dolgu := -1.0
+# figur_ton etkinken dolgunun ton rengine carpani (varsayilan 0,45 = eski davranis)
+var figur_ton_dolgu := 0.45
 # Hayat Kosusu bolunmus ekrani (varsayilan bos: eski davranis): doluysa figur yalnizca bu yerel alanda
 # cizilir (yari ve tam ekran sinirlarinin yerine). Katman dunya pikseline cizip kendini kameraya gore
 # kaydirdiginda harf izgarasi dunyaya civili kalir.
@@ -573,6 +577,8 @@ func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: 
 							# sovalye opak ve koyu (%30); ruh daha acik ve yari saydam; tutusan/isinan odun ve
 							# run hucreleri turuncu kalsin diye %60 (koyu dolgu rengi bogmaz)
 							var carpan := 0.3 if sovalye_mi else 0.5
+							if figur_dolgu >= 0.0:
+								carpan = figur_dolgu if sovalye_mi else maxf(figur_dolgu, 0.5)
 							if (h_tur[ix] == Figur.Tur.ODUN or h_tur[ix] == Figur.Tur.RUN) \
 									and (tutustu or isi > oyun.denge.duman_esigi):
 								carpan = 0.6
@@ -592,8 +598,8 @@ func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: 
 						if figur_ton.a > 0.0:
 							var tk := figur_ton.a
 							c = Color(lerpf(c.r, figur_ton.r, tk), lerpf(c.g, figur_ton.g, tk), lerpf(c.b, figur_ton.b, tk), c.a)
-							dc = Color(lerpf(dc.r, figur_ton.r * 0.45, tk), lerpf(dc.g, figur_ton.g * 0.45, tk),
-									lerpf(dc.b, figur_ton.b * 0.45, tk), dc.a)
+							dc = Color(lerpf(dc.r, figur_ton.r * figur_ton_dolgu, tk), lerpf(dc.g, figur_ton.g * figur_ton_dolgu, tk),
+									lerpf(dc.b, figur_ton.b * figur_ton_dolgu, tk), dc.a)
 						if dolgu_kademesi > 0:
 							var q := float(dolgu_kademesi)
 							dc = Color(snappedf(dc.r, 1.0 / q / 4.0), snappedf(dc.g, 1.0 / q / 4.0),
