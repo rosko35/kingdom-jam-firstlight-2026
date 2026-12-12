@@ -75,6 +75,7 @@ func _process(dt: float) -> void:
 		return
 	if d_seyirci.is_empty():
 		_seyirci_kur()
+	DansMalzeme.hat_uygula(oyun)   # hat arkasi karartma uniformlari (son_dans.gd'ye dokunmadan)
 	if not oyun.ekran_dondur:
 		var odt := minf(dt, 1.0 / 20.0)
 		if not oyun.simule_edildi:

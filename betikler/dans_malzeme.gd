@@ -56,3 +56,24 @@ const LISTE := [
 	{"g": [".", "-", "=", "#"],
 	 "c": ["#020101", "#0a0604", "#160e08", "#24160c", "#32200f"], "fill": 0.6},
 ]
+
+# Hat arkasi karartma (12 Aralik, adalet): dort nota hattinin arkasindaki zemin/duvar/dekor hucreleri ayni oranda
+# kararir; iki takimin notalari ayni zeminde okunur. Hat x'leri dans_arayuz.gd ile ayni kaynaktan
+# (oyun.hedef_yeri). Oran denge.hat_golge (0 = kapali, cikti eskisiyle ayni). Yer tutucu (Kaan).
+const HAT_YARI_EN := 30.0   # px: hat x'inin her iki yani
+
+static func hat_uygula(oyun) -> void:
+	var m: ShaderMaterial = oyun._malzeme
+	if m == null or oyun.oyuncular.size() < 4:
+		return
+	var x := Vector4()
+	var alt := Vector4()
+	for i in 4:
+		var y: Vector2 = oyun.hedef_yeri(i)
+		x[i] = y.x
+		alt[i] = y.y
+	m.set_shader_parameter("hat_x", x)
+	m.set_shader_parameter("hat_alt", alt)
+	m.set_shader_parameter("hat_ust", oyun.denge.hat_ust_y)
+	m.set_shader_parameter("hat_en", HAT_YARI_EN)
+	m.set_shader_parameter("hat_golge", oyun.denge.hat_golge)

@@ -60,13 +60,21 @@ extends Resource
 @export var pencere_bos := 0.24                # VARSAYIM (eski 0,22): notaya bu kadar yakin basis KACTI, daha uzak = bos basis (hata)
 @export var puan_mukemmel := 100               # VARSAYIM (tarif)
 @export var puan_iyi := 60                     # VARSAYIM (tarif)
-@export var carpan_esikleri: Array[int] = [8, 16, 24]   # tarif: 8 isabette x2, 16'da x3, 24'te x4 (ust sinir varsayim)
+# 12 Aralik Ali karari 1 (skor kartopu), olcum K7: taban carpan en cok x3 (eski tarif 8/16/24 -> x2/x3/x4).
+@export var carpan_esikleri: Array[int] = [6, 12]
+@export var carpan_tavani := 5                 # 12 Aralik Ali karari 1: bag dahil etkin carpanin ust siniri (olcum: kusursuz/%20 orani 3,67)
+# 12 Aralik Ali karari 4: elle ses gecikmesi (kalibrasyon ekrani YOK). + = oyuncu gec basar (ses/ekran geriden gelir);
+# nota karar zamani = muzik_t - ses_gecikmesi. Varsayilan 0.
+@export_range(-0.2, 0.3) var ses_gecikmesi := 0.0
 @export var tutma_puani_sn := 40.0             # VARSAYIM: basili tutarken saniyede akan puan (x carpan)
 @export var tekleme_suresi := 0.45             # VARSAYIM: hata sonrasi sendeleme pozu (sn)
 @export var poz_suresi := 0.34                 # VARSAYIM: dogru basista adim pozunun kalma suresi (en cok)
 
 @export_group("Bag bonusu, esli figur, final")
-@export var bag_isabet := 3                    # VARSAYIM yorum: ikisi de bonusa girdikten sonra her biri 3 isabet
+# 12 Aralik Ali karari 2: bag "ayni anda" vuruslarla dolar: bir takimin sovalye ve ruh akisinda AYNI vurusa
+# dusen (n["ortak"]) notalari ikisi de isabetle (MUKEMMEL/IYI) vurursa ortak isabet sayilir. VARSAYIM sayilar.
+@export var bag_ortak_isabet := 2              # VARSAYIM: bagin acilmasi icin ardisik ortak isabet
+@export var bag_x2_sarti := false              # true: ortak isabet yalniz iki es de x2+ iken sayilir
 @export var bag_katsayi := 2                   # tarif: carpanlar 2 katina cikar
 # Esli figur notalari (tarif: "arada"); zamanlar en yakin vurusa oturur. VARSAYIM.
 @export var esli_zamanlari: Array[float] = [12.0, 25.0, 36.0, 49.0]
@@ -76,6 +84,11 @@ extends Resource
 @export var final_bonus := 1500                # VARSAYIM (tarif ornegi)
 @export var final_tus := "a"                   # VARSAYIM: final notasi Carpi
 @export var final_bosluk := 1.6                # VARSAYIM: final notasindan once bos sure (hazirlik)
+
+@export_group("Turnuva")
+@export var turnuva_kazanan := 5               # 12 Aralik Ali karari 3
+@export var turnuva_kaybeden := 2
+@export var turnuva_berabere := 5              # berabere: ikisine de
 
 @export_group("Seyirci (yalniz gorsel)")
 @export var seyirci_cosku_carpani := 3         # VARSAYIM: etkin carpan bu ve ustu = tezahurat
@@ -111,7 +124,8 @@ extends Resource
 @export var hat_ust_y := 34.0                  # VARSAYIM: notalarin belirdigi ekran yuksekligi (px)
 @export var hedef_z_sovalye := 2.65            # VARSAYIM: sovalyenin hedef halkasinin pistten yuksekligi (m)
 @export var hedef_z_ruh := 2.65                # VARSAYIM: ruhunki (m; ruh suzuldugu icin bas daha yukarida olabilir)
-@export var nota_alfa_uzak := 0.45             # VARSAYIM: hattin tepesinde notanin opakligi
+@export_range(0.0, 0.5) var hat_golge := 0.22                  # VARSAYIM: hat seridinin arkasinda zemin karartma orani (0 = kapali)
+@export var nota_alfa_uzak := 0.65             # VARSAYIM: hattin tepesinde notanin opakligi
 @export var nota_alfa_yakin := 0.9             # VARSAYIM: halkaya varirken opaklik
 @export var parlama_suresi := 0.22             # VARSAYIM: dogru basista karakter takim renginde parlar (sn)
 @export var mukemmel_yazi_suresi := 0.3        # VARSAYIM: MUKEMMEL yazisi (kucuk, basin ustunde)

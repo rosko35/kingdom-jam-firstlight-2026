@@ -29,7 +29,7 @@ func guncelle() -> void:
 	if not acik or oyun == null or not oyun.dans_suruyor():
 		return
 	var o: DansOyuncu = oyun.oyuncular[oyuncu_i]
-	var simdi: float = oyun.muzik_t
+	var simdi: float = oyun.muzik_t - oyun.denge.ses_gecikmesi
 	var sonra: float = simdi + oyun.son_dt
 	# tutulan nota: sonuna kadar basili
 	if o.tutulan >= 0:

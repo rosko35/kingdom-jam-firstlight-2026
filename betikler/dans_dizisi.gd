@@ -24,7 +24,25 @@ static func uret(d: DansDenge, p_tohum: int) -> DansDizisi:
 	z._esli_kur(d)
 	for rol in 2:
 		z.akislar[rol] = z._akis_uret(d, rol)
+	z._ortak_isaretle()
 	return z
+
+# 12 Aralik Ali karari 2: bir takimin sovalye ve ruh akisinda AYNI t'ye dusen tek / kombo / tutma notalari
+# n["ortak"] = true alir (bag bonusu bunlarla dolar). Esli ve final notalari haric. Yalniz isaret eklenir:
+# dizi uretimi (t, tuslar, tur) degismez; ortak olmayan notada anahtar hic yoktur (n.get("ortak", false)).
+func _ortak_isaretle() -> void:
+	var tur_ok := ["tek", "kombo", "tutma"]
+	var ruh_t := {}
+	for n in akislar[1]:
+		if tur_ok.has(n["tur"]):
+			ruh_t[snappedf(float(n["t"]), 0.0001)] = n
+	for n in akislar[0]:
+		if not tur_ok.has(n["tur"]):
+			continue
+		var anahtar := snappedf(float(n["t"]), 0.0001)
+		if ruh_t.has(anahtar):
+			n["ortak"] = true
+			ruh_t[anahtar]["ortak"] = true
 
 func _vuruslari_kur(d: DansDenge) -> void:
 	vuruslar.clear()

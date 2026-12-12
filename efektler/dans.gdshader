@@ -23,6 +23,11 @@ uniform float nabiz = 0.0;               // 1 -> 0 her vurusta (gorsel metronom)
 uniform vec2 oda = vec2(6.2, 3.6);       // yari en, duvar boyu
 uniform vec2 pist = vec2(4.9, 0.18);     // yaricap, yukseklik
 uniform vec2 bag = vec2(0.0);            // takim basina bag bonusu (0 / 1)
+uniform vec4 hat_x = vec4(0.0);          // dort hattin ekran x'i (hedef halkasi)
+uniform vec4 hat_alt = vec4(0.0);        // her hattin hedef halkasi y'si
+uniform float hat_ust = 34.0;            // hat tepesi (ekran y)
+uniform float hat_en = 30.0;             // hat x'inin yani (px)
+uniform float hat_golge = 0.0;           // 0 = kapali
 uniform vec4 spotlar[2];                 // u, v, yaricap, guc (mavi, kirmizi ciftin isik havuzu)
 uniform vec4 masalar[6];                 // u, v, yaricap, boy
 uniform int masa_sayisi = 0;
@@ -441,6 +446,18 @@ void fragment() {
 		int k = min(say - 1, int(round(clamp(br * 1.1, 0.0, 1.0) * float(say - 1))));
 		ivec2 ic2 = ivec2(fract(pw / hucre) * vec2(karo));
 		float alfa = texelFetch(atlas, ivec2(k, m) * karo + ic2, 0).a;
-		COLOR = vec4(mix(dolgu, hr, alfa), 1.0);
+		vec3 son = mix(dolgu, hr, alfa);
+		if (hat_golge > 0.0) {
+			// hucre merkezinin ekran konumu (hucre adimli kenar); dort hatta ayni oran ve en
+			vec2 hs = (hv * hucre + hucre * 0.5) - kam_px;
+			vec4 dx = abs(vec4(hs.x) - hat_x);
+			bvec4 ic = lessThanEqual(dx, vec4(hat_en));
+			bool g = false;
+			for (int h = 0; h < 4; h++) {
+				if (ic[h] && hs.y >= hat_ust && hs.y <= hat_alt[h]) { g = true; }
+			}
+			if (g) { son *= 1.0 - hat_golge; }
+		}
+		COLOR = vec4(son, 1.0);
 	}
 }
