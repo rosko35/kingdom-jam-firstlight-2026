@@ -1,7 +1,7 @@
 class_name SonSavas
 extends Node2D
 
-# Son Savas (5. minigame): dag zirvesindeki eski tapinak terasinda yerel 2v2, tek ekran.
+# Son Savas (6. ve son minigame): dag zirvesindeki eski tapinak terasinda yerel 2v2, tek ekran.
 # Takim karari (12 Aralik): lav ve daralma yok; terasin kenari ucurum (dusen 25 can kaybeder, ruhu
 # geri getirir), duelloyu dort dag olayi sikistirir (ruzgar, yildirim, kaya, buz).
 # Akis: geri sayim -> IKSIR fazi (ruhlar ot toplar, sovalyeler tas sunaktaki rune ritimle vurup
@@ -43,6 +43,9 @@ signal agir_vurus(takim: int, isabet: bool)        # agir vurus cozuldu (isabet 
 signal parry_kirildi(takim: int)                   # takim = parry'si agir vurusla kirilan
 signal bag_doldu(takim: int)                       # bag gostergesi 100 oldu
 signal bag_hamlesi(takim: int, isabet: bool)       # bag hamlesi savruldu
+signal ruh_yetisti(takim: int)                     # ruh Carpi'ya basip dusen sovalyeyi yakaladi (Ali karari 8)
+signal kilic_sekti                                 # ayni karede iki vurus: kiliclar seker, hasar yok (Ali karari 9)
+signal ani_olum_basladi                            # ayni karede iki 0 can: ikisi 1 canla kalir (Ali karari 10)
 
 const IX := 0.70710678
 const IY := 0.35355339
@@ -80,6 +83,8 @@ var sonuc_metni := ""
 var zaman_olcegi := 1.0           # bu karede zamanin hizi (agir cekim)
 var simule_edildi := false
 var ekran_dondur := false
+var sabit_dt := 0.0              # ekran araci --sabit-kare: > 0 ise her kare bu dt ile ilerler (deterministik)
+var _sabit_kare := 0
 var _yakala := Callable()         # ekran araci: dogru donerse o kare cekilir
 var _kamera_sabit := false        # ekran araci (montaj): kamera elle konur
 var montaj_etiket := ""           # ekran araci (montaj): arayuz bu yaziyi montaj_yer'e yazar
@@ -102,6 +107,9 @@ var _sonuc_zaman := 0.0
 var _yeniden_onceki := false
 var _onceki_geri_sayim := -1
 var _dusuk_bildirildi := [false, false]
+var kilic_sekme_sayisi := 0             # ekran araci / olcum: bu turdaki sekme sayisi
+var ani_olum := false                   # Ali karari 10: ilk kilic isabeti kazanir
+var _ani_olum_yazi := 0.0               # HUD "ANI OLUM!" kalan suresi (gercek zaman)
 var olaylar: DagOlaylari                # dag olaylari (duello)
 var kenar_yakin := [false, false]       # sovalye kenara yakin (uyari: zemin kenari parlar, kol titrer)
 var _izlenen_kollar: Array = []
@@ -149,6 +157,8 @@ func _ready() -> void:
 # --- tur ---
 
 func tur_sifirla() -> void:
+	_bekleyen = [{}, {}, {}, {}]
+	_ruh_bekleyen = [{}, {}]
 	if tohum >= 0:
 		rng.seed = tohum
 	else:
@@ -189,6 +199,9 @@ func tur_sifirla() -> void:
 	_sonuc_zaman = 0.0
 	_onceki_geri_sayim = -1
 	_dusuk_bildirildi = [false, false]
+	ani_olum = false
+	kilic_sekme_sayisi = 0
+	_ani_olum_yazi = 0.0
 	_izlenen_kollar.clear()
 	_kopuk_kollar.clear()
 	if girdiler.size() == 4:
@@ -234,6 +247,37 @@ func duraksat(sure: float) -> void:
 		return
 	_duraksama = maxf(_duraksama, sure)
 
+# Duraksama (isabet donmasi) sirasinda basilan tuslar: sovalyede girdi tamponuna ve Kare+Carpi kombo
+# saatine, ruhta ilk duello karesinin tetigine aktarilir.
+var _bekleyen: Array = [{}, {}, {}, {}]
+var _ruh_bekleyen: Array = [{}, {}]
+
+func _bekleyenleri_aktar() -> void:
+	for i in 4:
+		var b: Dictionary = _bekleyen[i]
+		if b.is_empty():
+			continue
+		_bekleyen[i] = {}
+		if faz != "duello":
+			continue
+		if i % 2 == 0:
+			var s: SavasSovalye = sovalyeler[i / 2]
+			for ad in b:
+				s.tampon[ad] = 0.0
+				if ad == "a":
+					s.kombo_a = 0.0
+				elif ad == "b":
+					s.kombo_b = 0.0
+		else:
+			_ruh_bekleyen[i / 2] = b
+
+func _ruh_tus(t: int, g: Girdi, ad: String) -> bool:
+	var bas := g.yeni_basildi(ad)
+	if _ruh_bekleyen[t].has(ad):
+		_ruh_bekleyen[t].erase(ad)
+		bas = true
+	return bas
+
 func duraksiyor() -> bool:
 	return _duraksama > 0.0
 
@@ -261,13 +305,22 @@ func _kol_kontrol() -> void:
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 1.0 / 20.0)
+	if sabit_dt > 0.0:
+		dt = sabit_dt
 	efekt_olaylari.clear()
 	var donuk := _duraksama > 0.0 and not duraklatildi
 	if donuk:
 		_duraksama = maxf(0.0, _duraksama - dt)
+		# Denetim #01: duraksama sirasindaki yeni basislar kaybolmaz; bitince aktarilir
+		for i in 4:
+			girdiler[i].guncelle()
+			for ad in ["a", "b", "r2"]:
+				if girdiler[i].yeni_basildi(ad):
+					_bekleyen[i][ad] = true
 	else:
 		for g in girdiler:
 			g.guncelle()
+		_bekleyenleri_aktar()
 		if oyunda():
 			for g in girdiler:
 				if g.yeni_basildi("options"):
@@ -293,6 +346,7 @@ func _process(dt: float) -> void:
 			_yavas_kalan = maxf(0.0, _yavas_kalan - dt)
 		if faz == "son_vurus":
 			zaman_olcegi = denge.son_vurus_olcek
+		_ani_olum_yazi = maxf(0.0, _ani_olum_yazi - dt)
 		var odt := dt * zaman_olcegi
 		zaman += odt
 		match faz:
@@ -316,6 +370,11 @@ func _process(dt: float) -> void:
 	if not _kamera_sabit:
 		_kamera(dt)
 	_cizim_guncelle()
+	if sabit_dt > 0.0:
+		# Katman gercek kare suresiyle degil, ayni sabit dt ile elle ilerletilir.
+		_katman._process(dt)
+		if not ekran_dondur:
+			_sabit_kare += 1
 
 func _geri_sayim_adimi(dt: float) -> void:
 	geri_sayim -= dt
@@ -454,14 +513,25 @@ func _duello_adimi(dt: float) -> void:
 		var r: SavasRuh = ruhlar[t]
 		var g: Girdi = girdiler[t * 2 + 1]
 		var s0: SavasSovalye = sovalyeler[t]
+		if s0.kurtarma_acik(denge):
+			# Ali karari 8: dusus suresince ruh serbest; Carpi YALNIZCA kurtarma (nesne tetiklenmez).
+			r.guncelle(dt, g, denge, true)
+			if _ruh_tus(t, g, "r2"):
+				r.secimi_degistir()
+			if _ruh_tus(t, g, "b"):
+				_iksir_kullan(t)
+			if _ruh_tus(t, g, "a"):
+				_ruh_kurtar(t)
+			continue
 		if s0.dusuyor() and not s0.olu:
+			_ruh_tus(t, g, "a")      # karar verilmis dususte Carpi tuketilir (inisten sonra nesne tetiklemesin)
 			r.guncelle(dt, _bos, denge, false)
 			var ruh_hedef := s0.p() + Vector2(-0.35, 0.35)
-			var hiz := 10.0 if s0.dusus_t < denge.dusme_suresi else 40.0
+			var hiz := 10.0 if s0.dusus_t < s0.dusus_a else 40.0
 			var q0 := r.p().lerp(ruh_hedef, minf(1.0, dt * hiz))
 			r.u = q0.x
 			r.v = q0.y
-			if s0.dusus_t >= denge.dusme_suresi:
+			if s0.dusus_t >= s0.dusus_a:
 				r.z = s0.z + 1.0 * denge.figur_olcegi
 			r.eylem_pozu()
 			continue
@@ -474,12 +544,13 @@ func _duello_adimi(dt: float) -> void:
 			r.eylem_pozu()
 			continue
 		r.guncelle(dt, g, denge, true)
-		if g.yeni_basildi("r2"):
+		if _ruh_tus(t, g, "r2"):
 			r.secimi_degistir()
-		if g.yeni_basildi("b"):
+		if _ruh_tus(t, g, "b"):
 			_iksir_kullan(t)
-		if g.yeni_basildi("a"):
+		if _ruh_tus(t, g, "a"):
 			_nesne_tetikle(t)
+	_ruh_bekleyen = [{}, {}]      # aktarilamayan (ruh dusuyor vb.) eski basislar bayatlamasin
 	# 3) nesneler
 	for n in arena.nesneler:
 		n.guncelle(dt, denge)
@@ -502,8 +573,9 @@ func _duello_adimi(dt: float) -> void:
 		_sovalye_olaylari(t)
 	_sovalyeleri_ayir()
 	# 5) kilic isabetleri
+	var kilic_sonuclari := _kilic_takasi([_kilic_sonucu(0), _kilic_sonucu(1)])
 	for t in 2:
-		_kilic_coz(t)
+		_kilic_uygula(t, kilic_sonuclari[t])
 	# 6) nesne etkileri, diken, dag olaylari (kaya, buz)
 	for n in arena.nesneler:
 		_nesne_etkisi(n, dt)
@@ -523,6 +595,9 @@ func _duello_adimi(dt: float) -> void:
 			_dusuk_bildirildi[t] = true
 			dusuk_can.emit(t)
 		_bag_kontrol(t)
+	# 7b) kurtarma penceresi kapandi: ruh basmadi / uzaktaydi, kalan dusme hasari uygulanir
+	for t in 2:
+		_kurtarma_penceresi_kontrol(t)
 	# 8) bitis
 	var olen := []
 	for t in 2:
@@ -577,15 +652,78 @@ func _ucurum_kontrol(t: int) -> void:
 	var s: SavasSovalye = sovalyeler[t]
 	if s.olu or s.dusuyor() or not arena.ucurumda(s.p()):
 		return
-	s.hasar_al(denge.dusme_hasari)
+	# Ali karari 8: dusus aninda her zaman yakin_dusme_hasari (taban). Kalan (dusme_hasari - taban) pencere
+	# kapaninca uygulanir; ruh pencerede Carpi'ya yakindan basarsa uygulanmaz ve geri getirme kisalir.
+	var hasar := denge.yakin_dusme_hasari
+	var olay := _olay_dususu(s)
+	# Karar 5 + 11 (Ali): dag olayi / ruzgar / buz kaynakli dusus son cani almaz
+	if olay:
+		hasar = minf(hasar, maxf(0.0, s.can - denge.olay_en_az_can))
+	s.hasar_al(hasar)
 	var olumcul := s.can <= 0.0
 	s.dus(arena.geri_getirme_yeri(t), denge, olumcul)
+	s.dusus_olay = olay
 	kenar_yakin[t] = false
 	ucurumdan_dustu.emit(t)
 	efekt_olaylari.append({"tur": "dusme", "takim": t, "u": s.u, "v": s.v})
 	_sarsinti = maxf(_sarsinti, denge.sarsinti_dusme)
 	titresim.tek(self, t * 2, denge.titresim_dusme, "dusme")
-	titresim.tek(self, t * 2 + 1, denge.titresim_dusme, "dusme")
+	titresim.tek(self, t * 2 + 1, denge.titresim_kurtarma_cagri if not olumcul else denge.titresim_dusme, "kurtarma_cagri" if not olumcul else "dusme")   # ruha: Carpi'ya bas
+	if not olumcul:
+		efekt_olaylari.append({"tur": "kurtarma_cagri", "takim": t, "u": s.u, "v": s.v})
+
+# Dusus dag olayindan mi geldi (Karar 5 + 11, Ali)? (a) son itme "olay" kaynakli ve pencere icinde ise evet;
+# (b) ruzgar ya da buz SURESINCE kenardan dusus kaynagi ne olursa olsun (yurume, atilma, kilic / nesne / bag
+# itmesi) oldurmez. VARSAYIM (Ali'ye bildirildi): karar 11 "ruzgar ya da buz suresince" kilic itmesini de kapsar.
+func _olay_dususu(s: SavasSovalye) -> bool:
+	var pencerede: bool = s.son_itme_t > -90.0 and s.saat - s.son_itme_t < denge.olay_itme_penceresi
+	if pencerede and s.son_itme_kaynak == "olay":
+		return true
+	return s.ruzgar != Vector2.ZERO or s.buzda
+
+# Ruh kurtarma tusu (Ali karari 8): menzilde (ruh <= yakin_ruh_menzili dusus_bas'a) ise yakalar, degilse bos puf.
+func _ruh_kurtar(t: int) -> void:
+	var r: SavasRuh = ruhlar[t]
+	var s: SavasSovalye = sovalyeler[t]
+	if r.p().distance_to(s.dusus_bas) <= denge.yakin_ruh_menzili:
+		s.kurtar(denge)
+		r.eylem_pozu()
+		ruh_yetisti.emit(t)
+		efekt_olaylari.append({"tur": "dusus_karar", "takim": t, "u": s.u, "v": s.v, "yakin": true,
+				"hasar": denge.yakin_dusme_hasari})
+		titresim.tek(self, t * 2, denge.titresim_kurtarma, "kurtarma")
+		titresim.tek(self, t * 2 + 1, denge.titresim_kurtarma, "kurtarma")
+		_sarsinti = maxf(_sarsinti, denge.sarsinti_kurtarma)
+	else:
+		# VARSAYIM: menzil disi Carpi pencereyi kapatmaz, tekrar denenebilir
+		efekt_olaylari.append({"tur": "puf", "u": r.u, "v": r.v, "z": r.z})
+		efekt_olaylari.append({"tur": "kurtarma_uzak", "takim": t, "u": r.u, "v": r.v})
+
+# Pencere kapanisi: karar verilmemis dususe kalan dusme hasari (ani olumde taban 1 can korur).
+func _kurtarma_penceresi_kontrol(t: int) -> void:
+	var s: SavasSovalye = sovalyeler[t]
+	if s.olu or not s.dusuyor() or s.kurtarma_karari != "" or s.dusus_olumcul:
+		return
+	if s.dusus_t <= denge.kurtarma_penceresi:
+		return
+	var ek := maxf(0.0, denge.dusme_hasari - denge.yakin_dusme_hasari)
+	if s.dusus_olay:
+		ek = minf(ek, maxf(0.0, s.can - denge.olay_en_az_can))
+	var gercek := s.hasar_al(ek)
+	s.pencere_kapat(denge, s.can <= 0.0)
+	efekt_olaylari.append({"tur": "dusus_karar", "takim": t, "u": s.u, "v": s.v, "yakin": false, "hasar": gercek})
+
+# Pencere acikken ruh kurtarma durumu (olcum ve HUD okur)
+func kurtarma_durumu(t: int) -> Dictionary:
+	var s: SavasSovalye = sovalyeler[t]
+	var acik := s.kurtarma_acik(denge)
+	return {"acik": acik,
+			"kalan": maxf(0.0, denge.kurtarma_penceresi - s.dusus_t) if acik else 0.0,
+			"menzilde": acik and ruhlar[t].p().distance_to(s.dusus_bas) <= denge.yakin_ruh_menzili}
+
+# Olay hasari: sovalyeyi en az olay_en_az_can canda birakir (son darbeyi oyuncular vurur).
+func _olay_hasari(s: SavasSovalye, m: float) -> float:
+	return s.hasar_al(minf(m, maxf(0.0, s.can - denge.olay_en_az_can)))
 
 # --- dag olaylari ---
 
@@ -617,7 +755,7 @@ func _dag_olaylari_adimi(dt: float) -> void:
 							if s.olu or s.dokunulmaz() or s.p().distance_to(o.p) > denge.yildirim_yaricapi:
 								continue
 							o.vurulanlar.append(t)
-							s.hasar_al(denge.yildirim_hasari)
+							_olay_hasari(s, denge.yildirim_hasari)
 							s.sersemlet(denge.yildirim_sersem)
 							dag_olayi_isabet.emit(t, "yildirim")
 							efekt_olaylari.append({"tur": "olay_isabet", "olay": o, "u": s.u, "v": s.v})
@@ -645,13 +783,13 @@ func _dag_olayi_etkileri() -> void:
 					if s.p().distance_to(kp) > denge.kaya_yaricapi + denge.sovalye_yaricapi:
 						continue
 					o.vurulanlar.append(t)
-					s.hasar_al(denge.kaya_hasari)
+					_olay_hasari(s, denge.kaya_hasari)
 					# itme: kayanin gidis yonu + yoldan disari (kenarda tehlikeli)
 					var yan := Vector2(-o.yon.y, o.yon.x)
 					var taraf := signf(yan.dot(s.p() - kp))
 					if taraf == 0.0:
 						taraf = 1.0
-					s.it(o.yon + yan * taraf * 0.6, denge.kaya_itme, denge.agir_itme_suresi)
+					s.it(o.yon + yan * taraf * 0.6, denge.kaya_itme, denge.agir_itme_suresi, "olay")
 					dag_olayi_isabet.emit(t, "kaya")
 					efekt_olaylari.append({"tur": "olay_isabet", "olay": o, "u": s.u, "v": s.v})
 					_sarsinti = maxf(_sarsinti, denge.sarsinti_kaya)
@@ -702,13 +840,16 @@ func _sovalyeleri_ayir() -> void:
 # Vuranin kilici etkin evredeyse ve rakip menzil + on yay icindeyse isabet ya da parry.
 # Hafif: parry durdurur. Agir: normal parry'yi kirar (yari hasar + sendeleme), mukemmel durdurur.
 # Bag: cevresindeki her seyi vurur, parry durdurmaz; yalnizca atilmanin dokunulmazligi kacirir.
-func _kilic_coz(t: int) -> void:
+# Denetim #01 (takas): iki asamali. Once iki takimin sonucu AYNI kare durumundan hesaplanir
+# (_kilic_sonucu, yan etkisiz), sonra ikisi uygulanir (_kilic_uygula). Eskiden birinci takimin
+# isabeti ikinciyi sendeletip savurusunu iptal ediyordu (mavi lehine ~%6 yanlilik).
+func _kilic_sonucu(t: int) -> Dictionary:
 	var s: SavasSovalye = sovalyeler[t]
 	var r: SavasSovalye = sovalyeler[1 - t]
 	if s.saldiri != "etkin" or s.saldiri_cozuldu or s.olu or r.olu:
-		return
+		return {}
 	if r.dokunulmaz():
-		return      # atilma: bu kare iskalar (etkin evre surdukce sonra yine denenir)
+		return {}      # atilma: bu kare iskalar (etkin evre surdukce sonra yine denenir)
 	var tur := s.saldiri_tur
 	var f := r.p() - s.p()
 	var menzil := denge.kilic_menzili
@@ -720,62 +861,25 @@ func _kilic_coz(t: int) -> void:
 		menzil = denge.bag_yaricap
 		yay = 181.0
 	if f.length() > menzil:
-		return
+		return {}
 	if f.length() > 0.001 and absf(rad_to_deg(s.ileri().angle_to(f))) > yay:
-		return
-	s.saldiri_cozuldu = true
-	var orta := (s.p() + r.p()) * 0.5
+		return {}
+	var sonuc := {"tur": tur, "f": f, "orta": (s.p() + r.p()) * 0.5, "bonus": s.bonus_kalan > 0.0}
 	var taban := denge.kilic_hasari
 	if s.guclu:
 		taban *= denge.guclu_kilic_carpani
-	var parry_var := r.parry_penceresinde(denge) and tur != "bag"
-	if parry_var:
-		var mukemmel := r.parry_t <= denge.mukemmel_pencere
-		if mukemmel:
-			s.sersemlet(denge.mukemmel_sersem)
-			r.bonus_kalan = denge.mukemmel_bonus_suresi
-			r.bag_ekle(denge.bag_mukemmel, denge)
-			_yavas_kalan = denge.mukemmel_yavas_sure
-			_yavas_sure = denge.mukemmel_yavas_sure
-			_yavas_olcek = denge.mukemmel_yavas_olcek
-			_yavas_tur = "mukemmel"
-			_sarsinti = maxf(_sarsinti, denge.sarsinti_mukemmel)
-			titresim.tek(self, (1 - t) * 2, denge.titresim_mukemmel, "mukemmel_parry")
-			titresim.tek(self, t * 2, denge.titresim_parry, "parry")
-			r.parry_t = -1.0
-			parry.emit(1 - t, true)
-			if tur == "agir":
-				agir_vurus.emit(t, false)
-			efekt_olaylari.append({"tur": "mukemmel_parry", "u": orta.x, "v": orta.y})
-			return
+	var bonus_k := 1.0 + denge.mukemmel_bonus if s.bonus_kalan > 0.0 else 1.0
+	if r.parry_penceresinde(denge) and tur != "bag":
+		if r.parry_t <= denge.mukemmel_pencere:
+			sonuc["tip"] = "mukemmel"
+			return sonuc
 		if tur == "hafif":
-			s.sendelet(denge.parry_sendeletme)
-			r.bag_ekle(denge.bag_parry, denge)
-			titresim.tek(self, (1 - t) * 2, denge.titresim_parry, "parry")
-			titresim.tek(self, t * 2, denge.titresim_parry, "parry")
-			r.parry_t = -1.0
-			parry.emit(1 - t, false)
-			efekt_olaylari.append({"tur": "parry", "u": orta.x, "v": orta.y})
-			return
+			sonuc["tip"] = "parry"
+			return sonuc
 		# agir vurus normal parry'yi kirar
-		var yari := taban * denge.agir_hasar_carpani * denge.parry_kirma_hasar_orani
-		if s.bonus_kalan > 0.0:
-			yari *= 1.0 + denge.mukemmel_bonus
-			s.bonus_kalan = 0.0
-		var g0 := r.hasar_al(yari)
-		r.sendelet(denge.parry_kirma_sendeleme)
-		r.it(f, denge.agir_itme * 0.6, denge.agir_itme_suresi)
-		s.saldiri_isabet = true
-		s.bag_ekle(denge.bag_agir, denge)
-		parry_kirildi.emit(1 - t)
-		agir_vurus.emit(t, true)
-		kilic_isabet.emit(t, g0)
-		efekt_olaylari.append({"tur": "parry_kirildi", "u": orta.x, "v": orta.y, "yon": f, "takim": 1 - t})
-		_sarsinti = maxf(_sarsinti, denge.sarsinti_agir)
-		duraksat(denge.duraksama_agir)
-		titresim.tek(self, (1 - t) * 2, denge.titresim_parry_kirildi, "parry_kirildi")
-		titresim.tek(self, t * 2, denge.titresim_agir_veren, "agir_veren")
-		return
+		sonuc["tip"] = "kirildi"
+		sonuc["hasar"] = taban * denge.agir_hasar_carpani * denge.parry_kirma_hasar_orani * bonus_k
+		return sonuc
 	var hasar := taban
 	var sendele := denge.sendeleme
 	var itme_m := denge.itme
@@ -791,15 +895,116 @@ func _kilic_coz(t: int) -> void:
 			sendele = denge.bag_sendeleme
 			itme_m = denge.bag_itme
 			itme_s = denge.agir_itme_suresi
-	if s.bonus_kalan > 0.0:
-		hasar *= 1.0 + denge.mukemmel_bonus
+	sonuc["tip"] = "isabet"
+	sonuc["hasar"] = hasar * bonus_k
+	sonuc["sendele"] = sendele
+	sonuc["itme_m"] = itme_m
+	sonuc["itme_s"] = itme_s
+	sonuc["yuk_bozuldu"] = r.saldiri == "yuk"
+	return sonuc
+
+# Ani olumde kilic isabeti hedefi bitirir (miktar ne olursa); yoksa hesaplanan hasar.
+func _kilic_hasari(r: SavasSovalye, hasar: float) -> float:
+	return maxf(hasar, r.can) if ani_olum else hasar
+
+# Ali karari 9: ayni karede iki kilic vurusu (gercek hasar verecek: isabet ya da parry kirma) birbirine denk
+# gelirse kiliclar seker, hasar yok. Bag hamlesi parry'lenemez oldugundan bag + hafif / agir: bag uygulanir,
+# karsi tarafin vurusu bos sayilir (VARSAYIM; bedeli bag gostergesinin tamami). bag + bag: sekme.
+func _kilic_takasi(sonuclar: Array) -> Array:
+	var a: Dictionary = sonuclar[0]
+	var b: Dictionary = sonuclar[1]
+	if a.is_empty() or b.is_empty():
+		return sonuclar
+	if not (a["tip"] in ["isabet", "kirildi"]) or not (b["tip"] in ["isabet", "kirildi"]):
+		return sonuclar
+	var ba: bool = a["tur"] == "bag"
+	var bb: bool = b["tur"] == "bag"
+	if ba != bb:
+		return [a, {}] if ba else [{}, b]
+	_kiliclar_sekti(a, b)
+	return [{}, {}]
+
+func _kiliclar_sekti(a: Dictionary, b: Dictionary) -> void:
+	var f: Vector2 = a["f"]       # 0'dan 1'e
+	var orta: Vector2 = a["orta"]
+	for t in 2:
+		var s: SavasSovalye = sovalyeler[t]
+		s.saldiri_cozuldu = true
+		s.sendelet(denge.sekme_sendeleme)
+		s.it(f * (-1.0 if t == 0 else 1.0), denge.sekme_itme, denge.sekme_itme_suresi, "kilic")
+		titresim.tek(self, t * 2, denge.titresim_sekme, "sekme")
+	duraksat(denge.duraksama_sekme)
+	_sarsinti = maxf(_sarsinti, denge.sarsinti_sekme)
+	kilic_sekme_sayisi += 1
+	kilic_sekti.emit()
+	efekt_olaylari.append({"tur": "kilic_sekti", "u": orta.x, "v": orta.y, "yon": f})
+
+func _kilic_uygula(t: int, sonuc: Dictionary) -> void:
+	if sonuc.is_empty():
+		return
+	var s: SavasSovalye = sovalyeler[t]
+	var r: SavasSovalye = sovalyeler[1 - t]
+	var tur: String = sonuc["tur"]
+	var f: Vector2 = sonuc["f"]
+	var orta: Vector2 = sonuc["orta"]
+	s.saldiri_cozuldu = true
+	match sonuc["tip"]:
+		"mukemmel":
+			s.sersemlet(denge.mukemmel_sersem)
+			r.bonus_kalan = denge.mukemmel_bonus_suresi
+			r.bag_ekle(denge.bag_mukemmel, denge)
+			_yavas_kalan = denge.mukemmel_yavas_sure
+			_yavas_sure = denge.mukemmel_yavas_sure
+			_yavas_olcek = denge.mukemmel_yavas_olcek
+			_yavas_tur = "mukemmel"
+			_sarsinti = maxf(_sarsinti, denge.sarsinti_mukemmel)
+			titresim.tek(self, (1 - t) * 2, denge.titresim_mukemmel, "mukemmel_parry")
+			titresim.tek(self, t * 2, denge.titresim_parry, "parry")
+			r.parry_t = -1.0
+			parry.emit(1 - t, true)
+			if tur == "agir":
+				agir_vurus.emit(t, false)
+			efekt_olaylari.append({"tur": "mukemmel_parry", "u": orta.x, "v": orta.y})
+		"parry":
+			s.sendelet(denge.parry_sendeletme)
+			r.bag_ekle(denge.bag_parry, denge)
+			titresim.tek(self, (1 - t) * 2, denge.titresim_parry, "parry")
+			titresim.tek(self, t * 2, denge.titresim_parry, "parry")
+			r.parry_t = -1.0
+			parry.emit(1 - t, false)
+			efekt_olaylari.append({"tur": "parry", "u": orta.x, "v": orta.y})
+		"kirildi":
+			if sonuc["bonus"]:
+				s.bonus_kalan = 0.0
+			var g0 := r.hasar_al(_kilic_hasari(r, sonuc["hasar"]), true)
+			r.sendelet(denge.parry_kirma_sendeleme)
+			r.it(f, denge.agir_itme * 0.6, denge.agir_itme_suresi, "kilic")
+			s.saldiri_isabet = true
+			s.bag_ekle(denge.bag_agir, denge)
+			parry_kirildi.emit(1 - t)
+			agir_vurus.emit(t, true)
+			kilic_isabet.emit(t, g0)
+			efekt_olaylari.append({"tur": "parry_kirildi", "u": orta.x, "v": orta.y, "yon": f, "takim": 1 - t})
+			_sarsinti = maxf(_sarsinti, denge.sarsinti_agir)
+			duraksat(denge.duraksama_agir)
+			titresim.tek(self, (1 - t) * 2, denge.titresim_parry_kirildi, "parry_kirildi")
+			titresim.tek(self, t * 2, denge.titresim_agir_veren, "agir_veren")
+		_:
+			_kilic_isabet_uygula(t, sonuc)
+
+func _kilic_isabet_uygula(t: int, sonuc: Dictionary) -> void:
+	var s: SavasSovalye = sovalyeler[t]
+	var r: SavasSovalye = sovalyeler[1 - t]
+	var tur: String = sonuc["tur"]
+	var f: Vector2 = sonuc["f"]
+	if sonuc["bonus"]:
 		s.bonus_kalan = 0.0
-	var gercek := r.hasar_al(hasar)
-	if r.saldiri == "yuk":
+	var gercek := r.hasar_al(_kilic_hasari(r, sonuc["hasar"]), true)
+	if sonuc["yuk_bozuldu"]:
 		# yuklenirken vurulan: yuk bozulur (sendeleme saldiriyi iptal eder)
 		efekt_olaylari.append({"tur": "yuk_bozuldu", "takim": 1 - t, "u": r.u, "v": r.v})
-	r.sendelet(sendele)
-	r.it(f, itme_m, itme_s)
+	r.sendelet(sonuc["sendele"])
+	r.it(f, sonuc["itme_m"], sonuc["itme_s"], "bag" if tur == "bag" else "kilic")
 	s.saldiri_isabet = true
 	kilic_isabet.emit(t, gercek)
 	efekt_olaylari.append({"tur": "isabet", "u": r.u, "v": r.v, "guclu": s.guclu, "yon": f, "agir": tur != "hafif",
@@ -833,7 +1038,9 @@ func _iksir_kullan(t: int) -> void:
 		efekt_olaylari.append({"tur": "puf", "u": r.u, "v": r.v, "z": r.z})
 		return
 	var hedef: SavasSovalye = sovalyeler[1 - t] if tur == Kazan.DONDURMA else sovalyeler[t]
-	if hedef.olu or hedef.dusuyor() or r.p().distance_to(hedef.p()) > denge.iksir_menzili:
+	# Ani olumde (Ali karari 10) CAN iksiri yok: 1 can korunur, iksir harcanmaz
+	if hedef.olu or hedef.dusuyor() or r.p().distance_to(hedef.p()) > denge.iksir_menzili \
+			or (ani_olum and tur == Kazan.CAN):
 		iksir_bos.emit(t)
 		efekt_olaylari.append({"tur": "puf", "u": r.u, "v": r.v, "z": r.z})
 		return
@@ -886,12 +1093,12 @@ func _nesne_etkisi(n: ArenaNesnesi, _dt: float) -> void:
 	if n.tur == ArenaNesnesi.Tur.KOVAN:
 		# ruzgar borusu: hasar ve serit yonunde itme (VARSAYIM)
 		s.hasar_al(denge.kovan_hasari)
-		s.it(n.yon, denge.boru_itme, denge.boru_itme_suresi)
+		s.it(n.yon, denge.boru_itme, denge.boru_itme_suresi, "nesne")
 	else:
 		s.hasar_al(denge.sarkac_hasari)
 		var yon: Vector2 = n.gecis_yonu()
 		s.sersemlet(denge.sarkac_sersem)
-		s.it(yon, denge.sarkac_itme, 0.22)
+		s.it(yon, denge.sarkac_itme, 0.22, "nesne")
 		_sarsinti = maxf(_sarsinti, denge.sarsinti_sarkac)
 	sovalyeler[n.takim].bag_ekle(denge.bag_nesne, denge)
 	nesne_isabet.emit(hedef_t, ad)
@@ -900,19 +1107,58 @@ func _nesne_etkisi(n: ArenaNesnesi, _dt: float) -> void:
 
 # --- bitis ---
 
+# Ali karari 10: ayni karede iki can da 0'a inerse ani olum; ikisi 1 canla kalir, ilk kilic isabeti kazanir.
+# VARSAYIM: olay / dusus / nesne / diken ani olumde oldurmez (can_tabani 1); olumcul dusus geri getirilir.
+func _ani_olum_baslat() -> void:
+	ani_olum = true
+	_ani_olum_yazi = denge.ani_olum_yazi
+	for t in 2:
+		var s: SavasSovalye = sovalyeler[t]
+		s.olu = false
+		s.can = denge.ani_olum_can
+		s.can_tabani = denge.ani_olum_can
+		s.saldiri_iptal()
+		s.parry_t = -1.0
+		s.tutma_t = -1.0
+		s.sendeleme_kalan = 0.0
+		s.sersem_kalan = 0.0
+		s.inis_kalan = denge.ani_olum_koruma
+		if s.dusuyor():
+			s.dusus_olumcul = false
+		_dusuk_bildirildi[t] = true
+	_yavas_kalan = denge.ani_olum_yavas_sure
+	_yavas_sure = denge.ani_olum_yavas_sure
+	_yavas_olcek = denge.ani_olum_yavas_olcek
+	_yavas_tur = "ani_olum"
+	_sarsinti = maxf(_sarsinti, denge.sarsinti_ani_olum)
+	ani_olum_basladi.emit()
+	efekt_olaylari.append({"tur": "ani_olum"})
+
 func _son_vurus_baslat(olen: Array) -> void:
+	if olen.size() == 2 and not ani_olum:
+		_ani_olum_baslat()
+		return
+	# acik kurtarma penceresi kalan sovalyeye ek hasar getirmez (tur bitti)
+	for t in 2:
+		var d: SavasSovalye = sovalyeler[t]
+		if not olen.has(t) and d.dusuyor() and d.kurtarma_karari == "":
+			d.kurtarma_karari = "kapandi"
 	for t in olen:
 		sovalyeler[t].olu = true
 		sovalyeler[t].saldiri_iptal()
 		sovalyeler[t].parry_t = -1.0
 	if olen.size() == 2:
 		kazanan = 2
-		sonuc_metni = "Iki sovalye ayni anda dustu: berabere"
+		sonuc_metni = "Iki takim da ayakta kalamadi: berabere"   # yer tutucu, son metin Emirhan'in (Emirhan'a haber)
 		_son_vurus_yeri = (sovalyeler[0].p() + sovalyeler[1].p()) * 0.5
 	else:
 		var o: int = olen[0]
 		kazanan = 1 - o
-		sonuc_metni = "%s sovalye %s sovalyeyi yendi" % [_ad(kazanan), _ad(o)]
+		# Karar 6 + 1 (Ali): turnuvanin son oyunu; kazanan sovalye + ruh takimidir.
+		# Yer tutucu, son metin Emirhan'in (Emirhan'a haber)
+		sonuc_metni = "%s TAKIM: sovalye ve ruhu turnuvayi birlikte kazandi" % _ad(kazanan)
+		if ani_olum:
+			sonuc_metni = "%s TAKIM ani olumde turnuvayi kazandi" % _ad(kazanan)
 		_son_vurus_yeri = sovalyeler[o].p()
 	_son_vurus_kalan = denge.son_vurus_suresi
 	_yavas_kalan = 0.0
@@ -926,8 +1172,11 @@ func _bitir() -> void:
 	_sonuc_zaman = 0.0
 	if kazanan == 0 or kazanan == 1:
 		takim_kazandi.emit(kazanan)
+	# turnuva_kazanani: turnuvanin genel kazanani (bu son oyunda = kazanan; berabere 2).
+	# yer_tutucu_metin: metin Emirhan'in yazacagi son metne kadar yer tutucudur (Emirhan'a haber).
 	tur_bitti.emit({"kazanan": kazanan, "metin": sonuc_metni,
-			"can": [sovalyeler[0].can, sovalyeler[1].can]})
+			"can": [sovalyeler[0].can, sovalyeler[1].can],
+			"turnuva_kazanani": kazanan, "yer_tutucu_metin": true, "ani_olum": ani_olum})
 
 # Son vurus ve sonuc: girdi yok, animasyon ve itme suruyor.
 func _sonrasi_adim(dt: float) -> void:
@@ -1134,7 +1383,7 @@ func _cizim_guncelle() -> void:
 	var kay_d := Vector4.ZERO
 	var buz := PackedVector4Array()
 	var buz_d := PackedVector4Array()     # durum (1 uyari, 2 etkin), oran, -, -
-	if faz == "duello" or faz == "son_vurus":
+	if faz == "duello":
 		for o in olaylar.olaylar:
 			var dur := 1.0 if o.durum == "uyari" else 2.0
 			var oran := clampf(o.t / maxf(denge.olay_uyari, 0.001), 0.0, 1.0) if o.durum == "uyari" else 1.0
@@ -1171,7 +1420,7 @@ func _exit_tree() -> void:
 #   Godot --path . res://sahneler/son_savas.tscn -- --ekran yol.png [--sahne AD] [--sure N]
 #   --sahne: iksir_fazi | iksir_hazir | duello_baslangic | vurus | mukemmel_parry | iksir_kullanimi |
 #            ruzgar_borusu | can_sarkaci | buz_dikeni | son_vurus | sonuc | en_kotu (FPS) |
-#            genel | sunak | kenar | dusme | geri_getirme | ruzgar | yildirim_uyari | yildirim | kaya_uyari | kaya | buz |
+#            genel | sunak | kenar | dusme | dusme_yakala | dusme_yakin | geri_getirme | ruzgar | yildirim_uyari | yildirim | kaya_uyari | kaya | buz |
 #            dovus_durusu | hafif_gerilme | hafif_savurma | hafif_takip | agir_yukleme | agir_isabet |
 #            parry_kirilmasi | atilma | bag_hazir | bag_hamlesi [--bag-faz F] | poz_montaj [--olcek N --yon D]
 #   --kirp yol.png [--kirp-takim 0|1] : sovalyenin 2x buyutulmus yakin kirpimi
@@ -1218,6 +1467,12 @@ func _ekran_al() -> void:
 	if argv.has("--fps-olc"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	tohum = int(_arg_f(argv, "--tohum", 3.0))
+	var sabit := argv.has("--sabit-kare")
+	if sabit:
+		# Deterministik mod: sabit dt, parcacik RNG'si sabit tohumdan; --sure yok sayilir.
+		sabit_dt = 1.0 / 60.0
+		_katman.set_process(false)
+		_katman._rng.seed = tohum
 	if argv.has("--guclu"):
 		var gt := int(_arg_f(argv, "--guclu", 0.0))
 		onceki_puanlar.assign([5, 2] if gt == 0 else [2, 5])
@@ -1239,11 +1494,13 @@ func _ekran_al() -> void:
 	var sure := _arg_f(argv, "--sure", 1.0)
 	if _yakala.is_valid():
 		sure = maxf(sure, 4.0)
+	var hedef_kare := int(_arg_f(argv, "--sabit-kare", 0.0))
+	_sabit_kare = 0
 	var kare := 0
 	var baslangic := Time.get_ticks_usec()
 	var en_uzun := 0
 	var onceki := baslangic
-	while (Time.get_ticks_usec() - baslangic) / 1000000.0 < sure:
+	while (_sabit_kare < hedef_kare) if sabit else ((Time.get_ticks_usec() - baslangic) / 1000000.0 < sure):
 		if _yakala.is_valid() and not argv.has("--fps-olc") and _yakala.call():
 			break
 		await get_tree().process_frame
@@ -1257,10 +1514,31 @@ func _ekran_al() -> void:
 	if argv.has("--fps-olc"):
 		print("FPS olcumu: ortalama %.1f  (%d kare / %.2f sn)  en uzun kare %.1f ms  olcek %.1f  karakter cizimi %.2f ms" % [
 				kare / gecen, kare, gecen, en_uzun / 1000.0, olcek, _katman.cizim_ms])
-	print("sahne %s  faz %s  olcek %.1f  can %.1f / %.1f  dag olayi %d  kazanan %d" % [
-			sahne, faz, olcek, sovalyeler[0].can, sovalyeler[1].can, olaylar.olaylar.size(), kazanan])
+	print("sahne %s  faz %s  olcek %.1f  can %.1f / %.1f  dag olayi %d  kazanan %d  sovalye arasi %.2f m" % [
+			sahne, faz, olcek, sovalyeler[0].can, sovalyeler[1].can, olaylar.olaylar.size(), kazanan,
+			sovalyeler[0].p().distance_to(sovalyeler[1].p())])
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(cikti)
+	# Denetim #01: kanit kareleri (son_vurus / sonuc) yanlis sahneyle alinmasin: mavi kazanmis olmali.
+	var kanit_hata := ""
+	if sahne == "son_vurus" and faz != "son_vurus":
+		kanit_hata = "faz son_vurus degil (%s); --sure artir ya da azalt" % faz
+	elif sahne == "sonuc" and faz != "sonuc":
+		kanit_hata = "faz sonuc degil (%s); --sure artir" % faz
+	elif (sahne == "son_vurus" or sahne == "sonuc") and kazanan != 0:
+		kanit_hata = "kazanan %d (0 beklenirdi): son vurus yanlis sahneyle alindi" % kazanan
+	if sahne == "dusme_yakala" and (sovalyeler[1].kurtarma_karari != "" or not sovalyeler[1].dusuyor()):
+		kanit_hata = "dusme_yakala: pencere acik degil (karar '%s')" % sovalyeler[1].kurtarma_karari
+	elif sahne == "dusme_yakin" and sovalyeler[1].kurtarma_karari != "ruh":
+		kanit_hata = "dusme_yakin: kurtarma_karari '%s' ('ruh' beklenirdi)" % sovalyeler[1].kurtarma_karari
+	elif sahne == "ani_olum" and not ani_olum:
+		kanit_hata = "ani_olum baslamadi"
+	elif sahne == "kilic_sekti" and kilic_sekme_sayisi == 0:
+		kanit_hata = "kilic_sekti: sekme olmadi"
+	if kanit_hata != "":
+		printerr("HATA: ekran araci %s: %s" % [sahne, kanit_hata])
+		get_tree().quit(1)
+		return
 	var kirp := _arg_s(argv, "--kirp")
 	if kirp != "":
 		var kt := int(_arg_f(argv, "--kirp-takim", 0.0))
@@ -1424,7 +1702,7 @@ func _sahne_kur(sahne: String) -> void:
 			_ruh(1, kp * 0.7 + Vector2(-1.0, 1.0))
 			_ruh(0, kp * 0.4 + Vector2(-1.5, 0.5))
 			_sabit_kamera(kp * 0.8, 110.0)
-		"dusme", "geri_getirme":
+		"dusme", "geri_getirme", "dusme_yakin", "dusme_yakala":
 			_duello_yakin(8.0)
 			var a2 := deg_to_rad(-60.0)
 			var kp2 := Vector2(cos(a2), sin(a2)) * (arena.sinir(a2) - 0.3)
@@ -1435,6 +1713,32 @@ func _sahne_kur(sahne: String) -> void:
 			sovalyeler[1].it(kp2, 1.2, 0.15)
 			var esik2 := 0.25 if sahne == "dusme" else denge.dusme_suresi + denge.geri_getirme_suresi * 0.5
 			_yakala = func() -> bool: return sovalyeler[1].dusuyor() and sovalyeler[1].dusus_t >= esik2
+			if sahne == "dusme_yakala":
+				# Rev2: pencere acik, ruh menzilde, Carpi HENUZ basilmadi ('[X] YAKALA!' karesi)
+				_ruh(1, kp2 - kp2.normalized() * 1.5)
+				_yakala = func() -> bool: return sovalyeler[1].kurtarma_acik(denge) \
+						and sovalyeler[1].dusus_t >= 0.12
+			if sahne == "dusme_yakin":
+				# Ali karari 8: ruh dusus noktasina ~2 m; dusus_t >= 0,10'da Carpi'ya basar; kare kurtarmadan 0,15 sn sonra
+				_ruh(1, kp2 - kp2.normalized() * 2.0)
+				_ruh_kurtarma_basisi()
+				_yakala = func() -> bool: return sovalyeler[1].kurtarma_karari == "ruh" \
+						and sovalyeler[1].dusus_t >= sovalyeler[1].dusus_a + 0.15
+		"ani_olum":
+			_duello_yakin(8.0)
+			_sov(0, Vector2(-0.6, -0.6), Vector2(0.3, 0.3))
+			_sov(1, Vector2(0.2, 0.2), Vector2(-0.6, -0.6))
+			sovalyeler[0].can = 0.0
+			sovalyeler[1].can = 0.0
+			_yakala = func() -> bool: return ani_olum and _ani_olum_yazi > 0.0 \
+					and _ani_olum_yazi < denge.ani_olum_yazi - 0.25
+		"kilic_sekti":
+			_duello_yakin(8.0)
+			_sov(0, Vector2(-0.6, -0.6), Vector2(0.3, 0.3))
+			_sov(1, Vector2(0.2, 0.2), Vector2(-0.6, -0.6))
+			g0.basilacak["a"] = true
+			g2.basilacak["a"] = true
+			_yakala = func() -> bool: return kilic_sekme_sayisi > 0 and sovalyeler[0].sendeleme_kalan > 0.1
 		"ruzgar", "yildirim_uyari", "yildirim", "kaya_uyari", "kaya", "buz":
 			_duello_yakin(30.0)
 			_sov(0, Vector2(-1.6, -0.6), Vector2(1.2, 0.8))
@@ -1465,11 +1769,25 @@ func _sahne_kur(sahne: String) -> void:
 			faz_t = 30.0
 			duello_t = 30.0
 			_sov(0, Vector2(-0.9, -0.9), Vector2(0.3, 0.3))
-			_sov(1, Vector2(0.3, 0.3), Vector2(-0.9, -0.9))
+			# Rev2: kaybeden kazananin ~2,2 m onunde baslar (daha uzagi vurusa yetismez)
+			_sov(1, Vector2(0.65, 0.65), Vector2(-0.9, -0.9))
 			_ruh(0, Vector2(-3.0, 0.5))
 			_ruh(1, Vector2(2.5, -1.0))
-			sovalyeler[1].can = 8.0
+			# rakibin cani tek hafif vurusla biter (kilic_hasari - 1): ekranda hep mavi kazanir
+			sovalyeler[1].can = maxf(1.0, denge.kilic_hasari - 1.0)
 			g0.basilacak["a"] = true
+			if sahne == "son_vurus":
+				# Rev2 (yalniz arac): vurustan sonra kaybeden kazanandan ~2,7 m uzaga konur; kare birkac kare sonra
+				var sayac := [0]
+				_yakala = func() -> bool:
+					if faz != "son_vurus":
+						return false
+					if sayac[0] == 0:
+						var a2: Vector2 = sovalyeler[0].p()
+						var d2: Vector2 = (sovalyeler[1].p() - a2).normalized()
+						_sov(1, a2 + d2 * 2.7)
+					sayac[0] += 1
+					return sayac[0] > 4
 		# --- hizli tempo taslagi (12 Aralik) ---
 		"dovus_durusu":
 			_duello_yakin(8.0)
@@ -1578,6 +1896,15 @@ func _olay_var(tur: String, durum: String, t_en_az: float) -> bool:
 		if o.tur == tur and o.durum == durum and o.t >= t_en_az:
 			return true
 	return false
+
+# dusme_yakin: yakin ruh, dusus_t >= 0,10'da Carpi (kurtarma tusu)
+func _ruh_kurtarma_basisi() -> void:
+	while true:
+		await get_tree().process_frame
+		var s: SavasSovalye = sovalyeler[1]
+		if s.dusuyor() and s.dusus_t >= 0.10:
+			(girdiler[3] as EkranGirdisi).basilacak["a"] = true
+			return
 
 # Duello baslangici, iki sovalye merkezde karsi karsiya, ruhlar yanlarinda.
 func _duello_yakin(t0: float) -> void:

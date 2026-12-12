@@ -563,8 +563,13 @@ void fragment() {
 			float yan = sarkac_durum.x < 1.5 ? step(0.5, fract(zaman * 8.0)) : 1.0;
 			s = (fract((P.x - P.y) * 1.3 - zaman * 2.0) < 0.5 ? 0.85 : 0.35) * (0.55 + 0.45 * yan);
 		} else if (sl < 0.06 && length(sarkac.xy) > 0.1) {
-			m = DERZ;
-			s = 0.5;
+			// bekleme (durum 0): can hatti noktali, 2 hucrede 1 (Denetim #01; teras ortasinda tam koyu
+			// dikey cizgi durmasin). Uyari ve gecis zaten yukarida tam parlak ve kesintisiz boyaniyor.
+			// yer tutucu - Kaan'a haber
+			if (mod(hv.x + hv.y, 2.0) < 0.5) {
+				m = DERZ;
+				s = 0.5;
+			}
 		}
 		// ruzgar borusu seritleri: uyari taramasi, esintide akan beyaz cizgiler
 		for (int i = 0; i < serit_sayisi; i++) {

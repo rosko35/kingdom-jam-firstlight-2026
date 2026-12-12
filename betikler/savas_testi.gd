@@ -12,6 +12,12 @@ const SINYALLER := ["geri_sayim_degisti", "faz_degisti", "ot_alindi", "ot_kazana
 		"atilma", "agir_yukleniyor", "agir_vurus", "parry_kirildi", "bag_doldu", "bag_hamlesi",
 		"dag_olayi_uyari", "dag_olayi", "dag_olayi_isabet"]
 
+# Revizyon #1 (Ali kararlari 8, 9, 10) yeni sinyalleri: oyunda varsa baglanir ve beklenir, yoksa ATLANDI.
+#   ruh_yetisti(takim)  : ruhun Carpi'siyla basarili ucurum kurtarmasi
+#   kilic_sekti         : ayni karede iki kilic etkin, hasar yok (argumansiz)
+#   ani_olum_basladi    : ayni karede ikisi de 0'a indi, ikisi 1 canla devam
+const YENI_SINYALLER := ["ruh_yetisti", "kilic_sekti", "ani_olum_basladi"]
+
 class KayitliGirdi extends Girdi:
 	var _yon := Vector2.ZERO
 	var _bas := {}
@@ -70,6 +76,9 @@ func _oyun(puan := [0, 0], tohum := 5, olay := false) -> Node:
 	son_arg = {}
 	for ad in SINYALLER:
 		o.connect(ad, _sinyal.bind(ad))
+	for ad in YENI_SINYALLER:
+		if o.has_signal(ad):
+			o.connect(ad, _sinyal.bind(ad))
 	return o
 
 func _sinyal(a = null, b = null, c = null) -> void:
@@ -141,10 +150,33 @@ func _calis() -> void:
 	_test_bag()
 	_test_takilma()
 	_test_sure_tahmini()
+	_test_takas()
+	_test_yakin_ruh()
+	_test_olay_son_can()
+	_test_inis_eylem()
+	_test_bag_uzak_parry()
+	_test_kurtarma()
+	_test_duraksama_tampon()
+	_test_sekme()
+	_test_ani_olum()
+	_test_ruzgar_buz_dusus()
+	_test_guclu_rozet()
+	_test_bitis_golgelendirici()
 	print("26) Sinyallerin hepsi en az bir kez yayildi")
 	for ad in SINYALLER:
 		_dogrula("sinyal " + ad, toplam.get(ad, 0) > 0, "%d kez" % toplam.get(ad, 0))
+	var o_s := _oyun()
+	var yeni_var: Array = YENI_SINYALLER.filter(func(x): return o_s.has_signal(x))
+	_kapat(o_s)
+	if yeni_var.size() < YENI_SINYALLER.size():
+		_atla("yeni sinyaller (ruh_yetisti, kilic_sekti, ani_olum_basladi)", YENI_SINYALLER.filter(func(x): return not (x in yeni_var)))
+	for ad in yeni_var:
+		_dogrula("sinyal " + ad, toplam.get(ad, 0) > 0, "%d kez" % toplam.get(ad, 0))
 	print("")
+	if not atlanan.is_empty():
+		print("ATLANDI (tech bekleniyor): %d" % atlanan.size())
+		for a in atlanan:
+			print("  - ", a)
 	print("TUM TESTLER GECTI" if hata == 0 else "%d HATA" % hata)
 	quit(0 if hata == 0 else 1)
 
@@ -320,14 +352,14 @@ func _test_karistirma() -> void:
 			"%.2f" % k2.guc(o2.denge))
 	var t2: int = k2.karistir(1.6 + 0.01, o2.denge)
 	_dogrula("ayni vurusa ikinci basis sayilmaz", t2 == 0)
-	# guc iksire yansir: CAN +30 x 1,3 = 39
+	# guc iksire yansir: CAN +can_iksiri x 1,3
 	_duello(o2, [[0], [0]], [1.0, 0.0])
 	var s: SavasSovalye = o2.sovalyeler[0]
 	s.can = 50.0
 	_ruh(o2, 0, s.p() + Vector2(1.0, 0.0))
 	_bas(o2, 1, "b")
 	_kos(o2, DT)
-	_dogrula("kalite 1: can iksiri +39", _yakin(s.can, 89.0, 0.01), "%.2f" % s.can)
+	_dogrula("kalite 1: can iksiri +can_iksiri x 1,3", _yakin(s.can, 50.0 + o2.denge.can_iksiri * 1.3, 0.01), "%.2f" % s.can)
 	_kapat(o2)
 
 func _test_vurus() -> void:
@@ -474,7 +506,7 @@ func _test_iksirler() -> void:
 	_ruh(o, 0, s0.p() + Vector2(2.8, 0.0))
 	_bas(o, 1, "b")
 	_kos(o, DT)
-	_dogrula("2,8 m: CAN +30 (kalite 0)", _yakin(s0.can, 90.0, 0.01), "%.2f" % s0.can)
+	_dogrula("2,8 m: CAN +can_iksiri (kalite 0)", _yakin(s0.can, 60.0 + o.denge.can_iksiri, 0.01), "%.2f" % s0.can)
 	_dogrula("iksir_kullanildi(0, can)", son_arg.get("iksir_kullanildi", []) == [0, "can"])
 	_dogrula("can tek kullanimlik: listeden cikti", not r0.iksirler.has(0) and r0.kullanilan.has(0))
 	s0.can = 120.0
@@ -664,6 +696,7 @@ func _test_ucurum() -> void:
 	var yon := Vector2(cos(a), sin(a))
 	var r: float = o.arena.sinir(a)
 	_sov(o, 0, yon * (r - 0.6), yon)
+	_ruh(o, 0, -yon * 6.0)       # ruh uzakta (karar 3: yakin ruh 15 hasar / 0,35 sn verir)
 	o.girdiler[0]._yon = _cubuk(yon)
 	var t := 0.0
 	while not s0.dusuyor() and t < 2.0:
@@ -672,7 +705,7 @@ func _test_ucurum() -> void:
 	o.girdiler[0]._yon = Vector2.ZERO
 	_dogrula("yuruyerek kenardan cikan dustu", s0.dusuyor() and sayac.get("ucurumdan_dustu", 0) == 1, "%.2f sn" % t)
 	_dogrula("ucurumdan_dustu(0)", son_arg.get("ucurumdan_dustu", []) == [0])
-	_dogrula("dusme hasari 25", _yakin(s0.can, 100.0 - d.dusme_hasari, 0.001), "%.1f" % s0.can)
+	_dogrula("dusme hasari 15 aninda", _yakin(s0.can, 100.0 - d.yakin_dusme_hasari, 0.001), "%.1f" % s0.can)
 	_dogrula("dusus sirasinda dokunulmaz ve eylemsiz", s0.dokunulmaz() and s0.eylemsiz())
 	# dusus sirasinda girdi yok sayilir
 	_bas(o, 0, "a")
@@ -725,8 +758,9 @@ func _test_ucurum() -> void:
 	_duello(o3)
 	var c3: SavasSovalye = o3.sovalyeler[1]
 	c3.can = 20.0
+	_ruh(o3, 1, Vector2(-6.0, 0.0))     # ruh uzakta: 25 hasar olumcul (yakin ruhla 20 can 5 canla yasar, bkz. 28)
 	_sov(o3, 1, Vector2(o3.arena.sinir(0.0) + 0.2, 0.0))
-	_kos(o3, 0.1)
+	_kos(o3, 0.6)
 	_dogrula("olumcul dusus: olu, son vurus, kazanan mavi", c3.olu and o3.faz == "son_vurus" and o3.kazanan == 0)
 	_kos(o3, 2.0)
 	_dogrula("olumcul dususte geri getirilmez", sayac.get("geri_getirildi", 0) == 0 and o3.arena.ucurumda(c3.p()))
@@ -1017,7 +1051,7 @@ func _test_olaylar() -> void:
 	_kapat(o7)
 
 func _test_guclu_kilic() -> void:
-	print("13) Guclu kilic: onceki puani onde olan takim %15 fazla; esitse yok")
+	print("13) Guclu kilic: onceki puani onde olan takim guclu_kilic_carpani (Ali karari 7: %8) fazla; esitse yok")
 	var o := _oyun([7, 3])
 	_dogrula("mavi onde: mavi guclu", o.guclu_takim == 0 and o.sovalyeler[0].guclu and not o.sovalyeler[1].guclu)
 	_duello(o)
@@ -1025,7 +1059,8 @@ func _test_guclu_kilic() -> void:
 	_sov(o, 1, Vector2(0.7, 0.0), Vector2(-0.7, 0.0))
 	_bas(o, 0, "a")
 	_kos(o, 0.6)
-	_dogrula("guclu vurus 4 x 1,15 = 4,6", _yakin(o.sovalyeler[1].can, 95.4, 0.001), "%.2f" % o.sovalyeler[1].can)
+	var gk: float = o.denge.kilic_hasari * o.denge.guclu_kilic_carpani
+	_dogrula("guclu vurus 4 x carpan", _yakin(o.sovalyeler[1].can, 100.0 - gk, 0.001), "%.2f (beklenen %.2f)" % [o.sovalyeler[1].can, 100.0 - gk])
 	_bas(o, 2, "a")
 	_sov(o, 1, Vector2(0.7, 0.0), Vector2(-0.7, 0.0))
 	_sov(o, 0, Vector2(-0.7, 0.0))
@@ -1075,7 +1110,7 @@ func _test_bitis() -> void:
 	_duello(o2)
 	o2.sovalyeler[1].can = 20.0
 	_sov(o2, 1, Vector2(o2.arena.sinir(PI) + 0.3, 0.0).rotated(PI))
-	_kos(o2, 0.2)
+	_kos(o2, 0.6)
 	_dogrula("ucurumdan dusup olen: son vurus, kazanan obur takim", o2.faz == "son_vurus" and o2.kazanan == 0)
 	o2.duraklat(true)
 	_kos(o2, 2.0)
@@ -1086,7 +1121,7 @@ func _test_bitis() -> void:
 	_kapat(o2)
 
 func _test_berabere() -> void:
-	print("15) Iki sovalye ayni karede (ucurumdan) dusup olunce berabere")
+	print("15) Iki sovalye ayni karede (ucurumdan) dusup olunce ANI OLUM (Ali karari 10)")
 	var o := _oyun()
 	_duello(o)
 	_sov(o, 0, Vector2(-(o.arena.sinir(PI) + 0.3), 0.0))
@@ -1094,9 +1129,9 @@ func _test_berabere() -> void:
 	o.sovalyeler[0].can = 10.0
 	o.sovalyeler[1].can = 10.0
 	_kos(o, 0.1)
-	_dogrula("berabere (kazanan 2)", o.faz == "son_vurus" and o.kazanan == 2 and son_arg.get("son_vurus") == [2])
+	_dogrula("berabere->ANI OLUM (faz duello, ani_olum, 1/1 can, ani_olum_basladi 1)", o.faz == "duello" and o.ani_olum and o.sovalyeler[0].can == 1.0 and o.sovalyeler[1].can == 1.0 and sayac.get("ani_olum_basladi", 0) == 1 and sayac.get("son_vurus", 0) == 0, "faz %s ani %s can %.1f/%.1f sayac %s son_vurus %s" % [o.faz, o.ani_olum, o.sovalyeler[0].can, o.sovalyeler[1].can, sayac.get("ani_olum_basladi", 0), sayac.get("son_vurus", 0)])
 	_kos(o, 1.0)
-	_dogrula("sonuc: takim_kazandi yayilmaz", o.faz == "sonuc" and sayac.get("takim_kazandi", 0) == 0)
+	_dogrula("ani olum suruyor", o.faz == "duello" and sayac.get("takim_kazandi", 0) == 0)
 	_kapat(o)
 
 func _test_duraklatma() -> void:
@@ -1680,3 +1715,930 @@ func _test_sure_tahmini() -> void:
 	ort /= sureler.size()
 	print("  [bilgi] bot duellolari: ", sureler.map(func(x): return "%.0f" % x), " sn, ortalama %.1f sn" % ort)
 	_dogrula("bot duellosu makul surede biter (15-90 sn)", ort > 15.0 and ort < 90.0, "%.1f" % ort)
+
+# ---------------------------------------------------------------------------
+# Denetim #01: Ali kararlari 3 (yakin ruh) ve 5 (olay son cani alamaz) + takas + inis.
+# Bu testler SOZLESME KONTROLLUDUR: son_savas.gd / savas_sovalye.gd'de ilgili uye yoksa
+# "ATLANDI (tech bekleniyor)" yazilir ve basarisiz sayilmaz; uye varsa gercekten calisir.
+# Sozlesme: son_savas.gd _kilic_sonucu(t), _kilic_uygula(t, sonuc), _olay_hasari(s, m);
+# savas_sovalye.gd geri_sure, son_dusus_yakin, son_itme_kaynak, son_itme_t, it(..., kaynak := "oyuncu").
+
+var atlanan: Array = []
+
+func _atla(ad: String, eksik: Array) -> void:
+	atlanan.append("%s  [eksik: %s]" % [ad, ", ".join(eksik)])
+	print("  [ATLANDI (tech bekleniyor)] ", ad, "  eksik: ", ", ".join(eksik))
+
+# Eksik sozlesme uyelerini doner (bos = hepsi var)
+func _eksik(o: Node, istenen: Array) -> Array:
+	var eksik := []
+	if OS.get_environment("SAVAS_ZORLA") == "1":
+		return eksik      # tanilama: sozlesmeyi yok say, testleri zorla calistir (tech'ten once HATA beklenir)
+	var s0 = o.sovalyeler[0]
+	for u in istenen:
+		match u:
+			"_kilic_sonucu", "_kilic_uygula", "_olay_hasari":
+				if not o.has_method(u):
+					eksik.append("son_savas." + u)
+			"geri_sure", "son_dusus_yakin", "son_itme_kaynak", "son_itme_t":
+				if not (u in s0):
+					eksik.append("sovalye." + u)
+			"kurtarma_durumu":
+				if not s0.has_method("kurtarma_durumu"):
+					eksik.append("sovalye.kurtarma_durumu(dusus_t) -> {acik}")
+			"sig_ruh_yetisti", "sig_kilic_sekti", "sig_ani_olum_basladi":
+				if not o.has_signal(u.substr(4)):
+					eksik.append("son_savas sinyal " + u.substr(4))
+			"ani_olum":
+				if not ("ani_olum" in o):
+					eksik.append("son_savas.ani_olum")
+			"it_kaynak":
+				var var_ := false
+				for m in s0.get_method_list():
+					if m["name"] == "it" and m["args"].size() >= 4:
+						var_ = true
+				if not var_:
+					eksik.append("sovalye.it(..., kaynak)")
+	return eksik
+
+const TUM_SOZLESME := ["_kilic_sonucu", "_kilic_uygula", "_olay_hasari", "geri_sure", "son_dusus_yakin",
+		"son_itme_kaynak", "son_itme_t", "it_kaynak"]
+
+func _test_takas() -> void:
+	print("27) Takas: yuz yuze iki sovalye ayni karede vurursa ikisi de can kaybeder (mavi/kirmizi simetrik)")
+	var o0 := _oyun()
+	var eksik := _eksik(o0, ["_kilic_sonucu", "_kilic_uygula"])
+	var d: SavasDenge = o0.denge
+	_kapat(o0)
+	if not eksik.is_empty():
+		_atla("takas (hafif, agir, berabere)", eksik)
+		return
+	for degis in [false, true]:
+		var et := "mavi solda" if not degis else "mavi sagda"
+		# hafif / hafif
+		var o := _oyun()
+		_duello(o)
+		var x := 0.7 if degis else -0.7
+		_sov(o, 0, Vector2(x, 0.0), Vector2(-x, 0.0))
+		_sov(o, 1, Vector2(-x, 0.0), Vector2(x, 0.0))
+		_bas(o, 0, "a")
+		_bas(o, 2, "a")
+		_kos(o, 0.5)
+		var sekme_var: bool = o.has_signal("kilic_sekti")
+		var beklenen := 100.0 if sekme_var else 100.0 - d.kilic_hasari    # Karar 9: ayni kare = sekme, hasar yok
+		_dogrula("hafif/hafif ayni kare (%s): %s, ikisi de %.0f can" % [et, "sekme" if sekme_var else "takas", beklenen],
+				_yakin(o.sovalyeler[0].can, beklenen, 0.001) and _yakin(o.sovalyeler[1].can, beklenen, 0.001),
+				"%.2f / %.2f" % [o.sovalyeler[0].can, o.sovalyeler[1].can])
+		_kapat(o)
+		# agir / agir
+		var o2 := _oyun()
+		_duello(o2)
+		_sov(o2, 0, Vector2(x, 0.0), Vector2(-x, 0.0))
+		_sov(o2, 1, Vector2(-x, 0.0), Vector2(x, 0.0))
+		_tut(o2, 0, "a")
+		_tut(o2, 2, "a")
+		_kos(o2, d.agir_yuk_esigi + 0.1)
+		_tut(o2, 0, "a", false)
+		_tut(o2, 2, "a", false)
+		_kos(o2, 0.8)
+		var agir := 100.0 if sekme_var else 100.0 - d.kilic_hasari * d.agir_hasar_carpani
+		_dogrula("agir/agir ayni kare (%s): ikisi de %.1f can" % [et, agir],
+				_yakin(o2.sovalyeler[0].can, agir, 0.001) and _yakin(o2.sovalyeler[1].can, agir, 0.001),
+				"%.2f / %.2f" % [o2.sovalyeler[0].can, o2.sovalyeler[1].can])
+		_kapat(o2)
+	# ikisi de 0'a inerse berabere
+	var o3 := _oyun()
+	_duello(o3)
+	_sov(o3, 0, Vector2(-0.7, 0.0), Vector2(0.7, 0.0))
+	_sov(o3, 1, Vector2(0.7, 0.0), Vector2(-0.7, 0.0))
+	o3.sovalyeler[0].can = d.kilic_hasari
+	o3.sovalyeler[1].can = d.kilic_hasari
+	_bas(o3, 0, "a")
+	_bas(o3, 2, "a")
+	_kos(o3, 0.5)
+	if o3.has_signal("kilic_sekti"):
+		# Karar 9 + 10: ayni karedeki kilic vurusu seker (olum yok); beraberlik ancak ani olumla (test 35)
+		_dogrula("ayni kare kilic vurusu: sekme, kimse olmez (4 can kalir)", not o3.sovalyeler[0].olu and not o3.sovalyeler[1].olu and o3.faz == "duello"
+				and o3.sovalyeler[0].can == d.kilic_hasari, "faz %s" % o3.faz)
+	else:
+		_dogrula("takasla ayni karede ikisi de 0: berabere (kazanan 2)",
+				o3.sovalyeler[0].olu and o3.sovalyeler[1].olu and o3.kazanan == 2 and o3.faz in ["son_vurus", "sonuc"],
+				"kazanan %d faz %s" % [o3.kazanan, o3.faz])
+	_kapat(o3)
+
+# Kenara yakin dusus kur: sovalye 0 kenarin hemen disinda, ruh istenen uzakta. Doner: olcum sozlugu.
+func _kenar_dusus(o: Node, ruh_yakin: bool, can: float) -> Dictionary:
+	var d: SavasDenge = o.denge
+	var s0: SavasSovalye = o.sovalyeler[0]
+	_sov(o, 1, Vector2(0.0, -2.0))
+	var a := deg_to_rad(160.0)
+	var yon := Vector2(cos(a), sin(a))
+	var konum: Vector2 = yon * (o.arena.sinir(a) + 0.2)
+	s0.can = can
+	_sov(o, 0, konum, yon)
+	_ruh(o, 0, konum - yon * 1.0 if ruh_yakin else -yon * 6.0)
+	_kos(o, DT)
+	var dustu: bool = s0.dusuyor() or s0.olu
+	var t := DT
+	while sayac.get("geri_getirildi", 0) == 0 and t < 3.0 and not s0.olu:
+		o._process(DT)
+		t += DT
+	return {"dustu": dustu, "sure": t, "can": s0.can, "olu": s0.olu, "d": d}
+
+func _test_yakin_ruh() -> void:
+	# Karar 8 ile degisti: "yakin" artik dusus aninin mesafesi degil, ruhun Carpi basisi. Basis YOKKEN
+	# ruh ne kadar yakin olursa olsun 25 hasar / 0,75 sn (eski beklenti "yakin ruh otomatik 15" cevrildi). Ayrintisi: 32.
+	print("28) Karar 3+8: basis yoksa ruh yakin olsa da dusme 25 hasar ve 0,75 sn geri getirme (otomatik yakin yok)")
+	var o0 := _oyun()
+	var d: SavasDenge = o0.denge
+	_kapat(o0)
+	for yakin in [false, true]:
+		var ou := _oyun()
+		_duello(ou)
+		var ru := _kenar_dusus(ou, yakin, 100.0)
+		var et := "ruh 1 m, basis yok" if yakin else "ruh 6 m"
+		_dogrula("%s: dustu, hasar 25" % et, ru["dustu"] and _yakin(ru["can"], 100.0 - d.dusme_hasari, 0.001), "%.1f" % ru["can"])
+		_dogrula("%s: geri gelis dusme + 0,75 sn" % et, _yakin(ru["sure"], d.dusme_suresi + d.geri_getirme_suresi, 2.5 * DT),
+				"%.2f sn" % ru["sure"])
+		_dogrula("%s: geri_sure = geri_getirme_suresi" % et, _yakin(ou.sovalyeler[0].geri_sure, d.geri_getirme_suresi, 0.001),
+				"%.2f" % ou.sovalyeler[0].geri_sure)
+		_dogrula("%s: son_dusus_yakin = false" % et, ou.sovalyeler[0].son_dusus_yakin == false)
+		_kapat(ou)
+	var oe := _oyun()
+	_duello(oe)
+	var re := _kenar_dusus(oe, true, 20.0)
+	_dogrula("can 20 + ruh yakin ama basis yok: olumcul (25 hasar)", re["olu"], "%.1f" % re["can"])
+	_kapat(oe)
+
+# Kaya: sovalye kenara yakin, kaya onu disari iter.
+func _kaya_kenar(o: Node, can: float) -> SavasSovalye:
+	var s: SavasSovalye = o.sovalyeler[0]
+	_sov(o, 1, Vector2(0.0, -5.0))
+	var r: float = o.arena.sinir(0.0)
+	s.can = can
+	_sov(o, 0, Vector2(r - 0.3, 0.0))
+	var kx: float = s.u - 0.5
+	var ky := _olay_zorla(o, "kaya")
+	ky.yon = Vector2(0.0, 1.0)
+	ky.bas = Vector2(kx, -12.5)
+	ky.son = Vector2(kx, 12.5)
+	ky.p = ky.bas
+	_ruh(o, 0, Vector2(-6.0, 0.0))
+	return s
+
+func _test_olay_son_can() -> void:
+	print("29) Karar 5: dag olaylari son cani alamaz (en az olay_en_az_can); oyuncu itmesiyle dusus hala oldurur")
+	var o0 := _olay_oyunu()
+	var d: SavasDenge = o0.denge
+	var eksik := _eksik(o0, ["_olay_hasari", "son_itme_kaynak", "son_itme_t", "it_kaynak"])
+	_kapat(o0)
+	if not eksik.is_empty():
+		_atla("olay son cani alamaz (yildirim, kaya, olay itmesiyle dusus, oyuncu itmesi olumcul)", eksik)
+		return
+	# yildirim: 5 can -> en az 1, sersem aynen
+	var o := _olay_oyunu()
+	var y0: SavasSovalye = o.sovalyeler[0]
+	y0.can = 5.0
+	var yl := _olay_zorla(o, "yildirim")
+	yl.p = y0.p()
+	_kos(o, d.olay_uyari + 0.1)
+	_dogrula("5 candaki sovalyeye yildirim: can = olay_en_az_can", _yakin(y0.can, d.olay_en_az_can, 0.001) and not y0.olu, "%.2f" % y0.can)
+	_dogrula("  sersem aynen", y0.sersem_kalan > 0.0 and y0.sersem_kalan <= d.yildirim_sersem + 0.001, "%.2f" % y0.sersem_kalan)
+	_dogrula("  duello surer", o.faz == "duello")
+	_kapat(o)
+	# kaya: 10 can -> 1
+	var o2 := _olay_oyunu()
+	var k0: SavasSovalye = o2.sovalyeler[0]
+	k0.can = 10.0
+	var ky := _olay_zorla(o2, "kaya")
+	ky.yon = Vector2(1.0, 0.0)
+	ky.bas = Vector2(-12.5, 0.0)
+	ky.son = Vector2(12.5, 0.0)
+	ky.p = ky.bas
+	_sov(o2, 0, Vector2(0.0, 0.0))
+	_sov(o2, 1, Vector2(0.0, 4.0))
+	_kos(o2, d.olay_uyari + 1.5)
+	_dogrula("10 candaki sovalyeye kaya (10 hasar): en az 1 can", _yakin(k0.can, d.olay_en_az_can, 0.001) and not k0.olu, "%.2f" % k0.can)
+	_kapat(o2)
+	# kaya ucuruma atar: 10 can ve 1 can; geri gelir, takim kaybetmez
+	for can0 in [10.0, 1.0]:
+		var o3 := _olay_oyunu()
+		var s := _kaya_kenar(o3, can0)
+		var t := 0.0
+		while sayac.get("geri_getirildi", 0) == 0 and t < 4.0 and not s.olu:
+			o3._process(DT)
+			t += DT
+		_dogrula("kaya ucuruma atti (%.0f can): dustu ve geri getirildi" % can0, sayac.get("ucurumdan_dustu", 0) == 1 and sayac.get("geri_getirildi", 0) == 1,
+				"dusus %d geri %d" % [sayac.get("ucurumdan_dustu", 0), sayac.get("geri_getirildi", 0)])
+		_dogrula("  1 canla doner, olmez, takim kaybetmez", _yakin(s.can, d.olay_en_az_can, 0.001) and not s.olu and o3.faz == "duello",
+				"can %.2f faz %s" % [s.can, o3.faz])
+		_kapat(o3)
+	# oyuncu itmesiyle dusus hala oldurur (varsayilan kaynak "oyuncu")
+	var oo := _oyun()
+	_duello(oo)
+	var b: SavasSovalye = oo.sovalyeler[1]
+	b.can = 20.0
+	var r: float = oo.arena.sinir(0.0)
+	_ruh(oo, 1, Vector2(-6.0, 0.0))
+	_sov(oo, 1, Vector2(r - 0.8, 0.0))
+	_sov(oo, 0, Vector2(r - 2.2, 0.0), Vector2(1.0, 0.0))
+	b.it(Vector2(1.0, 0.0), 2.5, 0.22)
+	_kos(oo, 0.9)
+	_dogrula("oyuncu itmesi (varsayilan kaynak) ucuruma atar: 20 can - 25 = olum", b.olu and oo.faz == "son_vurus" and oo.kazanan == 0,
+			"can %.1f faz %s" % [b.can, oo.faz])
+	_kapat(oo)
+	# gercek kilic isabeti (hafif ve agir) kenardaki sovalyeyi atar: olumcul
+	for tur in ["hafif", "agir"]:
+		var ok := _oyun()
+		_duello(ok)
+		var h: SavasSovalye = ok.sovalyeler[1]
+		h.can = 20.0
+		var rk: float = ok.arena.sinir(0.0)
+		_ruh(ok, 1, Vector2(-6.0, 0.0))
+		_sov(ok, 1, Vector2(rk - 0.4, 0.0), Vector2(-1.0, 0.0))
+		_sov(ok, 0, Vector2(rk - 1.6, 0.0), Vector2(1.0, 0.0))
+		if tur == "hafif":
+			_bas(ok, 0, "a")
+		else:
+			_tut(ok, 0, "a")
+			_kos(ok, d.agir_yuk_esigi + 0.1)
+			_tut(ok, 0, "a", false)
+		_kos(ok, 1.0)
+		_dogrula("kilic (%s) isabetiyle dusus oldurur (20 can)" % tur, h.olu or ok.faz == "son_vurus", "can %.1f faz %s" % [h.can, ok.faz])
+		_kapat(ok)
+	# diger oyuncu kaynaklari (nesne / bag): it() kaynak parametresiyle olay sayilmaz
+	for kaynak in ["nesne", "bag", "kilic"]:
+		var on := _oyun()
+		_duello(on)
+		var n: SavasSovalye = on.sovalyeler[1]
+		n.can = 20.0
+		var rn: float = on.arena.sinir(0.0)
+		_ruh(on, 1, Vector2(-6.0, 0.0))
+		_sov(on, 1, Vector2(rn - 0.8, 0.0))
+		_sov(on, 0, Vector2(rn - 3.0, 0.0), Vector2(1.0, 0.0))
+		n.call("it", Vector2(1.0, 0.0), 2.5, 0.22, kaynak)
+		_kos(on, 0.9)
+		_dogrula("it(kaynak=%s) ile dusus oldurur" % kaynak, n.olu, "can %.1f" % n.can)
+		_kapat(on)
+
+func _test_inis_eylem() -> void:
+	print("30) Inis dokunulmazligi ilk eylemle biter; eylemsiz kalirsa inis_dokunulmaz sn surer")
+	var o0 := _oyun()
+	var d: SavasDenge = o0.denge
+	var eksik := _eksik(o0, TUM_SOZLESME)
+	_kapat(o0)
+	# eylemsiz kalinca tam sure (eski davranis; her zaman kosar)
+	var o := _oyun()
+	_duello(o)
+	var r := _kenar_dusus(o, false, 100.0)
+	var s: SavasSovalye = o.sovalyeler[0]
+	_dogrula("indi: inis_kalan = inis_dokunulmaz", sayac.get("geri_getirildi", 0) == 1 and _yakin(s.inis_kalan, d.inis_dokunulmaz, 3.0 * DT) and s.dokunulmaz(),
+			"%.2f" % s.inis_kalan)
+	_kos(o, d.inis_dokunulmaz - 0.1)
+	_dogrula("eylemsiz: inis_dokunulmaz bitmeden dokunulmaz", s.dokunulmaz())
+	_kos(o, 0.2)
+	_dogrula("eylemsiz: sure dolunca dokunulmaz degil", not s.dokunulmaz())
+	_kapat(o)
+	if not eksik.is_empty():
+		_atla("inis dokunulmazligi ilk eylemle (hafif / atilma / parry) biter", eksik)
+		return
+	for eylem in ["a", "r2", "b"]:
+		var o2 := _oyun()
+		_duello(o2)
+		var r2 := _kenar_dusus(o2, false, 100.0)
+		var s2: SavasSovalye = o2.sovalyeler[0]
+		var once := s2.dokunulmaz()
+		_bas(o2, 0, eylem)
+		_kos(o2, DT * 2.0)
+		# r2 (atilma) kendi atilma dokunulmazligini verir: dokunulmaz() true kalir, inis korumasi (inis_kalan) 0 olmali
+		var biter: bool = s2.inis_kalan == 0.0 and (eylem == "r2" or not s2.dokunulmaz())
+		_dogrula("inis sonrasi ilk eylem (%s): inis dokunulmazligi biter" % eylem, once and biter,
+				"inis_kalan %.2f" % s2.inis_kalan)
+		_kapat(o2)
+
+func _test_bag_uzak_parry() -> void:
+	# Karar 13: Denetim #01'in "bag_uzak parry'yi engeller" dali geri alindi. Kare+Carpi ruh uzakta: parry baslar
+	# (Emre davranisi), "RUH UZAKTA" yazisi (efekt bag_uzak) kalir, gosterge dolu kalir, BAG_BOS titresimi yok.
+	print("31) Karar 13: Kare+Carpi, ruh uzakta: parry BASLAR, bag_uzak efekti cikar, gosterge dolu kalir, bag_bos titresimi yok")
+	var o := _oyun()
+	_yan_yana(o, 2.4)
+	var a: SavasSovalye = o.sovalyeler[0]
+	_bag_doldur(o, 0)
+	_ruh(o, 0, Vector2(-8.0, 4.0))
+	_bas(o, 0, "a")
+	_bas(o, 0, "b")
+	var uzak := false
+	var parry_basladi := false
+	var bag_bos := false
+	for i in 20:
+		o._process(DT)
+		uzak = uzak or o.efekt_olaylari.any(func(e): return e.get("tur", "") == "bag_uzak")
+		parry_basladi = parry_basladi or a.parry_t >= 0.0 or a.parry_bekleme > 0.0
+		var ist: Array = o.titresim.son_istek.get(0, [0.0, 0.0, "yok"])
+		bag_bos = bag_bos or ist[2] == "bag_bos"
+	_dogrula("parry basladi (Emre davranisi)", parry_basladi)
+	_dogrula("bag gostergesi dolu kaldi, hamle yok", a.bag >= o.denge.bag_en_cok - 0.001 and sayac.get("bag_hamlesi", 0) == 0, "%.1f" % a.bag)
+	_dogrula("bag_uzak efekti cikti (RUH UZAKTA yazisi)", uzak)
+	_dogrula("son_istek'te bag_bos titresimi yok", not bag_bos)
+	_kapat(o)
+	# CAN iksiri: Ali karari 13, +30 x guc, ust sinir 130
+	var o2 := _oyun()
+	_duello(o2, [[0], []], [1.0, 0.0])
+	var s: SavasSovalye = o2.sovalyeler[0]
+	var d2: SavasDenge = o2.denge
+	_dogrula("can_iksiri 30 (Emre degeri)", _yakin(d2.can_iksiri, 30.0, 0.001))
+	s.can = 50.0
+	_ruh(o2, 0, s.p() + Vector2(1.0, 0.0))
+	o2.ruhlar[0].secili = 0
+	_bas(o2, 1, "b")
+	_kos(o2, DT)
+	_dogrula("kalite 1: CAN +30 x 1,3 = 39", _yakin(s.can, 50.0 + 30.0 * 1.3, 0.01), "%.2f" % s.can)
+	_kapat(o2)
+	var o3 := _oyun()
+	_duello(o3, [[0], []], [0.0, 0.0])
+	var s3: SavasSovalye = o3.sovalyeler[0]
+	s3.can = 120.0
+	_ruh(o3, 0, s3.p() + Vector2(1.0, 0.0))
+	_bas(o3, 1, "b")
+	_kos(o3, DT)
+	_dogrula("CAN ust sinir 130", _yakin(s3.can, 130.0, 0.001), "%.1f" % s3.can)
+	_kapat(o3)
+
+# --- Revizyon #1 ortak yardimcilar ---
+
+# Kenar noktasinda dusus kurar (aci derece). ruh_m: ruhun dusus_bas'a uzakligi (merkeze dogru). Doner sozluk:
+# {s, yon, konum, t (dusus basindan gecen sn)}; ilk kare islenmistir (dusus basladi).
+func _dus_kur(o: Node, ruh_m: float, can: float, aci_der := 160.0, rakip := Vector2(0.0, -2.0)) -> Dictionary:
+	var s0: SavasSovalye = o.sovalyeler[0]
+	_sov(o, 1, rakip)
+	var a := deg_to_rad(aci_der)
+	var yon := Vector2(cos(a), sin(a))
+	var konum: Vector2 = yon * (o.arena.sinir(a) + 0.2)
+	s0.can = can
+	_sov(o, 0, konum, yon)
+	_ruh(o, 0, konum - yon * ruh_m)
+	_kos(o, DT)
+	return {"s": s0, "yon": yon, "konum": konum, "t": DT}
+
+# dusus_t >= hedef olana kadar ilerlet
+func _dus_ilerle(o: Node, d: Dictionary, hedef_t: float) -> void:
+	while d["s"].dusus_t < hedef_t - 0.0001 and d["t"] < 3.0 and not d["s"].olu and o.faz == "duello":
+		o._process(DT)
+		d["t"] += DT
+
+# geri getirilene / olene kadar
+func _dus_bitir(o: Node, d: Dictionary) -> void:
+	while sayac.get("geri_getirildi", 0) == 0 and d["t"] < 3.0 and not d["s"].olu and o.faz == "duello":
+		o._process(DT)
+		d["t"] += DT
+
+func _test_kurtarma() -> void:
+	print("32) Karar 8: ruhun Carpi'siyla ucurum kurtarmasi (<= 3 m ve pencerede): 15 hasar + 0,35 sn; yoksa 25 / 0,75 sn")
+	var o0 := _oyun()
+	var d: SavasDenge = o0.denge
+	var eksik := _eksik(o0, ["kurtarma_durumu", "sig_ruh_yetisti", "geri_sure", "son_dusus_yakin"])
+	_kapat(o0)
+	if not eksik.is_empty():
+		_atla("ruh tusuyla kurtarma (a-g)", eksik)
+		return
+	# (a) ruh 2 m, 0,10 sn'de Carpi
+	var oa := _oyun()
+	_duello(oa)
+	var ka := _dus_kur(oa, 2.0, 100.0)
+	_dogrula("dusus basladi, pencere acik", ka["s"].dusuyor() and ka["s"].kurtarma_durumu(ka["s"].dusus_t).get("acik", false))
+	_dus_ilerle(oa, ka, 0.10)
+	_bas(oa, 1, "a")
+	_dus_bitir(oa, ka)
+	_dogrula("(a) kurtarma: can -15", ka["s"].son_dusus_yakin and _yakin(ka["s"].can, 100.0 - d.yakin_dusme_hasari, 0.001), "%.1f" % ka["s"].can)
+	_dogrula("(a) ruh_yetisti 1 kez, takim 0", sayac.get("ruh_yetisti", 0) == 1 and son_arg.get("ruh_yetisti", []) == [0], str(son_arg.get("ruh_yetisti")))
+	_dogrula("(a) toplam ~0,10 + 0,35 sn (+-1 kare)", _yakin(ka["t"], 0.10 + d.yakin_geri_getirme_suresi, 2.5 * DT), "%.2f sn" % ka["t"])
+	_kapat(oa)
+	# (a2) ruhun 1,5 m yakininda tetiklenebilir boru olsa da nesne tetiklenmez
+	var oa2 := _oyun()
+	_duello(oa2)
+	var ka2 := _dus_kur(oa2, 2.0, 100.0, 180.0)
+	var n := _nesne(oa2, ArenaNesnesi.Tur.KOVAN, 2)    # (-7.9, 0)
+	_dogrula("(a2) kurulum: ruh boruya <= 1,5 m", n != null and oa2.ruhlar[0].p().distance_to(Vector2(n.u, n.v)) <= 1.5)
+	_dus_ilerle(oa2, ka2, 0.10)
+	_bas(oa2, 1, "a")
+	_dus_bitir(oa2, ka2)
+	_kos(oa2, 0.2)
+	_dogrula("(a2) kurtarma Carpi'si nesne tetiklemedi", sayac.get("nesne_tetiklendi", 0) == 0 and sayac.get("ruh_yetisti", 0) == 1,
+			"nesne %d" % sayac.get("nesne_tetiklendi", 0))
+	_kapat(oa2)
+	# (b) basis yok, ruh 1 m
+	var ob := _oyun()
+	_duello(ob)
+	var kb := _dus_kur(ob, 1.0, 100.0)
+	_dus_bitir(ob, kb)
+	_dogrula("(b) basis yok: can -25", _yakin(kb["s"].can, 100.0 - d.dusme_hasari, 0.001) and not kb["s"].son_dusus_yakin, "%.1f" % kb["s"].can)
+	_dogrula("(b) ~0,45 + 0,75 sn, ruh_yetisti 0", _yakin(kb["t"], d.dusme_suresi + d.geri_getirme_suresi, 2.5 * DT) and sayac.get("ruh_yetisti", 0) == 0,
+			"%.2f sn" % kb["t"])
+	_kapat(ob)
+	# (c) 5 m'den basis kurtarmaz ("puf"); ayni pencerede yaklasip ikinci basis kurtarir
+	var oc := _oyun()
+	_duello(oc)
+	var kc := _dus_kur(oc, 5.0, 100.0)
+	_dus_ilerle(oc, kc, 0.10)
+	_bas(oc, 1, "a")
+	_kos(oc, DT)
+	kc["t"] += DT
+	_dogrula("(c) 5 m basis: kurtarmadi", sayac.get("ruh_yetisti", 0) == 0)
+	_dogrula("(c) pencere hala acik (tekrar denenebilir, VARSAYIM)", kc["s"].kurtarma_durumu(kc["s"].dusus_t).get("acik", false))
+	_ruh(oc, 0, kc["konum"] - kc["yon"] * 2.0)
+	_dus_ilerle(oc, kc, 0.25)
+	_bas(oc, 1, "a")
+	_dus_bitir(oc, kc)
+	_dogrula("(c) ikinci basis (2 m) kurtardi: can -15", sayac.get("ruh_yetisti", 0) == 1 and _yakin(kc["s"].can, 100.0 - d.yakin_dusme_hasari, 0.001),
+			"%.1f" % kc["s"].can)
+	_kapat(oc)
+	# (d) pencere disi: dusus_t 0,50
+	var od := _oyun()
+	_duello(od)
+	var kd := _dus_kur(od, 2.0, 100.0, 180.0)
+	_dus_ilerle(od, kd, d.kurtarma_penceresi + 0.05)
+	_dogrula("(d) pencere kapandi", not kd["s"].kurtarma_durumu(kd["s"].dusus_t).get("acik", false))
+	_bas(od, 1, "a")
+	_dus_bitir(od, kd)
+	_kos(od, 0.1)
+	_dogrula("(d) dusus_t 0,50 basis kurtarmaz: can -25, ruh_yetisti 0", sayac.get("ruh_yetisti", 0) == 0 and _yakin(kd["s"].can, 100.0 - d.dusme_hasari, 0.001),
+			"%.1f" % kd["s"].can)
+	_dogrula("(d) geri tasima surerken Carpi nesne tetiklemez", sayac.get("nesne_tetiklendi", 0) == 0, "%d" % sayac.get("nesne_tetiklendi", 0))
+	_kapat(od)
+	# (e) can 20: basis yok -> olumcul; kurtarma -> 5 can
+	var oe := _oyun()
+	_duello(oe)
+	var ke := _dus_kur(oe, 2.0, 20.0)
+	_dus_ilerle(oe, ke, d.kurtarma_penceresi + 0.05)
+	_kos(oe, 0.1)
+	_dogrula("(e) can 20, basis yok: pencere sonunda olumcul, kazanan rakip", ke["s"].olu and oe.faz == "son_vurus" and oe.kazanan == 1,
+			"faz %s kazanan %d" % [oe.faz, oe.kazanan])
+	_kapat(oe)
+	var oe2 := _oyun()
+	_duello(oe2)
+	var ke2 := _dus_kur(oe2, 2.0, 20.0)
+	_dus_ilerle(oe2, ke2, 0.10)
+	_bas(oe2, 1, "a")
+	_dus_bitir(oe2, ke2)
+	_dogrula("(e) can 20 + kurtarma: 5 canla iner", not ke2["s"].olu and _yakin(ke2["s"].can, 20.0 - d.yakin_dusme_hasari, 0.001) and oe2.faz == "duello",
+			"%.1f faz %s" % [ke2["s"].can, oe2.faz])
+	_kapat(oe2)
+	# (f) can 12: 15 bile bitirir -> dusus aninda olumcul, basis yok sayilir
+	var of_ := _oyun()
+	_duello(of_)
+	var kf := _dus_kur(of_, 2.0, 12.0)
+	_dogrula("(f) can 12: pencere hic acilmaz", not kf["s"].kurtarma_durumu(kf["s"].dusus_t).get("acik", false))
+	_dus_ilerle(of_, kf, 0.10)
+	_bas(of_, 1, "a")
+	_kos(of_, 1.5)
+	_dogrula("(f) can 12 + basis: yine olumcul, ruh_yetisti 0", kf["s"].olu and of_.faz in ["son_vurus", "sonuc"] and sayac.get("ruh_yetisti", 0) == 0,
+			"faz %s" % of_.faz)
+	_kapat(of_)
+	# (g) duraksama varken basilan ruh Carpi'si kaybolmaz
+	var og := _oyun()
+	_duello(og)
+	var kg := _dus_kur(og, 2.0, 100.0)
+	_dus_ilerle(og, kg, 0.10)
+	og.duraksat(0.1)
+	_bas(og, 1, "a")
+	_kos(og, 0.12)
+	_dus_bitir(og, kg)
+	_dogrula("(g) duraksamada basilan ruh Carpi'si kurtarir", sayac.get("ruh_yetisti", 0) == 1 and _yakin(kg["s"].can, 100.0 - d.yakin_dusme_hasari, 0.001),
+			"%.1f" % kg["s"].can)
+	_kapat(og)
+
+func _test_duraksama_tampon() -> void:
+	print("33) Duraksama sirasinda basilan Carpi / R2 kaybolmaz (sovalye tampona, ruh bekleyene)")
+	# sovalye: Carpi -> hafif vurus, R2 -> atilma, duraksama bitince
+	var o := _oyun()
+	_yan_yana(o, 3.0)
+	var s: SavasSovalye = o.sovalyeler[0]
+	o.duraksat(0.3)
+	_bas(o, 0, "a")
+	_kos(o, 0.2)
+	_dogrula("duraksama icinde: vurus henuz baslamadi", o.duraksiyor() and s.saldiri == "")
+	_kos(o, 0.15)
+	_dogrula("duraksama bitince hafif vurus basladi (Carpi kaybolmadi)", s.saldiri != "" or sayac.get("kilic_savruldu", 0) >= 1,
+			"saldiri '%s'" % s.saldiri)
+	_kapat(o)
+	var o2 := _oyun()
+	_yan_yana(o2, 3.0)
+	var s2: SavasSovalye = o2.sovalyeler[0]
+	o2.duraksat(0.3)
+	_bas(o2, 0, "r2")
+	_kos(o2, 0.2)
+	_dogrula("duraksama icinde: atilma henuz baslamadi", o2.duraksiyor() and not s2.atiliyor())
+	var atti := false
+	for i in 12:
+		o2._process(DT)
+		atti = atti or s2.atiliyor() or sayac.get("atilma", 0) >= 1
+	_dogrula("duraksama bitince atilma basladi (R2 kaybolmadi)", atti)
+	_kapat(o2)
+	# ruh Carpi (nesne): boruya yakin ruh, duraksamada basis, bitince tetiklenir
+	var o3 := _oyun()
+	_duello(o3)
+	var n := _nesne(o3, ArenaNesnesi.Tur.KOVAN, 0)
+	_sov(o3, 0, Vector2(5.0, 0.3))
+	_sov(o3, 1, Vector2(4.0, -0.3))
+	_ruh(o3, 0, Vector2(n.u - 1.5, n.v))
+	o3.duraksat(0.2)
+	_bas(o3, 1, "a")
+	_kos(o3, 0.1)
+	_dogrula("ruh Carpi duraksamada: henuz tetiklenmedi", o3.duraksiyor() and sayac.get("nesne_tetiklendi", 0) == 0)
+	_kos(o3, 0.25)
+	_dogrula("duraksama bitince nesne tetiklendi (ruh Carpi kaybolmadi)", sayac.get("nesne_tetiklendi", 0) == 1, "%d" % sayac.get("nesne_tetiklendi", 0))
+	_kapat(o3)
+	# ruh R2 (iksir sec)
+	var o4 := _oyun()
+	_duello(o4, [[0, 1, 2], [0, 1, 2]])
+	var r: SavasRuh = o4.ruhlar[0]
+	r.secili = 0
+	o4.duraksat(0.2)
+	_bas(o4, 1, "r2")
+	_kos(o4, 0.1)
+	_dogrula("ruh R2 duraksamada: secim degismedi", o4.duraksiyor() and r.secili == 0)
+	_kos(o4, 0.25)
+	_dogrula("duraksama bitince iksir secimi degisti (ruh R2 kaybolmadi)", r.secili == 1, "secili %d" % r.secili)
+	_kapat(o4)
+
+# Ayni karede etkin olan iki vurus: sekti mi? Doner {sekti, can0, can1, bag0, bag1, isabet, s0, s1}
+func _sekme_dene(ofs_kare: int, tur0: String, tur1: String, can0 := 100.0, can1 := 100.0) -> Dictionary:
+	var o := _oyun()
+	_duello(o)
+	_sov(o, 0, Vector2(-0.7, 0.0), Vector2(0.7, 0.0))
+	_sov(o, 1, Vector2(0.7, 0.0), Vector2(-0.7, 0.0))
+	var d: SavasDenge = o.denge
+	var a: SavasSovalye = o.sovalyeler[0]
+	var b: SavasSovalye = o.sovalyeler[1]
+	a.can = can0
+	b.can = can1
+	if tur0 == "bag" or tur1 == "bag":
+		_bag_doldur(o, 0)
+		_bag_doldur(o, 1)
+		_ruh(o, 0, a.p() + Vector2(-1.0, 1.0))
+		_ruh(o, 1, b.p() + Vector2(1.0, -1.0))
+	# 1. sovalye hemen, 2. sovalye ofs_kare sonra: hafif = Carpi basisi, agir = tut + birak, bag = Kare+Carpi
+	var yuk := int(round((d.agir_yuk_esigi + 0.02) / DT))
+	var kare := 0
+	var plan := [[0, tur0, 0], [2, tur1, ofs_kare]]
+	while kare < yuk + 40 and sayac.get("kilic_sekti", 0) == 0:
+		for pl in plan:
+			var i: int = pl[0]
+			var tur: String = pl[1]
+			var g: int = pl[2]
+			if tur == "agir":
+				if kare == g:
+					_tut(o, i, "a")
+				elif kare == g + yuk:
+					_tut(o, i, "a", false)
+			elif kare == g:
+				_bas(o, i, "a")
+				if tur == "bag":
+					_bas(o, i, "b")
+		o._process(DT)
+		kare += 1
+	_kos(o, 0.5)
+	var r := {"sekti": sayac.get("kilic_sekti", 0), "can0": a.can, "can1": b.can, "bag0": a.bag, "bag1": b.bag,
+			"isabet": sayac.get("kilic_isabet", 0), "o": o, "a": a, "b": b}
+	return r
+
+func _test_sekme() -> void:
+	print("34) Karar 9: ayni karede iki kilic vurusu etkinse kiliclar seker, hasar yok, ikisi de kisa sendeler")
+	var o0 := _oyun()
+	var d: SavasDenge = o0.denge
+	var eksik := _eksik(o0, ["sig_kilic_sekti"])
+	_kapat(o0)
+	if not eksik.is_empty():
+		_atla("kilic sekmesi (hafif/hafif, agir/agir, agir/hafif, bag/bag, bag/hafif, tek tarafli)", eksik)
+		return
+	# hafif / hafif: ayni anda basildi
+	var o := _oyun()
+	_yan_yana(o, 1.4)
+	var a: SavasSovalye = o.sovalyeler[0]
+	var b: SavasSovalye = o.sovalyeler[1]
+	_sov(o, 0, Vector2(-0.7, 0.0), Vector2(0.7, 0.0))
+	_sov(o, 1, Vector2(0.7, 0.0), Vector2(-0.7, 0.0))
+	_bas(o, 0, "a")
+	_bas(o, 2, "a")
+	var sendeleme_gordu := [0.0, 0.0]
+	var cozuldu := [false, false]
+	for i in 40:
+		o._process(DT)
+		if sayac.get("kilic_sekti", 0) >= 1 and sendeleme_gordu[0] == 0.0:
+			sendeleme_gordu = [a.sendeleme_kalan, b.sendeleme_kalan]
+			cozuldu = [a.saldiri_cozuldu, b.saldiri_cozuldu]
+	_dogrula("hafif/hafif: kilic_sekti 1, kilic_isabet 0", sayac.get("kilic_sekti", 0) == 1 and sayac.get("kilic_isabet", 0) == 0,
+			"sekti %d isabet %d" % [sayac.get("kilic_sekti", 0), sayac.get("kilic_isabet", 0)])
+	_dogrula("hafif/hafif: iki can degismedi", a.can == 100.0 and b.can == 100.0, "%.1f / %.1f" % [a.can, b.can])
+	_dogrula("hafif/hafif: ikisi sendeledi ~sekme_sendeleme", sendeleme_gordu[0] > 0.1 and sendeleme_gordu[0] <= d.sekme_sendeleme + 0.001
+			and sendeleme_gordu[1] > 0.1 and sendeleme_gordu[1] <= d.sekme_sendeleme + 0.001, "%.3f / %.3f" % [sendeleme_gordu[0], sendeleme_gordu[1]])
+	_dogrula("hafif/hafif: saldiri_cozuldu ikisinde", cozuldu[0] and cozuldu[1])
+	_dogrula("hafif/hafif: bag gostergeleri degismedi", a.bag == 0.0 and b.bag == 0.0, "%.1f / %.1f" % [a.bag, b.bag])
+	_kapat(o)
+	# agir / agir: ayni anda birakilir
+	var r := _sekme_dene(0, "agir", "agir")
+	_dogrula("agir/agir: sekti, hasar yok, bag yok", r["sekti"] == 1 and r["can0"] == 100.0 and r["can1"] == 100.0 and r["bag0"] == 0.0 and r["bag1"] == 0.0,
+			"sekti %d can %.1f / %.1f" % [r["sekti"], r["can0"], r["can1"]])
+	_kapat(r["o"])
+	# agir / hafif: hafif basisi kare gecikmesiyle taranir; ayni kareye denk gelen en az bir kayma sekmeli
+	var bulundu := -1
+	var hasarsiz := true
+	for ofs in range(-6, 7):
+		# negatif ofs: hafif daha once basilir
+		var rr := _sekme_dene_karisik(ofs)
+		if rr["sekti"] >= 1:
+			if bulundu == -99:
+				pass
+			bulundu = ofs if bulundu == -1 else bulundu
+			hasarsiz = hasarsiz and rr["can0"] == 100.0 and rr["can1"] == 100.0
+		_kapat(rr["o"])
+	_dogrula("agir/hafif: ayni kareye denk gelen bir kayma sekti (hasar yok)", bulundu != -1 and hasarsiz, "ilk kayma %d" % bulundu)
+	# bag / bag
+	var rb := _sekme_dene(0, "bag", "bag")
+	_dogrula("bag/bag: sekti, hasar yok", rb["sekti"] == 1 and rb["can0"] == 100.0 and rb["can1"] == 100.0, "sekti %d can %.1f / %.1f" % [rb["sekti"], rb["can0"], rb["can1"]])
+	_kapat(rb["o"])
+	# bag / hafif: bag hazirlik 0,3, hafif 0,08 -> hafif bag'den 0,22 sn sonra basilirsa etkinler ayni kare
+	var bag_isabet := false
+	var bag_sahibi_saglam := true
+	for ofs in range(16, 25):
+		var rh := _sekme_dene_bag_hafif(ofs)
+		if rh["can1"] < 100.0 and rh["sekti"] == 0:
+			bag_isabet = true
+			bag_sahibi_saglam = bag_sahibi_saglam and rh["can0"] == 100.0
+		_kapat(rh["o"])
+	_dogrula("bag/hafif: bag isabet eder (rakip hasar alir), sekmez", bag_isabet)
+	_dogrula("bag/hafif: bag sahibi hasar almaz", bag_sahibi_saglam)
+	# tek tarafli: ikinci 3 kare gec baslarsa normal isabet (sekme degil)
+	var rt := _sekme_dene(3, "hafif", "hafif")
+	_dogrula("tek tarafli etkin (3 kare gecikme): sekme yok, biri hasar alir", rt["sekti"] == 0 and (rt["can0"] < 100.0 or rt["can1"] < 100.0),
+			"sekti %d can %.1f / %.1f" % [rt["sekti"], rt["can0"], rt["can1"]])
+	_kapat(rt["o"])
+
+func _sekme_dene_karisik(ofs: int) -> Dictionary:
+	# sovalye 0 agir (yuk esigi + 0,02 sn tutup birakir), sovalye 1 hafif: birakma karesine gore ofs kare kayik basar
+	var o := _oyun()
+	_duello(o)
+	var d: SavasDenge = o.denge
+	_sov(o, 0, Vector2(-0.7, 0.0), Vector2(0.7, 0.0))
+	_sov(o, 1, Vector2(0.7, 0.0), Vector2(-0.7, 0.0))
+	var a: SavasSovalye = o.sovalyeler[0]
+	var b: SavasSovalye = o.sovalyeler[1]
+	var yuk := int(round((d.agir_yuk_esigi + 0.02) / DT))
+	for kare in yuk + 40:
+		if kare == 0:
+			_tut(o, 0, "a")
+		if kare == yuk:
+			_tut(o, 0, "a", false)
+		if kare == yuk + ofs:
+			_bas(o, 2, "a")
+		o._process(DT)
+		if sayac.get("kilic_sekti", 0) > 0:
+			break
+	_kos(o, 0.5)
+	return {"sekti": sayac.get("kilic_sekti", 0), "can0": a.can, "can1": b.can, "bag0": a.bag, "bag1": b.bag, "o": o}
+
+func _sekme_dene_bag_hafif(ofs: int) -> Dictionary:
+	# sovalye 0 bag hamlesi (Kare+Carpi), sovalye 1 hafif ofs kare sonra
+	var o := _oyun()
+	_duello(o)
+	_sov(o, 0, Vector2(-0.7, 0.0), Vector2(0.7, 0.0))
+	_sov(o, 1, Vector2(0.7, 0.0), Vector2(-0.7, 0.0))
+	var a: SavasSovalye = o.sovalyeler[0]
+	var b: SavasSovalye = o.sovalyeler[1]
+	_bag_doldur(o, 0)
+	_ruh(o, 0, a.p() + Vector2(-1.0, 1.0))
+	for kare in ofs + 40:
+		if kare == 0:
+			_bas(o, 0, "a")
+			_bas(o, 0, "b")
+		if kare == ofs:
+			_bas(o, 2, "a")
+		o._process(DT)
+	_kos(o, 0.5)
+	return {"sekti": sayac.get("kilic_sekti", 0), "can0": a.can, "can1": b.can, "o": o}
+
+# --- Karar 10: ani olum ---
+
+func _ani_olum_baslat(olay := false) -> Node:
+	var o := _oyun([0, 0], 5, olay)
+	_duello(o)
+	_sov(o, 0, Vector2(-1.5, 0.0), Vector2(1.0, 0.0))
+	_sov(o, 1, Vector2(1.5, 0.0), Vector2(-1.0, 0.0))
+	o.sovalyeler[0].can = 0.0
+	o.sovalyeler[1].can = 0.0
+	_kos(o, DT * 2.0)
+	return o
+
+func _test_ani_olum() -> void:
+	print("35) Karar 10: ayni karede ikisi de 0'a -> ANI OLUM: ikisi 1 canla kalir, ilk kilic isabeti kazanir")
+	var o0 := _oyun()
+	var d: SavasDenge = o0.denge
+	var eksik := _eksik(o0, ["ani_olum", "sig_ani_olum_basladi", "kurtarma_durumu"])
+	_kapat(o0)
+	if not eksik.is_empty():
+		_atla("ani olum (kilic, dusus, nesne, olay, sekme)", eksik)
+		return
+	var o := _ani_olum_baslat()
+	_dogrula("faz duello kalir, ikisi 1 can, ani_olum true", o.faz == "duello" and _yakin(o.sovalyeler[0].can, d.ani_olum_can, 0.001)
+			and _yakin(o.sovalyeler[1].can, d.ani_olum_can, 0.001) and o.ani_olum, "faz %s can %.1f / %.1f" % [o.faz, o.sovalyeler[0].can, o.sovalyeler[1].can])
+	_dogrula("ani_olum_basladi 1 kez, kazanan -1", sayac.get("ani_olum_basladi", 0) == 1 and o.kazanan == -1)
+	_dogrula("kimse olu degil", not o.sovalyeler[0].olu and not o.sovalyeler[1].olu)
+	# koruma: ilk eylemle biter; sure dolunca yeniden
+	_kos(o, d.ani_olum_koruma + 0.2)
+	_sov(o, 0, Vector2(-0.7, 0.0), Vector2(0.7, 0.0))
+	_sov(o, 1, Vector2(0.7, 0.0), Vector2(-0.7, 0.0))
+	# sekme bitirmez
+	_bas(o, 0, "a")
+	_bas(o, 2, "a")
+	_kos(o, 0.6)
+	_dogrula("ani olumde sekme: ikisi de 1 canda, duello surer", o.faz == "duello" and o.sovalyeler[0].can == d.ani_olum_can and o.sovalyeler[1].can == d.ani_olum_can,
+			"faz %s" % o.faz)
+	_sov(o, 0, Vector2(-0.7, 0.0), Vector2(0.7, 0.0))
+	_sov(o, 1, Vector2(0.7, 0.0), Vector2(-0.7, 0.0))
+	_kos(o, 0.5)
+	_bas(o, 0, "a")
+	_kos(o, 1.8)
+	_dogrula("hafif isabet: son_vurus / sonuc, kazanan vuran (0)", o.faz in ["son_vurus", "sonuc"] and o.kazanan == 0, "faz %s kazanan %d" % [o.faz, o.kazanan])
+	var sonuc: Dictionary = son_arg.get("tur_bitti", [{}])[0] if son_arg.has("tur_bitti") else {}
+	_dogrula("tur_bitti sozlugunde ani_olum true", sonuc.get("ani_olum", false) == true, str(sonuc.keys()))
+	_kapat(o)
+	# CAN iksiri ani olumde iksir_bos
+	var oi := _ani_olum_baslat()
+	_kos(oi, d.ani_olum_koruma + 0.2)
+	var ri: SavasRuh = oi.ruhlar[0]
+	ri.iksirler = [0]
+	ri.secili = 0
+	_ruh(oi, 0, oi.sovalyeler[0].p() + Vector2(1.0, 0.0))
+	sayac["iksir_bos"] = 0
+	_bas(oi, 1, "b")
+	_kos(oi, 0.1)
+	_dogrula("ani olumde CAN iksiri: iksir_bos, iksir harcanmadi, can 1", sayac.get("iksir_bos", 0) == 1 and ri.iksirler.has(0) and oi.sovalyeler[0].can == d.ani_olum_can,
+			"bos %d can %.1f" % [sayac.get("iksir_bos", 0), oi.sovalyeler[0].can])
+	_kapat(oi)
+	# olumcul dusus -> geri getirilir, can 1
+	var od := _ani_olum_baslat()
+	_kos(od, d.ani_olum_koruma + 0.2)
+	var kd := _dus_kur(od, 6.0, od.sovalyeler[0].can)
+	_dus_bitir(od, kd)
+	_kos(od, 0.2)
+	_dogrula("ani olumde olumcul dusus: oldurmez, geri gelir, can 1", not kd["s"].olu and od.faz == "duello" and _yakin(kd["s"].can, d.ani_olum_can, 0.001)
+			and sayac.get("geri_getirildi", 0) == 1, "olu %s faz %s can %.1f" % [kd["s"].olu, od.faz, kd["s"].can])
+	_kapat(od)
+	# nesne ve olay hasari: can 1 kalir
+	for nt in ["boru", "sarkac", "diken"]:
+		var on := _ani_olum_baslat()
+		_kos(on, d.ani_olum_koruma + 0.2)
+		var kurban: SavasSovalye = on.sovalyeler[1]
+		var ruh = on.ruhlar[0]
+		match nt:
+			"boru":
+				var n := _nesne(on, ArenaNesnesi.Tur.KOVAN, 0)
+				_sov(on, 0, Vector2(5.0, 0.3))
+				_sov(on, 1, Vector2(4.0, -0.3))
+				_ruh(on, 0, Vector2(n.u - 1.9, n.v))
+			"sarkac":
+				var n2 := _nesne(on, ArenaNesnesi.Tur.SARKAC)
+				_sov(on, 1, Vector2(0.0, 0.0))
+				_sov(on, 0, Vector2(-1.5, 1.5) + Vector2(0.3, 0.3))
+				_ruh(on, 0, n2.uclar[0] + Vector2(0.5, -0.5))
+			"diken":
+				var n3 := _nesne(on, ArenaNesnesi.Tur.DIKEN, 0)
+				_sov(on, 1, Vector2(0.2, 0.0))
+				_sov(on, 0, Vector2(-0.6, -0.5))
+				_ruh(on, 0, Vector2(n3.u + 1.0, n3.v))
+		_bas(on, 1, "a")
+		_kos(on, 3.0)
+		_dogrula("ani olumde %s hasari: can 1 kalir, olmez" % nt, _yakin(kurban.can, d.ani_olum_can, 0.001) and not kurban.olu and on.faz == "duello",
+				"can %.2f faz %s nesne %d" % [kurban.can, on.faz, sayac.get("nesne_tetiklendi", 0)])
+		_dogrula("  (%s gercekten tetiklendi)" % nt, sayac.get("nesne_tetiklendi", 0) >= 1)
+		_kapat(on)
+	for ot in ["yildirim", "kaya"]:
+		var oy := _ani_olum_baslat(true)
+		_kos(oy, d.ani_olum_koruma + 0.2)
+		var y0: SavasSovalye = oy.sovalyeler[0]
+		_sov(oy, 0, Vector2(0.0, 0.0))
+		_sov(oy, 1, Vector2(0.0, 4.0))
+		if ot == "yildirim":
+			var yl := _olay_zorla(oy, "yildirim")
+			yl.p = y0.p()
+			_kos(oy, d.olay_uyari + 0.2)
+		else:
+			var ky := _olay_zorla(oy, "kaya")
+			ky.yon = Vector2(1.0, 0.0)
+			ky.bas = Vector2(-12.5, 0.0)
+			ky.son = Vector2(12.5, 0.0)
+			ky.p = ky.bas
+			_kos(oy, d.olay_uyari + 1.5)
+		_dogrula("ani olumde %s: can 1 kalir, olmez" % ot, _yakin(y0.can, d.ani_olum_can, 0.001) and not y0.olu and oy.faz == "duello", "can %.2f faz %s" % [y0.can, oy.faz])
+		_kapat(oy)
+	# iki sovalye ayni karede olumcul dusus: ani olum, ikisi geri gelir
+	var oc := _oyun()
+	_duello(oc)
+	var ra := deg_to_rad(160.0)
+	var yon0 := Vector2(cos(ra), sin(ra))
+	oc.sovalyeler[0].can = 20.0
+	oc.sovalyeler[1].can = 20.0
+	_sov(oc, 0, yon0 * (oc.arena.sinir(ra) + 0.2), yon0)
+	_sov(oc, 1, -yon0 * (oc.arena.sinir(ra + PI) + 0.2), -yon0)
+	_kos(oc, 2.5)
+	_dogrula("iki olumcul dusus ayni karede: ani olum, ikisi geri gelir (can 1)", oc.ani_olum and oc.faz == "duello" and not oc.sovalyeler[0].olu and not oc.sovalyeler[1].olu
+			and sayac.get("geri_getirildi", 0) == 2 and _yakin(oc.sovalyeler[0].can, d.ani_olum_can, 0.001) and _yakin(oc.sovalyeler[1].can, d.ani_olum_can, 0.001),
+			"ani %s faz %s geri %d can %.1f / %.1f" % [oc.ani_olum, oc.faz, sayac.get("geri_getirildi", 0), oc.sovalyeler[0].can, oc.sovalyeler[1].can])
+	_kapat(oc)
+	# biri pencerede dusuyorken digeri olurse: dusen kazanir, ek hasar yazilmaz (VARSAYIM: digeri baska yoldan 0'a indi)
+	var ow := _oyun()
+	_duello(ow)
+	var kw := _dus_kur(ow, 6.0, 100.0)
+	_dus_ilerle(ow, kw, 0.10)
+	ow.sovalyeler[1].can = 0.0
+	_kos(ow, 1.8)
+	_dogrula("dusen pencerede, rakip 0'a indi: dusen kazanir, dusme hasari ustune ek 10 yazilmaz", ow.faz in ["son_vurus", "sonuc"] and ow.kazanan == 0
+			and not kw["s"].olu and kw["s"].can >= 100.0 - d.dusme_hasari - 0.001, "faz %s kazanan %d can %.1f" % [ow.faz, ow.kazanan, kw["s"].can])
+	_kapat(ow)
+
+# --- Karar 11: ruzgar / buz suresince kenardan dusus oldurmez ---
+
+func _test_ruzgar_buz_dusus() -> void:
+	print("36) Karar 11: ruzgar ya da buz suresince kenardan dusus (yurume, kilic itmesi) oldurmez: 1 can, geri gelir; olaysiz yurume olur")
+	var o0 := _olay_oyunu()
+	var d: SavasDenge = o0.denge
+	var eksik := _eksik(o0, ["_olay_hasari", "son_itme_kaynak", "son_itme_t", "it_kaynak"])
+	_kapat(o0)
+	if not eksik.is_empty():
+		_atla("ruzgar / buz suresince dusus oldurmez", eksik)
+		return
+	# ruzgar: 10 can, yuruyerek kenardan
+	var o := _olay_oyunu()
+	var s: SavasSovalye = o.sovalyeler[0]
+	_sov(o, 1, Vector2(0.0, -5.0))
+	_ruh(o, 0, Vector2(-6.0, 0.0))
+	var rz := _olay_zorla(o, "ruzgar")
+	_kos(o, d.olay_uyari + 0.1)
+	var r: float = o.arena.sinir(0.0)
+	s.can = 10.0
+	_sov(o, 0, Vector2(r - 0.3, 0.0))
+	o.girdiler[0]._yon = _cubuk(Vector2(1.0, 0.0))
+	var t := 0.0
+	while sayac.get("geri_getirildi", 0) == 0 and t < 2.4 and not s.olu:
+		o._process(DT)
+		t += DT
+	o.girdiler[0]._yon = Vector2.ZERO
+	_dogrula("ruzgar etkin: yuruyerek dusus 10 canda oldurmedi, geri geldi", sayac.get("ucurumdan_dustu", 0) >= 1 and not s.olu and s.can >= d.olay_en_az_can - 0.001 and o.faz == "duello"
+			and o.olaylar.ruzgar().length() >= 0.0, "can %.1f olu %s dusus %d geri %d t %.2f" % [s.can, s.olu, sayac.get("ucurumdan_dustu", 0), sayac.get("geri_getirildi", 0), t])
+	_dogrula("  can = olay_en_az_can (1)", _yakin(s.can, d.olay_en_az_can, 0.001), "%.1f" % s.can)
+	_kapat(o)
+	# buz: rakip hafif vurusuyla kenardan
+	var ob := _olay_oyunu()
+	var b: SavasSovalye = ob.sovalyeler[1]
+	var rb: float = ob.arena.sinir(0.0)
+	_ruh(ob, 1, Vector2(-6.0, 0.0))
+	_ruh(ob, 0, Vector2(-6.0, 4.0))
+	var bz := _olay_zorla(ob, "buz")
+	bz.p = Vector2(rb - 1.5, 0.0)
+	_kos(ob, d.olay_uyari + 0.1)
+	b.can = 10.0
+	_sov(ob, 1, Vector2(rb - 0.8, 0.0), Vector2(0.0, 0.0))
+	_sov(ob, 0, Vector2(rb - 1.6, 0.0), Vector2(rb - 0.8, 0.0))
+	_bas(ob, 0, "a")
+	var tb := 0.0
+	while sayac.get("geri_getirildi", 0) == 0 and tb < 2.4 and not b.olu:
+		ob._process(DT)
+		tb += DT
+	_dogrula("buz bolgesi: kilic itmesiyle dusus 10 canda oldurmedi, geri geldi (1 can)", sayac.get("ucurumdan_dustu", 0) >= 1 and not b.olu and _yakin(b.can, d.olay_en_az_can, 0.001) and ob.faz == "duello",
+			"can %.1f olu %s dusus %d buzda %s t %.2f" % [b.can, b.olu, sayac.get("ucurumdan_dustu", 0), b.buzda, tb])
+	_kapat(ob)
+	# regresyon: olay yokken yurume + 10 can -> olur
+	var oy := _oyun()
+	_duello(oy)
+	var ry := _kenar_dusus(oy, false, 10.0)
+	_dogrula("regresyon: ruzgar/buz yokken dusus 10 canda oldurur", ry["olu"] and oy.faz == "son_vurus" and oy.kazanan == 1, "can %.1f faz %s" % [ry["can"], oy.faz])
+	_kapat(oy)
+
+func _test_guclu_rozet() -> void:
+	print("37) Karar 7: guclu kilic rozet yuzdesi denge carpanindan; HUD ayni formul")
+	var o := _oyun([5, 0])
+	var d: SavasDenge = o.denge
+	var yuzde := roundi((d.guclu_kilic_carpani - 1.0) * 100.0)
+	_dogrula("guclu_kilic_carpani %%8-10 araliginda (secilen 1,08)", d.guclu_kilic_carpani >= 1.08 - 0.0001 and d.guclu_kilic_carpani <= 1.10 + 0.0001, "%.3f" % d.guclu_kilic_carpani)
+	_dogrula("rozet yuzdesi = roundi((carpan-1)*100)", yuzde >= 8 and yuzde <= 10 and o.guclu_takim == 0, "+%%%d takim %d" % [yuzde, o.guclu_takim])
+	_kapat(o)
+
+func _test_bitis_golgelendirici() -> void:
+	print("38) Bitis fazinda (son_vurus) zemin golgelendiricisine yildirim / kaya / buz verisi gitmez")
+	var o := _olay_oyunu()
+	var d: SavasDenge = o.denge
+	var bz := _olay_zorla(o, "buz")
+	bz.p = Vector2(-1.0, -1.0)
+	_kos(o, d.olay_uyari + DT * 3.0)
+	var duello_buz = o._malzeme.get_shader_parameter("buz_sayisi")
+	_dogrula("duelloda buz verisi gidiyor (kontrol)", duello_buz != null and int(duello_buz) >= 1, str(duello_buz))
+	o.sovalyeler[1].can = 0.0
+	_kos(o, DT * 3.0)
+	_dogrula("faz son_vurus / sonuc", o.faz in ["son_vurus", "sonuc"], o.faz)
+	var buz_n = o._malzeme.get_shader_parameter("buz_sayisi")
+	var yil = o._malzeme.get_shader_parameter("yildirim")
+	var kay = o._malzeme.get_shader_parameter("kaya")
+	var kd = o._malzeme.get_shader_parameter("kaya_durum")
+	_dogrula("son_vurus: buz_sayisi 0", int(buz_n) == 0, str(buz_n))
+	_dogrula("son_vurus: yildirim ve kaya parametreleri sifir", yil == Vector4.ZERO and kay == Vector4.ZERO and kd == Vector4.ZERO, "%s %s %s" % [yil, kay, kd])
+	_kapat(o)
