@@ -41,7 +41,31 @@ const SESLER := {
 	&"kor_dususu": [preload("res://assets/audio/kor_dususu.mp3")],
 	&"kor_carpmasi": [preload("res://assets/audio/kor_carpmasi.mp3")],
 	&"kizgin_zemin": [preload("res://assets/audio/kizgin_zemin.ogg")],  # dongu
+	# Sovalye (ek)
+	&"sicrama": [preload("res://assets/audio/sicrama.mp3")],
+	&"inis": [preload("res://assets/audio/inis.mp3")],
+	&"atilma": [preload("res://assets/audio/atilma.mp3")],
+	&"odunu_sarma": [preload("res://assets/audio/odunu_sarma.mp3")],
+	&"odunu_acma": [preload("res://assets/audio/odunu_acma.mp3")],
+	&"aci": [
+		preload("res://assets/audio/aci_1.mp3"),
+		preload("res://assets/audio/aci_2.mp3"),
+	],
+	&"lavda_olum": [preload("res://assets/audio/lavda_olum.mp3")],
+	&"adim_tahta": [
+		preload("res://assets/audio/adim_tahta_1.mp3"),
+		preload("res://assets/audio/adim_tahta_2.mp3"),
+		preload("res://assets/audio/adim_tahta_3.mp3"),
+	],
+	# Odun ve ruh (ek)
+	&"odun_tutme": [preload("res://assets/audio/odun_tutme.ogg")],  # dongu
+	&"yeni_odun": [preload("res://assets/audio/yeni_odun.mp3")],
+	&"ruh_suzulme": [preload("res://assets/audio/ruh_suzulme.ogg")],  # dongu
+	&"enerji_yetersiz": [preload("res://assets/audio/enerji_yetersiz.mp3")],
+	&"enerji_doldu": [preload("res://assets/audio/enerji_doldu.mp3")],
 	# Tur akisi
+	&"puan_verme": [preload("res://assets/audio/puan_verme.mp3")],
+	&"duraklat": [preload("res://assets/audio/duraklat.mp3")],
 	&"geri_sayim": [preload("res://assets/audio/geri_sayim.mp3")],
 	&"basla": [preload("res://assets/audio/basla.mp3")],
 	&"bitise_varis": [preload("res://assets/audio/bitise_varis.mp3")],
@@ -76,6 +100,21 @@ const SES_DB := {
 	&"kor_dususu": -9.5,
 	&"kor_carpmasi": -9.0,
 	&"kizgin_zemin": -17.0,
+	&"sicrama": 4.0,
+	&"inis": -4.0,
+	&"atilma": -2.5,
+	&"odunu_sarma": -5.0,
+	&"odunu_acma": -8.0,
+	&"aci": -1.5,
+	&"lavda_olum": 4.0,
+	&"adim_tahta": -1.5,
+	&"odun_tutme": -19.5,
+	&"yeni_odun": -9.0,
+	&"ruh_suzulme": -28.0,
+	&"enerji_yetersiz": -8.0,
+	&"enerji_doldu": 3.0,
+	&"puan_verme": -3.5,
+	&"duraklat": 3.0,
 }
 
 ## Perdesi oynatilmayan seslerin (dongu ve tur akisi sesleri) listesi.
@@ -83,6 +122,7 @@ const SABIT_PERDE := [
 	&"odun_yanma_sayaci", &"lav_gurleme", &"geri_sayim", &"basla", &"bitise_varis",
 	&"lav_alarmi", &"alev_duvari", &"ates_topu", &"kizgin_zemin",
 	&"gayzer_uyari", &"gayzer_puskurme",
+	&"odun_tutme", &"ruh_suzulme", &"puan_verme", &"duraklat",
 ]
 
 
