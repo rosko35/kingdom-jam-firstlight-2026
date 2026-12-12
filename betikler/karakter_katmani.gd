@@ -40,6 +40,10 @@ var dolgu_kademesi := 0
 var figur_ton := Color(0, 0, 0, 0)
 var figur_kontur := Color(0, 0, 0, 0)
 var figur_gri := 0.0
+# Hayat Kosusu bolunmus ekrani (varsayilan bos: eski davranis): doluysa figur yalnizca bu yerel alanda
+# cizilir (yari ve tam ekran sinirlarinin yerine). Katman dunya pikseline cizip kendini kameraya gore
+# kaydirdiginda harf izgarasi dunyaya civili kalir.
+var cizim_alani := Rect2()
 
 const P_HARF := {
 	P.RUN: ["@", "#", "*", "+", ":", "."],  # Golge Mahzeni: muhur kiriklari
@@ -418,7 +422,10 @@ func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: 
 		geo.append([ea, eb, rpx, xr, yr, uz])
 	if geo.is_empty():
 		return
-	if yari >= 0 and not Rect2(960.0 * yari, 0.0, 960.0, 1080.0).intersects(Rect2(kmin, kmax - kmin)):
+	var alan := cizim_alani
+	if not alan.has_area():
+		alan = Rect2(960.0 * yari, 0.0, 960.0, 1080.0) if yari >= 0 else Rect2(0.0, 0.0, 1920.0, 1080.0)
+	if (yari >= 0 or cizim_alani.has_area()) and not alan.intersects(Rect2(kmin, kmax - kmin)):
 		return
 	var x0 := floori(kmin.x / HUCRE.x)
 	var y0 := floori(kmin.y / HUCRE.y)
@@ -511,12 +518,10 @@ func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: 
 	var neon := takim_renk.lerp(Color.WHITE, 0.28)
 	var neon_dolgu := Color(takim_renk.r * 0.35, takim_renk.g * 0.35, takim_renk.b * 0.35, 1.0)
 	# yalnizca ekranda (bolunmus ekranda kendi yarisinda) kalan hucreler cizilir
-	var sol_px := 960.0 * yari if yari >= 0 else 0.0
-	var sag_px := sol_px + (960.0 if yari >= 0 else 1920.0)
-	var xa := maxi(1, floori(sol_px / HUCRE.x) - 1 - x0)
-	var xb := mini(gen - 1, floori(sag_px / HUCRE.x) + 1 - x0)
-	var ya := maxi(1, -1 - y0)
-	var yb := mini(yuk - 1, floori(1080.0 / HUCRE.y) + 1 - y0)
+	var xa := maxi(1, floori(alan.position.x / HUCRE.x) - 1 - x0)
+	var xb := mini(gen - 1, floori(alan.end.x / HUCRE.x) + 1 - x0)
+	var ya := maxi(1, floori(alan.position.y / HUCRE.y) - 1 - y0)
+	var yb := mini(yuk - 1, floori(alan.end.y / HUCRE.y) + 1 - y0)
 	# Hale: ayni satirdaki bitisik hale hucreleri tek dikdortgen (cizim cagrisi az, gorunum ayni).
 	for yy in range(ya, yb):
 		var bas := -1
