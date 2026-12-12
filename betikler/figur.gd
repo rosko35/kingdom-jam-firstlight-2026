@@ -32,11 +32,23 @@ const HARF := {
 
 const TAKIM_RENGI := [Color("#4aa8ff"), Color("#ff5a4a")]
 
+# RAMPA'nin Color karsiligi bir kez hesaplanir (her hucrede metin ayristirmak yavas).
+static var _rampa_renk := {}
+
+static func _rampa(tur: int) -> Array:
+	if _rampa_renk.is_empty():
+		for k in RAMPA:
+			var l := []
+			for h in RAMPA[k]:
+				l.append(Color(h))
+			_rampa_renk[k] = l
+	return _rampa_renk[tur]
+
 static func renk(tur: int, br: float, takim := 0, isi := 0.0, tutustu := false) -> Color:
-	var r: Array = RAMPA[tur]
+	var r: Array = _rampa(tur)
 	var t := clampf(br, 0.0, 1.0) * (r.size() - 1)
 	var k := mini(r.size() - 2, floori(t))
-	var c := Color(r[k]).lerp(Color(r[k + 1]), t - k)
+	var c: Color = r[k].lerp(r[k + 1], t - k)
 	match tur:
 		Tur.TAKIM:
 			c = c.lerp(TAKIM_RENGI[takim], 0.62)
@@ -55,7 +67,7 @@ static func renk(tur: int, br: float, takim := 0, isi := 0.0, tutustu := false) 
 			var g := clampf(isi / 100.0, 0.0, 1.0)
 			if tutustu:
 				g = 1.0
-			c = Color(r[0]).lerp(c, 0.25 + 0.75 * g)
+			c = r[0].lerp(c, 0.25 + 0.75 * g)
 	return c
 
 static func harf(tur: int, br: float) -> String:
@@ -78,8 +90,18 @@ static func sovalye(s: Sovalye) -> Array:
 	var omuz := 1.42
 	var bob := 0.0
 
+	var kosu := false
 	match s.durum:
-		"kosu", "sarili_kosu":
+		"kosu":
+			# Gercek kosu: one egik govde, genis adim, diz kaldirma, dirsekten bukuk kol sallama.
+			# Bacaklar ayri fazda (asagida); govde bacaklar en acikken (ucus ani) en yuksekte.
+			kosu = true
+			egim = 0.34
+			bob = absf(sw) * 0.11 - 0.035
+			sol_kol = -sw * 0.5
+			sag_kol = sw * 0.5
+		"sarili_kosu":
+			# odun sarili: kambur, yavas yuruyus (ayri kalir)
 			bob = absf(sw2) * 0.045
 			egim = 0.13
 			sol_ayak = sw * 0.38
@@ -129,9 +151,19 @@ static func sovalye(s: Sovalye) -> Array:
 	for i in 2:
 		var ya := -0.11 if i == 0 else 0.11
 		var ay := sol_ayak if i == 0 else sag_ayak
-		u.append(_s(Vector3(ya, 0.0, kalca), Vector3(ya - 0.01 * signf(ya), ay * 0.5, kalca - 0.42), 0.088, Tur.ZIRH))
-		u.append(_s(Vector3(ya - 0.01 * signf(ya), ay * 0.5, kalca - 0.42), Vector3(ya, ay, 0.11), 0.066, Tur.ZIRH))
-		u.append(_s(Vector3(ya, ay, 0.11), Vector3(ya, ay + 0.10, 0.02), 0.085, Tur.KAYIS))
+		var diz := Vector3(ya - 0.01 * signf(ya), ay * 0.5, kalca - 0.42)
+		var ayak := Vector3(ya, ay, 0.11)
+		if kosu:
+			# faz: sin = ayagin onde/arkada olusu, cos > 0 = salinim (ayak yerden kalkik, one gelir)
+			var faz := s.adim + (0.0 if i == 0 else PI)
+			var ileri_ayak := sin(faz) * 0.56
+			var kalk := maxf(0.0, cos(faz))
+			# salinimda diz one ve yukari surulur, topuk kalcaya dogru katlanir
+			diz = Vector3(ya - 0.01 * signf(ya), ileri_ayak * 0.5 + 0.30 * kalk + 0.04, kalca - 0.40 + 0.20 * kalk)
+			ayak = Vector3(ya, ileri_ayak - 0.10 * kalk, 0.11 + 0.36 * kalk * kalk)
+		u.append(_s(Vector3(ya, 0.0, kalca), diz, 0.088, Tur.ZIRH))
+		u.append(_s(diz, ayak, 0.066, Tur.ZIRH))
+		u.append(_s(ayak, ayak + Vector3(0.0, 0.10, -0.09), 0.085, Tur.KAYIS))
 	# --- govde ---
 	u.append(_s(Vector3(0.0, 0.0, kalca), Vector3(0.0, egim * 0.3, gogus), 0.150, Tur.ZIRH))
 	u.append(_s(Vector3(-0.17, 0.0, kalca + 0.02), Vector3(0.17, 0.0, kalca + 0.02), 0.072, Tur.KAYIS))
@@ -141,9 +173,16 @@ static func sovalye(s: Sovalye) -> Array:
 		var ya2 := -1.0 if i == 0 else 1.0
 		var kl := sol_kol if i == 0 else sag_kol
 		u.append(_s(Vector3(0.15 * ya2, egim * 0.4, omuz - 0.02), Vector3(0.238 * ya2, egim * 0.28, omuz + 0.03), 0.106, Tur.ZIRH))
-		u.append(_s(Vector3(0.20 * ya2, egim * 0.4, omuz - 0.06), Vector3(0.228 * ya2, kl * 0.55, omuz - 0.27), 0.060, Tur.ZIRH))
-		u.append(_s(Vector3(0.228 * ya2, kl * 0.55, omuz - 0.27), Vector3(0.222 * ya2, kl, omuz - 0.47), 0.053, Tur.ZIRH))
-		u.append(_s(Vector3(0.222 * ya2, kl, omuz - 0.47), Vector3(0.222 * ya2, kl + 0.07, omuz - 0.55), 0.068, Tur.KAYIS))
+		var dirsek := Vector3(0.228 * ya2, kl * 0.55, omuz - 0.27)
+		var el := Vector3(0.222 * ya2, kl, omuz - 0.47)
+		if kosu:
+			# dirsekten ~90 derece bukuk: kol geride dirsek kalkar, onde el gogus hizasina cikar
+			var ky := egim * 0.4
+			dirsek = Vector3(0.24 * ya2, ky + kl * 0.42, omuz - 0.30 + 0.10 * maxf(0.0, -kl))
+			el = Vector3(0.21 * ya2, dirsek.y + 0.24, omuz - 0.30 + 0.06 + 0.24 * maxf(0.0, kl))
+		u.append(_s(Vector3(0.20 * ya2, egim * 0.4, omuz - 0.06), dirsek, 0.060, Tur.ZIRH))
+		u.append(_s(dirsek, el, 0.053, Tur.ZIRH))
+		u.append(_s(el, el + Vector3(0.0, 0.07, -0.08 if not kosu else 0.0), 0.068, Tur.KAYIS))
 	# --- boyun, migfer, siper, tuy ---
 	u.append(_s(Vector3(0.0, egim * 0.55, omuz), Vector3(0.0, egim * 0.58, bas), 0.068, Tur.KAYIS))
 	u.append(_s(Vector3(0.0, egim * 0.58, bas), Vector3(0.0, egim * 0.60, bas + 0.17), 0.108, Tur.ZIRH))
@@ -152,21 +191,29 @@ static func sovalye(s: Sovalye) -> Array:
 	u.append(_s(Vector3(0.0, egim * 0.60 - 0.12, bas + 0.29), Vector3(0.0, egim * 0.60 - 0.26, bas + 0.23), 0.034, Tur.TAKIM))
 	# --- pelerin: uc serit, ayri dalgalarla ---
 	var pel_arka := -0.26 - (0.0 if s.sarili else 0.10)
+	# kosuda sirt (pelerin ve odun baglantisi) one egilen govdeyle gider; diger pozlar eskisi gibi
+	var sirt := egim * 0.5 if kosu else 0.0
 	for i in 3:
 		var ya3 := (i - 1) * 0.16
 		var dalga := sin(s.adim * 1.6 + i * 1.1) * 0.05
 		if s.sarili:
 			u.append(_s(Vector3(ya3 * 0.8, -0.10, omuz), Vector3(ya3 * 1.3, -0.12, kalca - 0.22), 0.16, Tur.PELERIN))
+		elif kosu:
+			# kosuda pelerin geriye savrulur: ucu kalkar, daralir, hizli dalgalanir.
+			# Kamera sovalyeyi hep arkadan gordugu icin dar tutulur; bacak ve kollar gorunsun.
+			dalga = sin(s.adim * 2.3 + i * 1.3) * 0.08
+			u.append(_s(Vector3(ya3 * 0.8, sirt - 0.09, omuz + 0.02),
+					Vector3(ya3 * 0.9, -0.70 + dalga, kalca + 0.08 + dalga), 0.080, Tur.PELERIN))
 		else:
-			u.append(_s(Vector3(ya3, -0.09, omuz + 0.02),
+			u.append(_s(Vector3(ya3, sirt - 0.09, omuz + 0.02),
 					Vector3(ya3 * 1.45, pel_arka + dalga, kalca - 0.40), 0.100, Tur.PELERIN))
 	# --- kutsal odun: sirtta yatay, runlu, iki kayisla bagli ---
 	var oz := omuz - 0.19
-	u.append(_s(Vector3(-0.34, -0.33, oz), Vector3(0.34, -0.33, oz + 0.03), 0.090, Tur.ODUN))
-	u.append(_s(Vector3(-0.15, -0.36, oz + 0.01), Vector3(-0.04, -0.36, oz + 0.015), 0.048, Tur.RUN, 1.0))
-	u.append(_s(Vector3(0.11, -0.36, oz + 0.02), Vector3(0.21, -0.36, oz + 0.025), 0.044, Tur.RUN, 1.0))
-	u.append(_s(Vector3(-0.19, -0.30, oz + 0.02), Vector3(0.14, 0.10, kalca + 0.12), 0.040, Tur.KAYIS))
-	u.append(_s(Vector3(0.19, -0.30, oz + 0.02), Vector3(-0.14, 0.10, kalca + 0.12), 0.040, Tur.KAYIS))
+	u.append(_s(Vector3(-0.34, sirt - 0.33, oz), Vector3(0.34, sirt - 0.33, oz + 0.03), 0.090, Tur.ODUN))
+	u.append(_s(Vector3(-0.15, sirt - 0.36, oz + 0.01), Vector3(-0.04, sirt - 0.36, oz + 0.015), 0.048, Tur.RUN, 1.0))
+	u.append(_s(Vector3(0.11, sirt - 0.36, oz + 0.02), Vector3(0.21, sirt - 0.36, oz + 0.025), 0.044, Tur.RUN, 1.0))
+	u.append(_s(Vector3(-0.19, sirt - 0.30, oz + 0.02), Vector3(0.14, 0.10, kalca + 0.12), 0.040, Tur.KAYIS))
+	u.append(_s(Vector3(0.19, sirt - 0.30, oz + 0.02), Vector3(-0.14, 0.10, kalca + 0.12), 0.040, Tur.KAYIS))
 	return u
 
 static func ruh(r: Ruh) -> Array:

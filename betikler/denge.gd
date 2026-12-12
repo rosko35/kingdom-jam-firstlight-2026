@@ -68,10 +68,41 @@ extends Resource
 @export var kor_uyari_suresi := 1.0
 
 @export_group("Kamera")
-@export var kamera_yakin := 48.0                # px / izdusum birimi (plandaki ortografik 14)
-@export var kamera_uzak := 29.0                 # (plandaki ortografik 24)
-@export var kamera_ileri := 11.0                 # PLANDA YOK: kadraji ileri kaydirma (m)
-@export var kamera_yumusatma := 6.0             # PLANDA YOK
+# Tek ekran: kadraj, asagidaki noktalari kapsayan kutuya gore olceklenir (alev_diyari._kamera).
+# Plandaki ortografik 14 / 24 oraninin (1,7) karsiligi: yan yana en yakin, en acik durumda en uzak.
+@export var kamera_yakin := 80.0                # px / izdusum birimi, en yakin (eskisi 48)
+@export var kamera_uzak := 34.0                 # en uzak (eskisi 29); 24 m farkta ~44 kullanilir
+@export var kamera_ileri := 12.0                # PLANDA YOK: ondeki sovalyenin onunde kadrajda tutulan yol (m), ~2 engel
+@export var kamera_geri := 2.0                  # PLANDA YOK: arkadaki sovalyenin arkasinda tutulan yol (m)
+@export var kamera_lav_gorus := 8.0             # PLANDA YOK: lav arkadaki sovalyeye bu kadar yakinsa (m) kadraja alinir
+@export var kamera_yumusatma := 6.0             # PLANDA YOK: merkez takibi
+@export var kamera_uzaklasma_hizi := 4.0        # PLANDA YOK: olcek yumusatmasi; uzaklasma hizli (kimse kadrajdan kacmasin)
+@export var kamera_yakinlasma_hizi := 1.5       # PLANDA YOK: yakinlasma yavas (nefes alip vermesin)
+@export var kamera_olu_bolge := 0.03            # PLANDA YOK: gereken olcek bu orandan az degisirse olcek oynamaz (titremesin)
+
+@export_group("Bolunmus ekran - PLANDA YOK (deneme)")
+# true: ekran dikey ikiye bolunur (sol mavi, sag kirmizi), her yarinin kendi kamerasi var.
+# false: tek ekran kamerasi (yukaridaki Kamera grubu) aynen calisir.
+# 12 Aralik: bolunmus ekrandan vazgecildi, kod duruyor ama kapali.
+@export var bolunmus_ekran := false
+@export var bolunmus_yakin := 74.0              # PLANDA YOK: px / izdusum birimi, en yakin
+@export var bolunmus_uzak := 54.0               # PLANDA YOK: ruh ya da lav kadraja girsin diye en cok bu kadar uzaklasir
+@export var bolunmus_ileri_gorus := 13.0        # PLANDA YOK: sovalyenin onunde kadrajda tutulan mesafe (m), ~2 engel
+@export var bolunmus_geri_gorus := 3.0          # PLANDA YOK: sovalyenin arkasinda kadrajda tutulan mesafe (m)
+@export var bolunmus_lav_gorus := 10.0          # PLANDA YOK: lav bu kadar yakinsa (m) kadraja alinir
+
+@export_group("Titresim (plan 9.7) - sayilar PLANDA YOK")
+@export var titresim_tutusma_araligi := 0.15    # kesik kesik: acik / kapali (sn)
+@export var titresim_tutusma_zayif := 0.8
+@export var titresim_tutusma_guclu := 1.0
+@export var titresim_lav_mesafesi := 12.0       # lav bundan yakinsa sovalye kolu titrer (m)
+@export var titresim_lav_zayif_az := 0.08
+@export var titresim_lav_zayif_cok := 0.45
+@export var titresim_lav_guclu_cok := 0.2
+@export var titresim_yenileme := 0.25           # surekli titresim bu araliklarla yeniden istenir (sn)
+
+@export_group("Kisa duraksama - PLANDA YOK")
+@export var duraksama_suresi := 0.1             # odun tutusunca / takim lavda yaninca simulasyon durur (sn)
 
 @export_group("PLANDA YOK - takim karari bekliyor")
 @export var kor_carpma_isisi := 30.0            # korun sovalyeye carpmasinin bedeli
@@ -82,6 +113,11 @@ extends Resource
 @export var sovalye_yaricapi := 0.5
 @export var ruh_yuksekligi := 1.1
 @export var figur_olcegi := 1.4          # karakterler okunsun diye buyutme
+# Karakterin zeminden ayrismasi (deneme, takim secer):
+#   0 = eski hal (yari saydam dolgu + soluk koyu hale)
+#   1 = A: dis hat takim renginde keskin "neon" kenar
+#   2 = B: opak koyu ic dolgu + 1 hucrelik koyu kontur + ayak altinda takim halkasi (plan 8)
+@export_range(0, 2) var karakter_belirginlik := 2
 
 @export_group("Kontrol")
 # false: cubuk yukari = parkur boyunca ileri (serit gorece, varsayilan)

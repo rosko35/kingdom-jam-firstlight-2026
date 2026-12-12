@@ -67,6 +67,11 @@ static func rampa() -> ImageTexture:
 # Harf atlasi: satir = malzeme, sutun = harf sirasi; beyaz harf, alfa = ortu.
 # Bir kare bekler (await).
 static func atlas(sahip: Node, karo := KARO, boy := YAZI_BOYU, kalinlik := 400) -> ImageTexture:
+	# Basliksiz (headless) calismada cizim yok; SubViewport kurmak cikista cokmeye yol aciyordu
+	# (--quit-after ve test betikleri 139 ile bitiyordu). Ayni sonuc: bos atlas.
+	if DisplayServer.get_name() == "headless":
+		return ImageTexture.create_from_image(Image.create_empty(
+				ENCOK_HARF * karo.x, MALZEME.size() * karo.y, false, Image.FORMAT_RGBA8))
 	var yazi := yazi_tipi(kalinlik)
 	var vp := SubViewport.new()
 	vp.size = Vector2i(ENCOK_HARF * karo.x, MALZEME.size() * karo.y)

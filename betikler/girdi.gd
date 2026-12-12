@@ -6,6 +6,7 @@ extends RefCounted
 
 var cihaz := 0
 var klavye := -1          # -1 yok, 0..3 duzen
+var titresim_acik := true   # titresim.gd kapatir: yanan / bitiren takim, duraklatma
 var _basili := {}
 var _onceki := {}
 
@@ -63,7 +64,12 @@ func yeni_basildi(ad: String) -> bool:
 	return _basili.get(ad, false) and not _onceki.get(ad, false)
 
 func titret(zayif: float, guclu: float, sure: float) -> void:
+	if not titresim_acik:
+		return
 	Input.start_joy_vibration(cihaz, zayif, guclu, sure)
+
+func titresimi_durdur() -> void:
+	Input.stop_joy_vibration(cihaz)
 
 func bagli() -> bool:
 	return Input.get_connected_joypads().has(cihaz)

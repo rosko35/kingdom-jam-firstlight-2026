@@ -134,14 +134,14 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 	if z <= 0.0 and p.bosluk_mu(takim, u, v):
 		yandi = true          # altinda lav var (plan 2.4)
 		durum = "olum"
-		g.titret(0.9, 1.0, 0.6)
+		# titresim yok: yanan takimin kolu titremez (titresim.gd)
 		return
 
 	# --- lav (plan 2.5) ---
 	if v <= lav_v:
 		yandi = true
 		durum = "olum"
-		g.titret(1.0, 1.0, 0.8)
+		# titresim yok: yanan takimin kolu titremez (titresim.gd)
 		return
 
 	# --- odun isisi (plan 2.2) ---
@@ -161,7 +161,7 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 		if isi >= d.isi_ust_siniri:
 			tutustu = true
 			tutusma_kalan = d.tutusma_suresi
-			g.titret(0.8, 1.0, d.tutusma_suresi)
+			# kesik kesik titresimi titresim.gd verir (plan 9.7)
 	else:
 		isi = d.isi_ust_siniri
 		tutusma_kalan -= dt
@@ -170,7 +170,7 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 			isi = 0.0
 			diz_kalan = d.yeni_odun_beklemesi
 			durum = "diz"
-			g.titret(0.5, 0.8, 0.4)
+			# tutusma titresimi burada kesilir (titresim.gd)
 			return
 
 	# --- isinan odun kolu titretir (plan 9.7) ---
@@ -197,7 +197,11 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 		durum = "havada"
 	elif surus.length() > 0.2:
 		durum = "sarili_kosu" if sarili else "kosu"
-		adim += dt * (6.0 + surus.length())
+		# kosu: hizli tempo (5 m/sn'de ~4,4 adim/sn); sarili yuruyus eski yavas tempoda
+		if sarili:
+			adim += dt * (6.0 + surus.length())
+		else:
+			adim += dt * (8.0 + surus.length() * 1.2)
 	else:
 		durum = "bekleme"
 		adim += dt * 1.2

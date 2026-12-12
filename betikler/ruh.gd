@@ -26,6 +26,11 @@ var tasiyor := false
 var tasima_kalan := 0.0
 var birakti := false
 var birakma_yeri := Vector2.ZERO
+# Bu karenin olaylari (alev_diyari ses sinyallerine cevirir); her kare sifirlanir.
+var kurtardi := false
+var sondurdu := false
+var enerji_yetmedi := false
+var ruzgar_verdi := false
 
 func _init(p_takim: int, p_u: float) -> void:
 	takim = p_takim
@@ -39,6 +44,13 @@ func guncelle(dt: float, g: Girdi, s: Sovalye, p: Parkur, d: Denge, oyun: bool) 
 	if kurtarma_bekleme > 0.0:
 		kurtarma_bekleme -= dt
 	enerji = minf(d.enerji_ust_siniri, enerji + d.enerji_dolumu * dt)
+	# bayraklar oyun durmus olsa da sifirlanir (yoksa duraklatmada patlama tekrarlanir)
+	patlama = false
+	birakti = false
+	kurtardi = false
+	sondurdu = false
+	enerji_yetmedi = false
+	ruzgar_verdi = false
 	if not oyun:
 		return
 
@@ -66,8 +78,6 @@ func guncelle(dt: float, g: Girdi, s: Sovalye, p: Parkur, d: Denge, oyun: bool) 
 		v = s.v + fark.y
 
 	# --- nisan: once tutusan odun, sonra menzildeki en yakin alev ---
-	patlama = false
-	birakti = false
 	if tasiyor:
 		tasima_kalan -= dt
 		if tasima_kalan <= 0.0:
@@ -83,6 +93,7 @@ func guncelle(dt: float, g: Girdi, s: Sovalye, p: Parkur, d: Denge, oyun: bool) 
 	if g.yeni_basildi("a"):
 		if odun_hedefte:
 			s.kurtar(d)                      # enerji harcamaz
+			kurtardi = true
 			kurtarma_bekleme = d.kurtarma_beklemesi
 			_etki = 0.4
 			patlama = true
@@ -93,6 +104,7 @@ func guncelle(dt: float, g: Girdi, s: Sovalye, p: Parkur, d: Denge, oyun: bool) 
 			if e != null and enerji >= d.sondurme_enerjisi:
 				var yer: Vector2 = e.yakin_nokta(p.serit_u[takim], u, v)
 				e.sondur(takim, d)
+				sondurdu = true
 				enerji -= d.sondurme_enerjisi
 				_etki = 0.4
 				patlama = true
@@ -103,6 +115,7 @@ func guncelle(dt: float, g: Girdi, s: Sovalye, p: Parkur, d: Denge, oyun: bool) 
 					tasima_kalan = d.tasima_omru
 				g.titret(0.25, 0.4, 0.1)     # kisa, tek vurus
 			else:
+				enerji_yetmedi = enerji < d.sondurme_enerjisi
 				g.titret(0.05, 0.0, 0.06)    # kisik, bos "puf"
 
 	# --- R2: tasinan alevi RAKIP seride birak (plan 12) ---
@@ -122,6 +135,7 @@ func guncelle(dt: float, g: Girdi, s: Sovalye, p: Parkur, d: Denge, oyun: bool) 
 	# --- Kare: ruh ruzgari (enerji tam doluyken) ---
 	if g.yeni_basildi("b") and enerji >= d.enerji_ust_siniri:
 		s.ruzgar_kalan = d.ruzgar_suresi
+		ruzgar_verdi = true
 		enerji = 0.0
 		_etki = 0.5
 		g.titret(0.3, 0.5, 0.3)
