@@ -9,6 +9,34 @@ var yazi: SystemFont
 
 const YARI_EN := 960.0
 
+# Konum ve boyut sabitleri tek yerde (px). Degerler eskisiyle ayni; denge dosyasina tasinip
+# tasinmayacagi Ali'ye soru (yerlesim sanat/arayuz, oynanis degeri degil).
+const YERLESIM := {
+	"ayirici_siyah": Rect2(956.0, 0.0, 8.0, 1080.0),
+	"ayirici_cizgi": Rect2(959.0, 0.0, 2.0, 1080.0),
+	"panel": Rect2(8.0, 8.0, 944.0, 92.0),          # yariya gore
+	"panel_sol": 24.0,
+	"ad_y": 40.0, "ad_boy": 26,
+	"muhur_bosluk": 24.0,                           # ad genisliginden sonra
+	"muhur_y": 40.0, "muhur_boy": 24,
+	"alt_y": 76.0, "alt_boy": 17,
+	"kivilcim_x": 190.0, "isik_x": 400.0, "uyari_x": 560.0,
+	"puan_x": 600.0, "puan_y": 40.0, "puan_boy": 20,
+	"sure": Rect2(900.0, 104.0, 120.0, 40.0), "sure_y": 134.0, "sure_boy": 26,
+	"geri_sayim": Rect2(760.0, 380.0, 400.0, 130.0), "geri_sayim_y": 480.0, "geri_sayim_boy": 92,
+	"duraklat": Rect2(660.0, 450.0, 600.0, 130.0),
+	"ipucu_y": [1026.0, 1054.0], "ipucu_boy": 16,
+	"sonuc": Rect2(360.0, 330.0, 1200.0, 400.0),
+}
+
+# muhur_kapandi: o yuvanin "[!]" uyarisi (yuva sirasi -> baslangic zamani, oyun.zaman)
+const KAPANDI_SURESI := 1.2
+const KAPANDI_HZ := 8.0
+const KAPANDI_RENGI := Color("#ff5a4a")
+
+var _kapandi := [{}, {}]
+var _bagli := false
+
 func _ready() -> void:
 	yazi = Dokular.yazi_tipi(700)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -16,7 +44,22 @@ func _ready() -> void:
 func _process(_dt: float) -> void:
 	if oyun == null or oyun.mahzen == null:
 		return
+	if not _bagli and oyun.has_signal("muhur_kapandi"):
+		oyun.muhur_kapandi.connect(_muhur_kapandi)
+		_bagli = true
 	queue_redraw()
+
+func _muhur_kapandi(takim: int, sira: int) -> void:
+	_kapandi[takim][sira] = oyun.zaman
+
+# 8 Hz yanip sonen [!] gorunur mu (yuva sirasi)? Tur sifirlaninca zaman geri sarilir: eski kayit gecersiz.
+func _kapandi_acik(t: int, sira: int) -> bool:
+	if not _kapandi[t].has(sira):
+		return false
+	var gecen: float = oyun.zaman - _kapandi[t][sira]
+	if gecen < 0.0 or gecen >= KAPANDI_SURESI:
+		return false
+	return int(floor(gecen * KAPANDI_HZ * 2.0)) % 2 == 0
 
 func _yaz(metin: String, yer: Vector2, c: Color, boy := 16) -> void:
 	draw_string(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
@@ -29,21 +72,21 @@ func _draw() -> void:
 	if oyun == null or oyun.mahzen == null:
 		return
 	# yari ayirici
-	draw_rect(Rect2(956.0, 0.0, 8.0, 1080.0), Color(0, 0, 0, 1))
-	draw_rect(Rect2(959.0, 0.0, 2.0, 1080.0), Color("#5a4a72"))
+	draw_rect(YERLESIM["ayirici_siyah"], Color(0, 0, 0, 1))
+	draw_rect(YERLESIM["ayirici_cizgi"], Color("#5a4a72"))
 	for t in 2:
 		_panel(t)
 	_sure()
 	if oyun.durum == "geri_sayim":
 		var n := int(ceil(oyun.geri_sayim))
-		draw_rect(Rect2(760.0, 380.0, 400.0, 130.0), Color(0, 0, 0, 0.7))
-		_orta_x(str(n) if n > 0 else "BASLA", 960.0, 480.0, Color("#d8c4ff"), 92)
+		draw_rect(YERLESIM["geri_sayim"], Color(0, 0, 0, 0.7))
+		_orta_x(str(n) if n > 0 else "BASLA", 960.0, YERLESIM["geri_sayim_y"], Color("#d8c4ff"), YERLESIM["geri_sayim_boy"])
 	elif oyun.durum == "oyun" and oyun.oyun_zamani < 5.0:
 		_ipuclari()
 	elif oyun.durum == "sonuc":
 		_sonuc()
 	if oyun.duraklatildi:
-		draw_rect(Rect2(660.0, 450.0, 600.0, 130.0), Color(0, 0, 0, 0.8))
+		draw_rect(YERLESIM["duraklat"], Color(0, 0, 0, 0.8))
 		_orta_x("DURAKLATILDI", 960.0, 510.0, Color("#d8c4ff"), 48)
 		_orta_x("Options ile devam", 960.0, 560.0, Color("#9a8fa8"), 18)
 
@@ -53,21 +96,36 @@ func _panel(t: int) -> void:
 	var s = oyun.sovalyeler[t]
 	var r = oyun.ruhlar[t]
 	var d: MahzenDenge = oyun.denge
-	var sol := x0 + 24.0
-	draw_rect(Rect2(x0 + 8.0, 8.0, 944.0, 92.0), Color(0, 0, 0, 0.6))
-	_yaz("%s TAKIM" % oyun._ad(t), Vector2(sol, 40.0), c, 26)
-	# muhur sayaci: [x] kirik, [ ] saglam
-	var sayac := ""
+	var sol: float = x0 + YERLESIM["panel_sol"]
+	var pr: Rect2 = YERLESIM["panel"]
+	draw_rect(Rect2(x0 + pr.position.x, pr.position.y, pr.size.x, pr.size.y), Color(0, 0, 0, 0.6))
+	_yaz("%s TAKIM" % oyun._ad(t), Vector2(sol, YERLESIM["ad_y"]), c, YERLESIM["ad_boy"])
+	# muhur sayaci: [x] kirik, [ ] saglam; kapanan yuva 1,2 sn kirmizi [!]. Iki yarida da ayni x:
+	# en genis takim adinin sonu + bosluk (sabit +220 KIRMIZI adina cok dar kaliyordu).
+	var mx := sol + _en_genis_ad() + YERLESIM["muhur_bosluk"]
+	var mc := Color("#c49aff")
+	var yy: float = YERLESIM["muhur_y"]
+	var mb: int = YERLESIM["muhur_boy"]
+	var on := "muhur "
+	_yaz(on, Vector2(mx, yy), mc, mb)
+	var xx := mx + yazi.get_string_size(on, HORIZONTAL_ALIGNMENT_LEFT, -1, mb).x
 	for m in oyun.mahzen.muhurler[t]:
-		sayac += "[x]" if m.kirik else "[ ]"
-	_yaz("muhur " + sayac, Vector2(sol + 220.0, 40.0), Color("#c49aff"), 24)
+		var kutu := "[x]" if m.kirik else "[ ]"
+		var kc := mc
+		if _kapandi_acik(t, m.sira):
+			kutu = "[!]"
+			kc = KAPANDI_RENGI
+		_yaz(kutu, Vector2(xx, yy), kc, mb)
+		xx += yazi.get_string_size(kutu, HORIZONTAL_ALIGNMENT_LEFT, -1, mb).x
+	var ay: float = YERLESIM["alt_y"]
+	var ab: int = YERLESIM["alt_boy"]
 	var kalkan: String = "hazir" if s.kalkan_bekleme <= 0.0 else "%.1f sn" % s.kalkan_bekleme
 	var kiv: String = "hazir" if r.kivilcim_bekleme <= 0.0 else "%.1f sn" % r.kivilcim_bekleme
-	_yaz("kalkan %s" % kalkan, Vector2(sol, 76.0),
-			Color("#e8ded4") if s.kalkan_bekleme <= 0.0 else Color("#8a8090"), 17)
-	_yaz("kivilcim %s" % kiv, Vector2(sol + 190.0, 76.0),
-			Color("#ffe08a") if r.kivilcim_bekleme <= 0.0 else Color("#8a8090"), 17)
-	_yaz("isik %.1f m" % r.yaricap, Vector2(sol + 400.0, 76.0), Color("#a8b4c8"), 17)
+	_yaz("kalkan %s" % kalkan, Vector2(sol, ay),
+			Color("#e8ded4") if s.kalkan_bekleme <= 0.0 else Color("#8a8090"), ab)
+	_yaz("kivilcim %s" % kiv, Vector2(sol + YERLESIM["kivilcim_x"], ay),
+			Color("#ffe08a") if r.kivilcim_bekleme <= 0.0 else Color("#8a8090"), ab)
+	_yaz("isik %.1f m" % r.yaricap, Vector2(sol + YERLESIM["isik_x"], ay), Color("#a8b4c8"), ab)
 	# ruh nerede / rakip ruh burada
 	var uyari := ""
 	var uc := Color("#ffb4a0")
@@ -81,16 +139,23 @@ func _panel(t: int) -> void:
 		uc = Color("#ffe27a")
 	if uyari != "":
 		var yp := 0.6 + 0.4 * sin(oyun.zaman * 6.0)
-		_yaz(uyari, Vector2(sol + 560.0, 76.0), uc.lerp(Color.WHITE, 0.3 * yp), 17)
+		_yaz(uyari, Vector2(sol + YERLESIM["uyari_x"], ay), uc.lerp(Color.WHITE, 0.3 * yp), ab)
 	if oyun.durum == "sonuc" or oyun.puan[t] > 0:
-		_yaz("puan %d" % oyun.puan[t], Vector2(sol + 600.0, 40.0), Color("#ffd27a"), 20)
+		_yaz("puan %d" % oyun.puan[t], Vector2(sol + YERLESIM["puan_x"], YERLESIM["puan_y"]), Color("#ffd27a"), YERLESIM["puan_boy"])
+
+func _en_genis_ad() -> float:
+	var en := 0.0
+	for t in 2:
+		en = maxf(en, yazi.get_string_size("%s TAKIM" % oyun._ad(t), HORIZONTAL_ALIGNMENT_LEFT, -1, YERLESIM["ad_boy"]).x)
+	return en
 
 func _sure() -> void:
 	var k: float = oyun.kalan_sure()
 	var metin := "%d:%02d" % [int(k) / 60, int(k) % 60]
-	draw_rect(Rect2(900.0, 104.0, 120.0, 40.0), Color(0, 0, 0, 0.85))
-	draw_rect(Rect2(900.0, 104.0, 120.0, 40.0), Color("#5a4a72"), false, 2.0)
-	_orta_x(metin, 960.0, 134.0, Color("#ff8a6a") if k < 15.0 else Color("#e8ded4"), 26)
+	var sr: Rect2 = YERLESIM["sure"]
+	draw_rect(sr, Color(0, 0, 0, 0.85))
+	draw_rect(sr, Color("#5a4a72"), false, 2.0)
+	_orta_x(metin, 960.0, YERLESIM["sure_y"], Color("#ff8a6a") if k < 15.0 else Color("#e8ded4"), YERLESIM["sure_boy"])
 
 func _ipuclari() -> void:
 	var a := clampf(5.0 - oyun.oyun_zamani, 0.0, 1.0)
@@ -99,12 +164,13 @@ func _ipuclari() -> void:
 	for t in 2:
 		var x := YARI_EN * t + 480.0
 		draw_rect(Rect2(YARI_EN * t + 20.0, 1000.0, 920.0, 70.0), Color(0, 0, 0, 0.65 * a))
-		_orta_x("SOVALYE  sol cubuk kos   Carpi kilic (aydinlik muhur)   Kare kalkan", x, 1026.0, c, 16)
-		_orta_x("RUH  sol cubuk uc   R2 basili isik   Carpi sahte kivilcim (rakip odada)", x, 1054.0, c, 16)
+		var iy: Array = YERLESIM["ipucu_y"]
+		_orta_x("SOVALYE  sol cubuk kos   Carpi kilic (aydinlik muhur)   Kare kalkan", x, iy[0], c, YERLESIM["ipucu_boy"])
+		_orta_x("RUH  sol cubuk uc   R2 basili isik   Carpi sahte kivilcim (rakip odada)", x, iy[1], c, YERLESIM["ipucu_boy"])
 
 func _sonuc() -> void:
-	draw_rect(Rect2(360.0, 330.0, 1200.0, 400.0), Color(0, 0, 0, 0.85))
-	draw_rect(Rect2(360.0, 330.0, 1200.0, 400.0), Color("#5a4a72"), false, 2.0)
+	draw_rect(YERLESIM["sonuc"], Color(0, 0, 0, 0.85))
+	draw_rect(YERLESIM["sonuc"], Color("#5a4a72"), false, 2.0)
 	var baslik := "BERABERE"
 	var bc := Color("#d8c4ff")
 	if oyun.kazanan == 0 or oyun.kazanan == 1:

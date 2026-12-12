@@ -100,6 +100,21 @@ func _golem_yerle(o: Node, t: int, yerel: Vector2) -> void:
 	o.golemler[t].u = p.x
 	o.golemler[t].v = p.y
 
+# Titresim listesinde tek() degeri var mi: tek() her motor icin max(tek, surekli) gonderir (K3),
+# bu yuzden zayif/guclu >= beklenen, sure birebir.
+func _tek_var(liste: Array, v: Vector3) -> bool:
+	for x in liste:
+		if x[0] >= v.x - 0.001 and x[1] >= v.y - 0.001 and absf(x[2] - v.z) < 0.001:
+			return true
+	return false
+
+# Ruhu golemin uzerine koyar (golem isikta olsun; K8: yakinlik titresimi yalnizca isikta ya da kovalamada).
+func _isik_golemde(o: Node, t: int, g: Golem) -> void:
+	var r: MahzenRuh = o.ruhlar[t]
+	r.u = g.u
+	r.v = g.v
+	r.oda = t
+
 func _initialize() -> void:
 	process_frame.connect(_calis, CONNECT_ONE_SHOT)
 
@@ -119,6 +134,18 @@ func _calis() -> void:
 	_test_sure()
 	_test_duraklatma()
 	_test_titresim()
+	_test_karanlik_vurus()
+	_test_kalkan_karanlik()
+	_test_ayni_kare_bitis()
+	_test_bos_yakalanma()
+	_test_dokunulmazlar()
+	_test_kamera_golem_sizintisi()
+	_test_titresim_yeni()
+	_test_k2_rakip_isik()
+	_test_k3_zincir()
+	_test_k8_titresim()
+	_test_k7_isaret()
+	_test_sovalye_odagi()
 	print("15) Sinyallerin hepsi en az bir kez yayildi")
 	for ad in SINYALLER:
 		_dogrula("sinyal " + ad, toplam.get(ad, 0) > 0, "%d kez" % toplam.get(ad, 0))
@@ -181,21 +208,24 @@ func _test_odalar(d: MahzenDenge) -> void:
 	_kapat(o)
 
 func _test_isik() -> void:
-	print("2) Isik: R2 basili buyur (4 m/sn, en cok 7), birakinca kuculur (6 m/sn, en az 1,8)")
+	print("2) Isik: R2 basili buyur (4 m/sn, en cok 7), birakinca kuculur (6 m/sn, en az denge.isik_en_kucuk)")
 	var o := _oyun()
 	_oyuna_gec(o)
 	var r: MahzenRuh = o.ruhlar[0]
-	_dogrula("baslangic yaricapi 1,8", absf(r.yaricap - 1.8) < 0.001, "%.2f" % r.yaricap)
+	var rmin: float = o.denge.isik_en_kucuk
+	var rmax: float = o.denge.isik_en_buyuk
+	var rbuy: float = o.denge.isik_buyume
+	_dogrula("baslangic yaricapi = isik_en_kucuk", absf(r.yaricap - rmin) < 0.001, "%.2f" % r.yaricap)
 	o.girdiler[1]._bas["r2"] = true
 	_kos(o, 1.0)
-	_dogrula("1 sn basili: ~5,8 m", absf(r.yaricap - 5.8) < 0.1, "%.2f" % r.yaricap)
+	_dogrula("1 sn basili: en_kucuk + buyume", absf(r.yaricap - minf(rmax, rmin + rbuy)) < 0.1, "%.2f" % r.yaricap)
 	_kos(o, 1.0)
 	_dogrula("2 sn basili: 7 m'de durdu", absf(r.yaricap - 7.0) < 0.001, "%.2f" % r.yaricap)
 	o.girdiler[1]._bas["r2"] = false
 	_kos(o, 0.5)
-	_dogrula("0,5 sn birakildi: ~4 m", absf(r.yaricap - 4.0) < 0.12, "%.2f" % r.yaricap)
+	_dogrula("0,5 sn birakildi: rmax - 0,5 * kuculme", absf(r.yaricap - (rmax - 0.5 * o.denge.isik_kuculme)) < 0.12, "%.2f" % r.yaricap)
 	_kos(o, 1.0)
-	_dogrula("1,5 sn birakildi: 1,8 m'de durdu", absf(r.yaricap - 1.8) < 0.001, "%.2f" % r.yaricap)
+	_dogrula("1,5 sn birakildi: isik_en_kucuk'te durdu", absf(r.yaricap - rmin) < 0.001, "%.2f" % r.yaricap)
 	_dogrula("isik_degisti sinyali yayildi", sayac.get("isik_degisti", 0) > 10, "%d" % sayac.get("isik_degisti", 0))
 	_kapat(o)
 
@@ -253,22 +283,23 @@ func _test_golem_devriye_kovalama() -> void:
 	_kapat(o)
 
 func _test_en_buyuk_isik() -> void:
-	print("4) Birden cok isik: golem en buyuk yaricapliya gider (rakip ruh dahil)")
+	print("4) Birden cok isik: golem yalnizca KENDI takiminin ruhuna gider (K2: rakip ruhun buyuk isigi cekmez)")
 	var o := _oyun()
 	_oyuna_gec(o)
 	var g: Golem = o.golemler[0]
 	_sov_yerle(o, 0, Vector2(14.5, 1.5))
 	_ruh_yerle(o, 0, Vector2(2.0, 2.0))
 	_ruh_yerle(o, 1, Vector2(2.0, 14.0), 0)     # kirmizi ruh mavi odada
-	o.ruhlar[0].yaricap = 3.0
+	o.ruhlar[0].yaricap = 4.0
 	o.ruhlar[1].yaricap = 6.0
 	_kos(o, 0.1)
-	_dogrula("rakip ruhun buyuk isigina gidiyor", g.durum == "kovalama" and g.hedef.distance_to(Vector2(o.ruhlar[1].u, o.ruhlar[1].v)) < 0.3,
-			"%s" % str(g.hedef))
+	_dogrula("K2: rakip ruhun 6 m'lik isigina gitmiyor, kendi ruhunun 4 m'lik isigina gidiyor",
+			g.durum == "kovalama" and g.hedef.distance_to(Vector2(o.ruhlar[0].u, o.ruhlar[0].v)) < 0.3,
+			"%s %s" % [g.durum, str(g.hedef)])
 	o.ruhlar[0].yaricap = 6.5
 	o.girdiler[1]._bas["r2"] = true
 	_kos(o, 0.1)
-	_dogrula("kendi ruhu buyuyunce ona donuyor", g.hedef.distance_to(Vector2(o.ruhlar[0].u, o.ruhlar[0].v)) < 0.3)
+	_dogrula("kendi ruhu buyuyunce de ona gidiyor", g.hedef.distance_to(Vector2(o.ruhlar[0].u, o.ruhlar[0].v)) < 0.3)
 	_kapat(o)
 
 func _test_kivilcim() -> void:
@@ -294,6 +325,7 @@ func _test_kivilcim() -> void:
 	_sov_yerle(o, 1, Vector2(14.5, 1.5))
 	_ruh_yerle(o, 1, Vector2(14.0, 2.5))
 	o.ruhlar[1].yaricap = 7.0
+	o.sovalyeler[1].koruma_kalan = 100.0   # sovalye odagi (Ali karari) bu testte devre disi: yalniz kivilcim olculur
 	o.girdiler[3]._bas["r2"] = true
 	_bas(o, 1, "a")
 	_kos(o, DT)
@@ -574,16 +606,17 @@ func _test_takilma() -> void:
 	_kapat(o)
 
 func _test_sure() -> void:
-	print("12) Sure dolunca: cok muhur kiran kazanir; esitse berabere 2-2")
+	print("12) Sure dolunca (tur_suresi): cok muhur kiran kazanir; esitse berabere 2-2")
 	var o := _oyun()
 	_oyuna_gec(o)
 	for t in 2:
 		_ruh_yerle(o, t, Vector2(15.0, 0.8))
 		_sov_yerle(o, t, Vector2(15.3, 0.7))
-	_kos(o, 119.0)
-	_dogrula("119 sn: oyun suruyor", o.durum == "oyun", "%.1f kalan" % o.kalan_sure())
+	var T: float = o.denge.tur_suresi
+	_kos(o, T - 1.0)
+	_dogrula("%.0f sn: oyun suruyor" % (T - 1.0), o.durum == "oyun", "%.1f kalan" % o.kalan_sure())
 	_kos(o, 1.1)
-	_dogrula("120 sn: berabere 2-2", o.durum == "sonuc" and o.kazanan == 2 and o.puan == [2, 2], "%s %s" % [o.durum, str(o.puan)])
+	_dogrula("%.0f sn: berabere 2-2" % T, o.durum == "sonuc" and o.kazanan == 2 and o.puan == [2, 2], "%s %s" % [o.durum, str(o.puan)])
 	var o2 := _oyun()
 	_oyuna_gec(o2)
 	_kir(o2, 1, 0)
@@ -591,9 +624,22 @@ func _test_sure() -> void:
 	for t in 2:
 		_ruh_yerle(o2, t, Vector2(15.0, 0.8))
 		_sov_yerle(o2, t, Vector2(15.3, 0.7))
-	_kos(o2, 121.0)
-	_dogrula("120 sn: kirmizi 1-0 onde, kazandi 2-5", o2.durum == "sonuc" and o2.kazanan == 1 and o2.puan == [2, 5],
+	_kos(o2, T + 1.0)
+	_dogrula("%.0f sn: kirmizi 1-0 onde, kazandi 2-5" % T, o2.durum == "sonuc" and o2.kazanan == 1 and o2.puan == [2, 5],
 			"%s %s t=%.1f kirik %d/%d dur=%s" % [o2.durum, str(o2.puan), o2.oyun_zamani, o2.mahzen.kirik_sayisi(0), o2.mahzen.kirik_sayisi(1), str(o2.duraklatildi)])
+	# 1-1 esitlik: sure dolunca [2, 2] (K4: ayni kare 5-5'ten ayri)
+	var o3 := _oyun()
+	_oyuna_gec(o3)
+	for t in 2:
+		o3.golemler[t].kukreme_kalan = 99.0
+	_kir(o3, 0, 0)
+	_kir(o3, 1, 0)
+	for t in 2:
+		_ruh_yerle(o3, t, Vector2(15.0, 0.8))
+		_sov_yerle(o3, t, Vector2(15.3, 0.7))
+	_kos(o3, T + 1.0)
+	_dogrula("1-1 esitlik, sure doldu: [2, 2]", o3.durum == "sonuc" and o3.kazanan == 2 and o3.puan == [2, 2], "%s %s" % [o3.durum, str(o3.puan)])
+	_kapat(o3)
 	_kapat(o)
 	_kapat(o2)
 
@@ -629,15 +675,18 @@ func _test_titresim() -> void:
 	g.u = s.u - 6.0
 	g.v = s.v + 1.0
 	o.golemler[0].kukreme_kalan = 5.0      # yerinde dursun
+	_isik_golemde(o, 0, g)                 # K8: yakinlik titresimi yalnizca golem isiktayken (ya da kovalarken)
 	_kos(o, 0.1)
 	var ist = o.titresim.son_istek.get(0)
 	_dogrula("golem 6 m'de: sovalye kolu dusuk titresim", ist != null and ist[2] == "golem" and ist[0] > 0.05 and ist[0] < 0.2,
 			str(ist))
 	g.u = s.u - 2.0
+	_isik_golemde(o, 0, g)
 	_kos(o, 0.1)
 	var ist2 = o.titresim.son_istek.get(0)
 	_dogrula("golem 2 m'de: daha guclu", ist2 != null and ist2[0] > ist[0], str(ist2))
 	g.u = s.u - 12.0
+	_isik_golemde(o, 0, g)
 	_kos(o, 0.1)
 	_dogrula("golem 12 m'de: titresim yok", not o.titresim.son_istek.has(0))
 	_kir(o, 0, 0)
@@ -651,3 +700,545 @@ func _test_titresim() -> void:
 	_dogrula("yakalanma: guclu 0,5 sn", kaynaklar.has("yakalanma") and o.girdiler[0].titresimler.back() == [1.0, 1.0, 0.5],
 			str(o.girdiler[0].titresimler.back()))
 	_kapat(o)
+
+
+# ---------------------------------------------------------------------------
+# Denetim #01 testleri
+
+# Karanlik muhurun yanina golemi uzak tutup ruhu koseye koyar; sovalye muhurden 1 m uzakta.
+func _karanlik_kur(o: Node) -> Muhur:
+	_oyuna_gec(o)
+	o.golemler[0].kukreme_kalan = 99.0
+	var m: Muhur = o.mahzen.muhurler[0][0]
+	var s: MahzenSovalye = o.sovalyeler[0]
+	s.u = m.u + 1.0
+	s.v = m.v
+	s.yon = 0.0
+	_ruh_yerle(o, 0, Vector2(15.5, 15.5))
+	_kos(o, DT)
+	return m
+
+func _test_karanlik_vurus() -> void:
+	print("16) K1/A1: karanlikta Carpi bos savurma (yon degismez, vurus yok); isikta muhure doner ve vurur")
+	var o := _oyun()
+	var m := _karanlik_kur(o)
+	var s: MahzenSovalye = o.sovalyeler[0]
+	_dogrula("muhur karanlik (test kurulumu)", not m.aydinlik)
+	_bas(o, 0, "a")
+	_kos(o, DT)
+	_dogrula("karanlikta Carpi: yon degismedi", absf(s.yon) < 0.001, "yon %.3f" % s.yon)
+	_dogrula("karanlikta vurus 0, kilic_savruldu 1", m.vurus == 0 and sayac.get("kilic_savruldu", 0) == 1,
+			"vurus %d, savurma %d" % [m.vurus, sayac.get("kilic_savruldu", 0)])
+	_dogrula("menzildeki_muhur karanlik muhuru dondurmuyor", o.mahzen.menzildeki_muhur(0, Vector2(s.u, s.v), 1.3) == null)
+	# ayni konumda ruh muhurun ustunde: isik var
+	_kos(o, 0.4)
+	o.ruhlar[0].u = m.u
+	o.ruhlar[0].v = m.v
+	_kos(o, DT)
+	_dogrula("ruh muhurun ustunde: aydinlik", m.aydinlik)
+	s.yon = 0.0
+	_bas(o, 0, "a")
+	_kos(o, DT)
+	var hedef_yon := atan2(m.v - s.v, m.u - s.u)
+	_dogrula("isikta Carpi: yon muhure dondu", absf(angle_difference(s.yon, hedef_yon)) < 0.01, "yon %.3f hedef %.3f" % [s.yon, hedef_yon])
+	_dogrula("isikta vurus 1", m.vurus == 1, "vurus %d" % m.vurus)
+	_kapat(o)
+
+func _test_kalkan_karanlik() -> void:
+	print("17) K10: karanlikta kalkan calisir (isabet, golem yavaslar), titresim YOK; golem isiktayken ayni darbe titresim verir")
+	var o := _oyun()
+	_oyuna_gec(o)
+	var s: MahzenSovalye = o.sovalyeler[0]
+	var g: Golem = o.golemler[0]
+	_sov_yerle(o, 0, Vector2(8.0, 2.0))
+	_ruh_yerle(o, 0, Vector2(2.0, 14.0))
+	_golem_yerle(o, 0, Vector2(8.0, 4.0))
+	s.yon = PI * 0.5
+	_kos(o, DT)
+	_dogrula("golem noktasi karanlik", o.isik_seviyesi(0, g.u, g.v) == 0.0)
+	_bas(o, 0, "b")
+	_kos(o, DT)
+	_dogrula("karanlikta kalkan: kalkan_vurdu(0, true), golem yavasladi", son_arg.get("kalkan_vurdu") == [0, true] and g.yavas_kalan > 2.4,
+			"%s %.2f" % [str(son_arg.get("kalkan_vurdu")), g.yavas_kalan])
+	_dogrula("K10: karanlikta kalkan titresimi yok (tek_kayit'ta [0, kalkan] yok)", not o.titresim.tek_kayit.has([0, "kalkan"]),
+			str(o.titresim.tek_kayit))
+	_kapat(o)
+	# ayni darbe, golem isiktayken: titresim var
+	var o2 := _oyun()
+	_oyuna_gec(o2)
+	_sov_yerle(o2, 0, Vector2(8.0, 2.0))
+	_golem_yerle(o2, 0, Vector2(8.0, 4.0))
+	_ruh_yerle(o2, 0, Vector2(8.0, 4.5))
+	o2.sovalyeler[0].yon = PI * 0.5
+	_kos(o2, DT)
+	_dogrula("golem noktasi aydinlik (kurulum)", o2.isik_seviyesi(0, o2.golemler[0].u, o2.golemler[0].v) > 0.0)
+	_bas(o2, 0, "b")
+	_kos(o2, DT)
+	_dogrula("golem isiktayken kalkan darbesi: [0, kalkan] titresimi var", o2.titresim.tek_kayit.has([0, "kalkan"]),
+			str(o2.titresim.tek_kayit))
+	_kapat(o2)
+
+# Iki takim da 2 muhru kirmis; ikisi de 3. muhre ayni karede son vurusu yapar.
+func _test_ayni_kare_bitis() -> void:
+	print("18) K4: ayni karede iki takimin 3. muhru -> 5-5 (sure dolunca esitlik 2-2 kalir, bkz. 12)")
+	var o := _oyun()
+	_oyuna_gec(o)
+	o.golemler[0].kukreme_kalan = 99.0
+	o.golemler[1].kukreme_kalan = 99.0
+	for i in 2:
+		_kir(o, 0, i)
+		_kir(o, 1, i)
+	_dogrula("iki takimin ikiser muhru kirik", o.mahzen.kirik_sayisi(0) == 2 and o.mahzen.kirik_sayisi(1) == 2 and o.durum == "oyun")
+	for t in 2:
+		var m: Muhur = o.mahzen.muhurler[t][2]
+		o.sovalyeler[t].u = m.u + 0.6
+		o.sovalyeler[t].v = m.v
+		o.ruhlar[t].u = m.u
+		o.ruhlar[t].v = m.v + 0.4
+		o.ruhlar[t].oda = t
+	_kos(o, 0.5)
+	for k in o.denge.muhur_vurus_sayisi:
+		_bas(o, 0, "a")
+		_bas(o, 2, "a")
+		_kos(o, DT)
+		if k < o.denge.muhur_vurus_sayisi - 1:
+			_kos(o, 0.4)
+	_dogrula("ayni karede bitti: berabere 5-5", o.durum == "sonuc" and o.kazanan == 2 and o.puan == [5, 5],
+			"%s kazanan %d %s" % [o.durum, o.kazanan, str(o.puan)])
+	_dogrula("tur_bitti([5, 5])", son_arg.get("tur_bitti") == [[5, 5]])
+	_kapat(o)
+
+func _test_bos_yakalanma() -> void:
+	print("19) Kirma sirasi bosken yakalanma: hata yok, muhur_kapandi yok")
+	var o := _oyun()
+	_oyuna_gec(o)
+	var s: MahzenSovalye = o.sovalyeler[0]
+	var g: Golem = o.golemler[0]
+	_dogrula("kirma sirasi bos", o.mahzen.kirma_sirasi[0].is_empty())
+	g.u = s.u + 0.9
+	g.v = s.v
+	o._process(DT)
+	_dogrula("golem_yakaladi 1, muhur_kapandi 0, sersem", sayac.get("golem_yakaladi", 0) == 1 and sayac.get("muhur_kapandi", 0) == 0
+			and s.sersem_kalan > 2.4)
+	_kapat(o)
+
+func _test_dokunulmazlar() -> void:
+	print("20) Dokunulmaz 9 ve 10: kendi odada kivilcim yok; ruh rakip odadayken kendi oda karanlik")
+	var o := _oyun()
+	_oyuna_gec(o)
+	_bas(o, 1, "a")
+	_kos(o, DT)
+	_dogrula("kendi odada Carpi: kivilcim yok, kivilcim_bos 1, birakildi 0",
+			o.kivilcimlar.is_empty() and sayac.get("kivilcim_bos", 0) == 1 and sayac.get("kivilcim_birakildi", 0) == 0,
+			"bos %d birakildi %d" % [sayac.get("kivilcim_bos", 0), sayac.get("kivilcim_birakildi", 0)])
+	var s: MahzenSovalye = o.sovalyeler[0]
+	_ruh_yerle(o, 0, Vector2(8.0, 8.0), 1)
+	_kos(o, 0.5)
+	var tum_karanlik := true
+	for m in o.mahzen.muhurler[0]:
+		if m.aydinlik:
+			tum_karanlik = false
+	_dogrula("ruh rakip odada: kendi odada sovalye noktasi karanlik", o.isik_seviyesi(0, s.u, s.v) == 0.0)
+	_dogrula("ruh rakip odada: kendi muhurler aydinlik=false", tum_karanlik)
+	_kapat(o)
+
+# Kamera golem sizintisi: karanlikta devriye gezen golem kadraji kaydirmamali.
+func _test_kamera_golem_sizintisi() -> void:
+	print("21) A: kamera karanlikta devriye golemi kadraja almaz (yer sizdirmaz)")
+	var o := _oyun()
+	_oyuna_gec(o)
+	var g: Golem = o.golemler[0]
+	_sov_yerle(o, 0, Vector2(8.0, 8.0))
+	_ruh_yerle(o, 0, Vector2(7.5, 8.5))
+	o.ruhlar[0].yaricap = o.denge.isik_en_kucuk
+	_golem_yerle(o, 0, Vector2(13.0, 8.0))
+	g.durum = "devriye"
+	o._isiklari_hesapla()
+	_dogrula("golem noktasi karanlik (kurulum)", o.isik_seviyesi(0, g.u, g.v) == 0.0)
+	var nokta: Vector2 = o.izdusum(g.u, g.v, 0.0)
+	_dogrula("karanlikta devriye (5 m): golem kadrajda degil", not o.kadraj_kutusu(0).has_point(nokta))
+	o.ruhlar[0].yaricap = 6.0
+	o._isiklari_hesapla()
+	_dogrula("golem isikta (r=6): kadrajda", o.isik_seviyesi(0, g.u, g.v) > 0.0 and o.kadraj_kutusu(0).has_point(nokta))
+	o.ruhlar[0].yaricap = o.denge.isik_en_kucuk
+	o._isiklari_hesapla()
+	g.durum = "kovalama"
+	_dogrula("karanlikta ama kovalamada: kadrajda", o.kadraj_kutusu(0).has_point(nokta))
+	g.durum = "devriye"
+	_golem_yerle(o, 0, Vector2(8.0 + 6.95, 8.0))
+	var c1: Vector2 = o.kadraj_kutusu(0).get_center()
+	_golem_yerle(o, 0, Vector2(8.0 + 7.05, 8.0))
+	var c2: Vector2 = o.kadraj_kutusu(0).get_center()
+	_dogrula("karanlikta golem 6,95 -> 7,05 m: kadraj merkezi kaymiyor (<0,001)", c1.distance_to(c2) < 0.001, "%.4f" % c1.distance_to(c2))
+	_kapat(o)
+
+# (g) Titresim ayrintilari: sonnet_tech'in degisikliginden sonra anlamlidir.
+func _test_titresim_yeni() -> void:
+	print("22) Titresim: golem_fark_etti, yakalanma ruh kolu, muhur_kapandi gecikmeli, kalkan isabet/iska")
+	var d := MahzenDenge.new()
+	var o := _oyun()
+	_oyuna_gec(o)
+	var s: MahzenSovalye = o.sovalyeler[0]
+	var g: Golem = o.golemler[0]
+	# K3: tek() her motor icin max(tek, surekli) gonderir. Iki durum ayri dogrulanir.
+	var ozel := Vector3(0.1, 0.8, 0.3)
+	# (a) golem 8 m'den (titresim_golem_mesafesi) UZAKTA: surekli titresim yok, gonderilen deger birebir tek degeri
+	g.kukreme_kalan = 99.0
+	g.u = s.u - (o.denge.titresim_golem_mesafesi + 4.0)
+	g.v = s.v
+	_isik_golemde(o, 0, g)
+	_kos(o, 0.1)
+	_dogrula("golem 12 m'de: surekli istek yok", not o.titresim.son_istek.has(0))
+	o.girdiler[0].titresimler.clear()
+	o.titresim.tek(o, 0, ozel, "deneme")
+	_dogrula("uzakta: tek() birebir tek degerini gonderir",
+			o.girdiler[0].titresimler.size() == 1 and o.girdiler[0].titresimler[0] == [ozel.x, ozel.y, ozel.z],
+			str(o.girdiler[0].titresimler))
+	_kos(o, 0.5)
+	# (b) golem 1,5 m'de ve ISIKTA: surekli istek var; tek() surekli titresimin ustunde (max) gonderir
+	g.u = s.u - 1.5
+	g.v = s.v
+	_isik_golemde(o, 0, g)
+	_kos(o, 0.1)
+	_dogrula("golem 1,5 m, isikta: surekli istek var", o.titresim.son_istek.has(0))
+	var suren: Array = o.titresim.son_istek[0]
+	o.girdiler[0].titresimler.clear()
+	o.titresim.tek(o, 0, ozel, "deneme")
+	var gon: Array = o.girdiler[0].titresimler[0] if not o.girdiler[0].titresimler.is_empty() else []
+	_dogrula("yakinda: zayif motor surekli titresimin ustunde (max), guclu motor tek'in degeri",
+			gon.size() == 3 and absf(gon[0] - maxf(ozel.x, suren[0])) < 0.001 and gon[0] > ozel.x + 0.01
+			and absf(gon[1] - maxf(ozel.y, suren[1])) < 0.001 and absf(gon[2] - ozel.z) < 0.001,
+			"gonderilen %s, surekli %s" % [str(gon), str(suren)])
+	o.girdiler[0].titresimler.clear()
+	_kos(o, 0.1)
+	var tek_sirasinda_dusuk := false
+	for x in o.girdiler[0].titresimler:
+		if x[0] < ozel.x - 0.001 or x[1] < ozel.y - 0.001:
+			tek_sirasinda_dusuk = true
+	_dogrula("tek() suresince motorlar tek'in altina inmiyor", not tek_sirasinda_dusuk, str(o.girdiler[0].titresimler))
+	o.girdiler[0].titresimler.clear()
+	_kos(o, 0.4)
+	_dogrula("tek bitince surekli istek geri geliyor", not o.girdiler[0].titresimler.is_empty(), str(o.girdiler[0].titresimler))
+	_kapat(o)
+
+	# golem_fark_etti: iki kola
+	var o2 := _oyun()
+	_oyuna_gec(o2)
+	_sov_yerle(o2, 0, Vector2(14.5, 1.5))
+	_ruh_yerle(o2, 0, Vector2(2.0, 2.0))
+	o2.ruhlar[0].yaricap = 3.0
+	o2.girdiler[0].titresimler.clear()
+	o2.girdiler[1].titresimler.clear()
+	_kos(o2, DT)
+	var fe: Vector3 = o2.denge.titresim_golem_fark_etti
+	_dogrula("golem_fark_etti: sovalye ve ruh koluna titresim_golem_fark_etti",
+			_tek_var(o2.girdiler[0].titresimler, fe) and _tek_var(o2.girdiler[1].titresimler, fe),
+			"%s / %s" % [str(o2.girdiler[0].titresimler), str(o2.girdiler[1].titresimler)])
+	_kapat(o2)
+
+	# yakalanma: ruh koluna + gecikmeli muhur_kapandi
+	var o3 := _oyun()
+	_oyuna_gec(o3)
+	_kir(o3, 0, 0)
+	var s3: MahzenSovalye = o3.sovalyeler[0]
+	var g3: Golem = o3.golemler[0]
+	o3.girdiler[1].titresimler.clear()
+	o3.girdiler[0].titresimler.clear()
+	g3.u = s3.u + 0.9
+	g3.v = s3.v
+	o3._process(DT)
+	var yr: Vector3 = o3.denge.titresim_yakalanma_ruh
+	_dogrula("yakalanma: ruh koluna titresim_yakalanma_ruh", _tek_var(o3.girdiler[1].titresimler, yr),
+			str(o3.girdiler[1].titresimler))
+	var mk: Vector3 = o3.denge.titresim_muhur_kapandi
+	_dogrula("muhur_kapandi titresimi hemen gonderilmedi (gecikmeli)", not _tek_var(o3.girdiler[0].titresimler, mk))
+	_kos(o3, o3.denge.titresim_muhur_kapandi_gecikme + 0.2)
+	_dogrula("muhur_kapandi titresimi gecikmeden sonra sovalye koluna geldi", _tek_var(o3.girdiler[0].titresimler, mk),
+			str(o3.girdiler[0].titresimler))
+	_kapat(o3)
+
+	# kalkan isabet / iska (K10): (a) golem isikta -> isabet ve iska titresimi ayri; (b) golem karanlikta -> titresim yok, sinyal+efekt var
+	var o4 := _oyun()
+	_oyuna_gec(o4)
+	var s4: MahzenSovalye = o4.sovalyeler[0]
+	_sov_yerle(o4, 0, Vector2(8.0, 2.0))
+	_ruh_yerle(o4, 0, Vector2(2.0, 14.0))
+	_golem_yerle(o4, 0, Vector2(8.0, 4.0))
+	o4.golemler[0].kukreme_kalan = 99.0
+	s4.yon = PI * 0.5
+	_isik_golemde(o4, 0, o4.golemler[0])
+	_kos(o4, DT)
+	_dogrula("(a) kurulum: golem isikta", o4.isik_seviyesi(0, o4.golemler[0].u, o4.golemler[0].v) > 0.0)
+	o4.girdiler[0].titresimler.clear()
+	_bas(o4, 0, "b")
+	_kos(o4, DT)
+	var ki: Vector3 = o4.denge.titresim_kalkan_isabet
+	_dogrula("(a) isiktaki golem: kalkan isabet titresimi", _tek_var(o4.girdiler[0].titresimler, ki), str(o4.girdiler[0].titresimler))
+	_kos(o4, o4.denge.kalkan_beklemesi + 0.1)
+	_golem_yerle(o4, 0, Vector2(8.0, 0.8))
+	_isik_golemde(o4, 0, o4.golemler[0])
+	s4.yon = PI * 0.5
+	o4.golemler[0].kukreme_kalan = 99.0
+	_kos(o4, DT)
+	_dogrula("(a) iska kurulumu: golem isikta ve sovalye <1,8 m", o4.isik_seviyesi(0, o4.golemler[0].u, o4.golemler[0].v) > 0.0)
+	s4.yon = PI * 0.5   # golem arkada (y=0,8 < sovalye y=2): iska
+	o4.girdiler[0].titresimler.clear()
+	_bas(o4, 0, "b")
+	_kos(o4, DT)
+	var kk: Vector3 = o4.denge.titresim_kalkan_iska
+	_dogrula("(a) isiktaki golem: kalkan iska titresimi (ayri)", _tek_var(o4.girdiler[0].titresimler, kk), str(o4.girdiler[0].titresimler))
+	_dogrula("(a) isabet ve iska titresimleri farkli", ki != kk)
+	_kapat(o4)
+
+	var o5 := _oyun()
+	_oyuna_gec(o5)
+	var s5: MahzenSovalye = o5.sovalyeler[0]
+	_sov_yerle(o5, 0, Vector2(8.0, 2.0))
+	_ruh_yerle(o5, 0, Vector2(2.0, 14.0))
+	_golem_yerle(o5, 0, Vector2(8.0, 4.0))
+	o5.golemler[0].kukreme_kalan = 99.0
+	s5.yon = PI * 0.5
+	_kos(o5, DT)
+	_dogrula("(b) kurulum: golem karanlikta", o5.isik_seviyesi(0, o5.golemler[0].u, o5.golemler[0].v) == 0.0)
+	o5.girdiler[0].titresimler.clear()
+	var ev0: int = o5.efekt_olaylari.size()
+	var kv0: int = sayac.get("kalkan_vurdu", 0)
+	_bas(o5, 0, "b")
+	_kos(o5, DT)
+	var kalkan_efekt := false
+	for e in o5.efekt_olaylari:
+		if e.get("tur", "") == "kalkan":
+			kalkan_efekt = true
+	_dogrula("(b) karanlikta kalkan: titresim YOK", o5.girdiler[0].titresimler.is_empty(), str(o5.girdiler[0].titresimler))
+	_dogrula("(b) karanlikta kalkan: kalkan_vurdu sinyali var", sayac.get("kalkan_vurdu", 0) == kv0 + 1)
+	_dogrula("(b) karanlikta kalkan: efekt olayi var", kalkan_efekt)
+	_kapat(o5)
+	d = null
+
+
+# ---------------------------------------------------------------------------
+# Denetim #01 revizyon #1 (Ali kararlari K2, K3, K7, K8)
+
+func _test_k2_rakip_isik() -> void:
+	print("23) K2: rakip ruhun isigi golemi cekmez (isik/muhur K9 gecerli); rakip kivilcim ceker")
+	var o := _oyun()
+	_oyuna_gec(o)
+	var g: Golem = o.golemler[0]
+	_sov_yerle(o, 0, Vector2(14.5, 1.5))
+	_ruh_yerle(o, 0, Vector2(2.0, 2.0))
+	_ruh_yerle(o, 1, Vector2(8.0, 11.0), 0)     # kirmizi ruh mavi odada, golemden (8, 13) 2 m
+	var m: Muhur = o.mahzen.muhurler[0][0]
+	var rp: Vector2 = o.mahzen.dunya(0, Vector2(8.0, 11.0))
+	m.u = rp.x + 0.5
+	m.v = rp.y
+	o.girdiler[3]._bas["r2"] = true
+	var kovaladi := false
+	var t := 0.0
+	while t < 3.0:
+		o._process(DT)
+		t += DT
+		if g.durum != "devriye":
+			kovaladi = true
+		_ruh_yerle(o, 1, Vector2(8.0, 11.0), 0)
+	_dogrula("rakip ruh 7 m isikla golemde 2 m: 3 sn boyunca devriye", not kovaladi and g.durum == "devriye", g.durum)
+	_dogrula("rakip ruhun yaricapi 7 (kurulum)", o.ruhlar[1].yaricap > 6.9, "%.2f" % o.ruhlar[1].yaricap)
+	_dogrula("K9: o odadaki muhur rakip isikta aydinlik", m.aydinlik)
+	_dogrula("golem_fark_etti yayilmadi", sayac.get("golem_fark_etti", 0) == 0)
+	# rakip kivilcim: golem kovalar, en yuksek hiz
+	o.girdiler[3]._bas["r2"] = false
+	_bas(o, 3, "a")
+	_kos(o, 0.1)
+	_dogrula("kivilcim birakildi (oda 0)", o.kivilcimlar.size() == 1 and o.kivilcimlar[0]["oda"] == 0, str(o.kivilcimlar.size()))
+	_dogrula("takim 1'in kivilcimi: golem0 kovalamada, hiz golem_en_yuksek_hiz",
+			g.durum == "kovalama" and g.hedef_kivilcim and absf(g.etkin_hiz - o.denge.golem_en_yuksek_hiz) < 0.001,
+			"%s %.2f" % [g.durum, g.etkin_hiz])
+	_kapat(o)
+
+func _test_k3_zincir() -> void:
+	print("24) K3: yakalanma korumasi 2,0 sn; kukreme sonrasi devriye; 2,5 sn kendi isigini yok say, kivilcim ceker")
+	var o := _oyun()
+	_oyuna_gec(o)
+	var d: MahzenDenge = o.denge
+	_dogrula("yakalanma_korumasi 2,0", absf(d.yakalanma_korumasi - 2.0) < 0.0001)
+	var s: MahzenSovalye = o.sovalyeler[0]
+	var g: Golem = o.golemler[0]
+	_sov_yerle(o, 0, Vector2(8.0, 3.0))
+	_ruh_yerle(o, 0, Vector2(8.0, 3.0))
+	o.girdiler[1]._bas["r2"] = true       # ruh 7 m isik (golemin esigin cok ustunde)
+	_golem_yerle(o, 0, Vector2(8.0, 3.0 + 0.9))
+	# isik buyuyene kadar golem yakalamasin diye once yakala, sonra isigin buyumesini bekle
+	o._process(DT)
+	_dogrula("yakalandi", sayac.get("golem_yakaladi", 0) == 1 and g.kukreme_kalan > 1.9, "%s %.2f" % [g.durum, g.kukreme_kalan])
+	var t := 0.0
+	var kovaladi := false
+	var yakalanabilir_erken := false
+	var donus_t := -1.0
+	var tekrar_yakalandi := false
+	while t < 4.4:
+		o._process(DT)
+		if not o.duraksiyor():
+			pass
+		t += DT
+		if g.durum == "kovalama":
+			kovaladi = true
+		if s.yakalanabilir():
+			yakalanabilir_erken = true
+		if donus_t < 0.0 and sayac.get("golem_devriyeye_dondu", 0) >= 1:
+			donus_t = t
+		if sayac.get("golem_yakaladi", 0) > 1:
+			tekrar_yakalandi = true
+	_dogrula("kukreme (2,0 sn) bitince arama degil devriye + golem_devriyeye_dondu sinyali (~2,1 sn'de)",
+			donus_t > 0.0 and donus_t < 2.3 and sayac.get("golem_devriyeye_dondu", 0) == 1, "t=%.2f" % donus_t)
+	_dogrula("4,4 sn boyunca kendi 7 m isigina ragmen golem kovalamaya gecmedi", not kovaladi and g.durum == "devriye", g.durum)
+	_dogrula("4,4 sn: sovalye yakalanabilir() false", not yakalanabilir_erken)
+	_dogrula("4,4 sn: tekrar yakalanma yok", not tekrar_yakalandi)
+	_kos(o, 0.25)
+	_dogrula("4,65 sn: yakalanabilir() true", s.yakalanabilir(), "sersem %.2f koruma?" % s.sersem_kalan)
+	_kos(o, 0.1)
+	_dogrula("sayac bitince golem kendi isigina yeniden tepki verir (kovalama)", g.durum == "kovalama", g.durum)
+	_kapat(o)
+	# kivilcim sayac boyunca da ceker
+	var o2 := _oyun()
+	_oyuna_gec(o2)
+	var g2: Golem = o2.golemler[0]
+	_sov_yerle(o2, 0, Vector2(14.5, 1.5))
+	_ruh_yerle(o2, 0, Vector2(2.0, 2.0))
+	_ruh_yerle(o2, 1, Vector2(8.0, 6.0), 0)
+	_golem_yerle(o2, 0, Vector2(8.0, 13.0))
+	g2.kukret(o2.denge)
+	g2.kukreme_kalan = 0.05
+	_kos(o2, 0.2)
+	_dogrula("kukreme bitti, devriyede (kurulum)", g2.durum == "devriye", g2.durum)
+	_bas(o2, 3, "a")
+	_kos(o2, 0.1)
+	_dogrula("sakin sayac surerken kivilcim yine ceker", g2.durum == "kovalama" and g2.hedef_kivilcim, g2.durum)
+	_kapat(o2)
+
+func _test_k8_titresim() -> void:
+	print("25) K8: golem yakinlik ve fark etti titresimi yalnizca golem isiktayken/kovalarken; ruh yalnizca kendi odasinda")
+	# (a) golem sovalyeye 3 m'de, karanlikta ve devriyede: surekli istek yok
+	var o := _oyun()
+	_oyuna_gec(o)
+	var g: Golem = o.golemler[0]
+	_sov_yerle(o, 0, Vector2(8.0, 2.0))
+	_ruh_yerle(o, 0, Vector2(14.0, 14.0))
+	_golem_yerle(o, 0, Vector2(8.0, 5.0))
+	g.durum = "devriye"
+	_kos(o, DT)
+	_dogrula("kurulum: golem karanlikta ve devriyede, 3 m", o.isik_seviyesi(0, g.u, g.v) == 0.0 and g.durum == "devriye")
+	_dogrula("karanlikta devriyede 3 m: son_istek'te 0 yok", not o.titresim.son_istek.has(0), str(o.titresim.son_istek))
+	# (b) ayni konum, golem isiktayken: var
+	_ruh_yerle(o, 0, Vector2(8.0, 5.5))
+	_kos(o, DT)
+	_dogrula("kurulum: golem isikta", o.isik_seviyesi(0, g.u, g.v) > 0.0)
+	_dogrula("isiktayken 3 m: son_istek'te 0 var", o.titresim.son_istek.has(0), str(o.titresim.son_istek))
+	_kapat(o)
+	# (c) karanlikta ama kovalamada: var (rakip kivilcim cekiyor, kivilcim 7 m'den uzakta)
+	var o2 := _oyun()
+	_oyuna_gec(o2)
+	var g2: Golem = o2.golemler[0]
+	_sov_yerle(o2, 0, Vector2(8.0, 2.0))
+	_ruh_yerle(o2, 0, Vector2(14.0, 14.0))
+	_golem_yerle(o2, 0, Vector2(8.0, 5.0))
+	_ruh_yerle(o2, 1, Vector2(2.0, 14.0), 0)
+	_bas(o2, 3, "a")
+	_kos(o2, 0.2)
+	_dogrula("kurulum: golem kivilcimi kovaliyor, karanlikta", g2.durum == "kovalama" and o2.isik_seviyesi(0, g2.u, g2.v) == 0.0,
+			"%s %.2f" % [g2.durum, o2.isik_seviyesi(0, g2.u, g2.v)])
+	_dogrula("karanlikta ama kovalamada: son_istek'te 0 var", o2.titresim.son_istek.has(0), str(o2.titresim.son_istek))
+	_kapat(o2)
+	# (d) golem_fark_etti: ruh rakip odadayken ruh koluna yok; kendi odasindayken var
+	var o3 := _oyun()
+	_oyuna_gec(o3)
+	_sov_yerle(o3, 0, Vector2(14.5, 1.5))
+	_ruh_yerle(o3, 0, Vector2(8.0, 8.0), 1)     # mavi ruh kirmizi odada
+	_ruh_yerle(o3, 1, Vector2(8.0, 11.0), 0)    # kirmizi ruh mavi odada
+	_bas(o3, 3, "a")                            # kivilcim mavi odada: golem0 fark eder
+	_kos(o3, 0.1)
+	_dogrula("kurulum: golem0 fark etti", sayac.get("golem_fark_etti", 0) >= 1 and son_arg.get("golem_fark_etti") == [0])
+	_dogrula("ruh rakip odada: tek_kayit'ta [1, golem_fark_etti] yok", not o3.titresim.tek_kayit.has([1, "golem_fark_etti"]),
+			str(o3.titresim.tek_kayit))
+	_kapat(o3)
+	var o4 := _oyun()
+	_oyuna_gec(o4)
+	_sov_yerle(o4, 0, Vector2(14.5, 1.5))
+	_ruh_yerle(o4, 0, Vector2(2.0, 2.0))
+	o4.ruhlar[0].yaricap = 3.0
+	_kos(o4, DT)
+	_dogrula("ruh kendi odasinda: tek_kayit'ta [1, golem_fark_etti] var", o4.titresim.tek_kayit.has([1, "golem_fark_etti"]),
+			str(o4.titresim.tek_kayit))
+	_kapat(o4)
+
+func _test_k7_isaret() -> void:
+	print("26) K7: golem devriyeye dondugunde '?' isareti cikmaz (yalnizca '!' var)")
+	var o := _oyun()
+	_oyuna_gec(o)
+	_sov_yerle(o, 0, Vector2(14.5, 1.5))
+	_ruh_yerle(o, 0, Vector2(2.0, 2.0))
+	o.ruhlar[0].yaricap = 3.0
+	var kat: Array = o._katmanlar
+	if kat.is_empty():
+		_dogrula("katman yok (atlandi)", true)
+		_kapat(o)
+		return
+	var g: Golem = o.golemler[0]
+	var fark_isareti := false
+	var soru := false
+	var dondu := false
+	var t := 0.0
+	while t < 12.0 and not dondu:
+		o._process(DT)
+		t += DT
+		kat[0]._mahzen_parcaciklari(DT)
+		var isr: String = kat[0]._goz[0]["isaret"]
+		if isr == "!":
+			fark_isareti = true
+		if isr == "?":
+			soru = true
+		if t > 1.0 and not dondu and sayac.get("golem_devriyeye_dondu", 0) == 0:
+			o.ruhlar[0].yaricap = o.denge.isik_en_kucuk      # isik kisilir, golem arar ve doner
+			_ruh_yerle(o, 0, Vector2(2.0, 2.0))
+		dondu = sayac.get("golem_devriyeye_dondu", 0) >= 1
+	_dogrula("'!' fark edince gosterildi", fark_isareti)
+	_dogrula("golem_devriyeye_dondu yayildi", dondu, "t=%.1f durum %s" % [t, g.durum])
+	_dogrula("donusten sonra katmanin isareti '?' degil", not soru and kat[0]._goz[0]["isaret"] != "?", str(kat[0]._goz[0]["isaret"]))
+	_kapat(o)
+
+func _test_sovalye_odagi() -> void:
+	print("27) Ali karari: uyanik golem isiktaki sovalyeye kosar (ruha degil)")
+	var o := _oyun()
+	_oyuna_gec(o)
+	var g: Golem = o.golemler[0]
+	_ruh_yerle(o, 0, Vector2(2.0, 2.0))          # ruh kosede, buyuk isik
+	_sov_yerle(o, 0, Vector2(6.0, 5.0))          # sovalye ruhun isiginda, 5 m otede
+	o.girdiler[1]._bas["r2"] = true
+	var t := 0.0
+	while g.durum != "kovalama" and t < 3.0:
+		_ruh_yerle(o, 0, Vector2(2.0, 2.0))
+		_sov_yerle(o, 0, Vector2(6.0, 5.0))
+		o._process(DT)
+		t += DT
+	t = 0.0
+	while o.ruhlar[0].yaricap < 6.0 and t < 3.0:   # isik sovalyeye (5 m) ulassin
+		_ruh_yerle(o, 0, Vector2(2.0, 2.0))
+		_sov_yerle(o, 0, Vector2(6.0, 5.0))
+		o._process(DT)
+		t += DT
+	var sp: Vector2 = Vector2(o.sovalyeler[0].u, o.sovalyeler[0].v)
+	_dogrula("golem kovalamada ve hedefi sovalye", g.durum == "kovalama" and g.hedef_sovalye, "%s %s" % [g.durum, g.hedef_sovalye])
+	_dogrula("hedef sovalyenin konumu", g.hedef.distance_to(sp) < 0.01, str(g.hedef))
+	# sovalye karanlikta: golem isiga (ruha) gider
+	_sov_yerle(o, 0, Vector2(14.5, 14.5))
+	_ruh_yerle(o, 0, Vector2(2.0, 2.0))
+	o._process(DT)
+	_dogrula("sovalye karanlikta: golem isiga gider, sovalyeye degil", g.durum == "kovalama" and not g.hedef_sovalye, "%s %s" % [g.durum, g.hedef_sovalye])
+	# devriyedeki golem karanlikta/kucuk isikta sovalyeyi hedef almaz
+	o.girdiler[1]._bas["r2"] = false
+	_kapat(o)
+	var o2 := _oyun()
+	_oyuna_gec(o2)
+	_ruh_yerle(o2, 0, Vector2(6.0, 5.0))
+	_sov_yerle(o2, 0, Vector2(6.0, 5.5))
+	_kos(o2, 1.0)
+	_dogrula("kucuk isik: devriyedeki golem uyanmaz", o2.golemler[0].durum == "devriye", o2.golemler[0].durum)
+	_kapat(o2)
