@@ -2,7 +2,7 @@ class_name Girdi
 extends RefCounted
 
 # Plan 5.2: Giris Haritasi oyunculari ayirmaz; her oyuncuya bir cihaz numarasi verilir.
-# Klavye duzenleri yalnizca tek basina test icin (takim karari, planda yok).
+# Klavye duzenleri PLANDA YOK, yalnizca tek basina test icin.
 
 var cihaz := 0
 var klavye := -1          # -1 yok, 0..3 duzen
@@ -51,6 +51,7 @@ func _a() -> bool:   # DualSense: Carpi
 func _b() -> bool:   # DualSense: Kare
 	return Input.is_joy_button_pressed(cihaz, JOY_BUTTON_X) or _tus("b")
 
+# R2: Alev Diyari kullanmaz (12 Aralik Ali karari); Golge Mahzeni kullanir.
 func _r2() -> bool:
 	return Input.get_joy_axis(cihaz, JOY_AXIS_TRIGGER_RIGHT) > 0.5 or _tus("r2")
 
@@ -67,6 +68,13 @@ func titret(zayif: float, guclu: float, sure: float) -> void:
 	if not titresim_acik:
 		return
 	Input.start_joy_vibration(cihaz, zayif, guclu, sure)
+
+# Olum vurusu gibi desenler: titresim_acik kapaliyken de (yanan takim) bir kez gonderir.
+func titret_zorla(zayif: float, guclu: float, sure: float) -> void:
+	var a := titresim_acik
+	titresim_acik = true
+	titret(zayif, guclu, sure)
+	titresim_acik = a
 
 func titresimi_durdur() -> void:
 	Input.stop_joy_vibration(cihaz)

@@ -6,6 +6,10 @@ extends RefCounted
 # - Odun tutustu: sovalye VE ruh kolu guclu, kesik kesik (acik / kapali), tutusma boyunca.
 #   Kurtarilinca ya da odun yaninca kesilir.
 # - Lav yakin: sovalye kolu dusuk, mesafe azaldikca artan.
+# - Desenler (desen()): olum, kurtarma, sunak, bitis, yanma gibi olay vuruslari; adim listesi
+#   Vector3(zayif, guclu, sure), (0,0,s) adimi aradir. Desen suren kolda surekli istekler (lav,
+#   tutusma) ve "kapat" adimi atlanir; yanan / bitiren takim titremez kurali olum vurusundan
+#   SONRA, yani desen bittikten sonra gecerli olur.
 # Yanan / bitiren takimin kollari ve duraklatilmis oyun titremez (Girdi.titresim_acik).
 # Oyun dugumu her kare guncelle()'yi cagirir (gercek zamanla; kisa duraksamada da surer).
 
@@ -13,6 +17,47 @@ extends RefCounted
 var son_istek := {}
 # Kola en son gonderilen surekli titresim, girdi indeksi -> [zayif, guclu, kalan_sure]
 var _gonderilen := {}
+# Suren desenler: girdi indeksi -> {adimlar, i, kalan, ad}
+var _desen := {}
+
+# t takiminin verilen kollarina (0 sovalye, 1 ruh) desen baslatir; ayni koldaki eski desen biter.
+func desen(oyun: Node, t: int, kollar: Array, adimlar: Array, ad: String) -> void:
+	if adimlar.is_empty():
+		return
+	for k in kollar:
+		var i: int = t * 2 + int(k)
+		_desen[i] = {"adimlar": adimlar, "i": -1, "kalan": 0.0, "ad": ad}
+		_gonderilen.erase(i)
+
+# Desenleri gercek zamanla ilerletir (duraksamada da surer); adim baslayinca gonderir.
+func _desenleri_ilerlet(dt: float, oyun: Node) -> void:
+	if oyun.duraklatildi:
+		_desen.clear()      # duraklatma titresimi keser (Girdi.titresim_acik zaten kapali)
+		return
+	var biten := []
+	for i in _desen:
+		var dz: Dictionary = _desen[i]
+		var g: Girdi = oyun.girdiler[i]
+		var kalan: float = dz["kalan"] - dt
+		var adimlar: Array = dz["adimlar"]
+		var n := 0
+		while kalan <= 0.0 and n < 8:
+			n += 1
+			dz["i"] += 1
+			if dz["i"] >= adimlar.size():
+				biten.append(i)
+				g.titresimi_durdur()
+				break
+			var a: Vector3 = adimlar[dz["i"]]
+			if a.x <= 0.0 and a.y <= 0.0:
+				g.titresimi_durdur()
+			else:
+				g.titret_zorla(a.x, a.y, a.z)
+			son_istek[i] = [a.x, a.y, "olay:" + str(dz["ad"])]
+			kalan += a.z
+		dz["kalan"] = kalan
+	for i in biten:
+		_desen.erase(i)
 
 func guncelle(dt: float, oyun: Node) -> void:
 	var d: Denge = oyun.denge
@@ -45,9 +90,12 @@ func guncelle(dt: float, oyun: Node) -> void:
 						d.titresim_lav_guclu_cok * k, "lav"]
 
 	son_istek = istekler
+	_desenleri_ilerlet(dt, oyun)
 	for i in 4:
 		var g: Girdi = oyun.girdiler[i]
 		var eski = _gonderilen.get(i)
+		if _desen.has(i):
+			continue      # desen suren kolda surekli istek ve "kapat" atlanir
 		if not istekler.has(i):
 			if eski != null:
 				g.titresimi_durdur()
@@ -72,4 +120,5 @@ func hepsini_durdur(oyun: Node) -> void:
 	for i in 4:
 		oyun.girdiler[i].titresimi_durdur()
 	_gonderilen.clear()
+	_desen.clear()
 	son_istek = {}

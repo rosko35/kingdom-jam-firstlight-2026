@@ -1,6 +1,6 @@
 extends Control
 
-# Plan 10: ilerleme cubugu, takim etiketleri, geri sayim, sonuc, ilk 5 sn tus ipuclari.
+# Plan 10: ilerleme cubugu, takim etiketleri, geri sayim, sonuc. Ilk 5 sn tus ipuclari karakter_katmani.gd icinde (karakterlerin ustunde).
 
 var oyun: Node = null
 var yazi: SystemFont
@@ -35,17 +35,11 @@ func _draw() -> void:
 		return
 	if oyun == null or oyun.parkur == null:
 		return
-	if oyun.bolunmus:
-		_ayirici()
 	_ilerleme()
 	_etiketler()
 	if oyun.durum == "geri_sayim":
 		var n := int(ceil(oyun.geri_sayim))
-		if oyun.bolunmus:
-			draw_rect(Rect2(780.0, 380.0, 360.0, 120.0), Color(0, 0, 0, 0.6))   # ayirici rakamin altinda kalsin
 		_orta(str(n) if n > 0 else "BASLA", 470.0, Color("#ffd27a"), 92)
-	elif oyun.durum == "oyun" and oyun.zaman < 5.0:
-		_ipuclari()
 	elif oyun.durum == "sonuc":
 		_sonuc()
 	if oyun.duraklatildi:
@@ -92,38 +86,12 @@ func _etiketler() -> void:
 		var kalan: float = s.v - oyun.lav_v
 		_yaz("lav   %4.0f m" % maxf(kalan, 0.0), Vector2(x, 132.0),
 				Color("#ff6a16") if kalan < 10.0 else Color("#8a7a74"), 14)
-		if r.tasiyor:
-			# plan 12: elinde kor var, R2 ile karsi seride birakabilir
-			var yp := 0.5 + 0.5 * sin(oyun.zaman * 7.0)
-			_yaz("ALEV TASIYOR  R2 karsi seride birak  (%.0f sn)" % r.tasima_kalan,
-					Vector2(x, 152.0), Color("#ff8a20").lerp(Color("#ffe9a0"), yp), 14)
-		elif oyun.puan[t] > 0 or oyun.durum == "sonuc":
+		if oyun.puan[t] > 0 or oyun.durum == "sonuc":
 			_yaz("puan  %d" % oyun.puan[t], Vector2(x, 152.0), Color("#ffd27a"), 14)
 
 func _cubuk(oran: float, n: int, _c: Color) -> String:
 	var dolu := int(round(clampf(oran, 0.0, 1.0) * n))
 	return "[" + "#".repeat(dolu) + "-".repeat(n - dolu) + "]"
-
-# Bolunmus ekran: iki yari arasinda ince ayirici
-func _ayirici() -> void:
-	draw_rect(Rect2(957.0, 0.0, 6.0, 1080.0), Color(0, 0, 0, 0.9))
-	draw_rect(Rect2(959.5, 0.0, 1.0, 1080.0), Color("#6a5a60"))
-
-func _ipuclari() -> void:
-	var a := clampf(5.0 - oyun.zaman, 0.0, 1.0)
-	var c := Color("#e8ded4")
-	c.a = a
-	if oyun.bolunmus:
-		# her yarida kendi ortasinda, yariya sigacak boyda
-		for x in [480.0, 1440.0]:
-			_orta_x("SOVALYE   sol cubuk kos   Carpi sicra   Kare atil   R2 odunu sar", x, 948.0, c, 15)
-			_orta_x("RUH   sol cubuk uc   Carpi sondur / kurtar   Kare ruzgar   R2 alevi karsi seride birak", x, 972.0, c, 15)
-		return
-	# en altta, koyu bant ustunde: kamera karakterleri bu bandin ustunde tutar (alev_diyari.TEK_ALAN)
-	var bant := Color(0, 0, 0, 0.6 * a)
-	draw_rect(Rect2(500.0, 1018.0, 920.0, 58.0), bant)
-	_orta("SOVALYE   sol cubuk kos   Carpi sicra   Kare atil   R2 odunu sar", 1040.0, c, 17)
-	_orta("RUH   sol cubuk uc   Carpi sondur / kurtar   Kare ruzgar   R2 alevi karsi seride birak", 1066.0, c, 17)
 
 func _sonuc() -> void:
 	draw_rect(Rect2(360, 360, 1200, 360), Color(0, 0, 0, 0.72))

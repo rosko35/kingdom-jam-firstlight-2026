@@ -41,9 +41,9 @@ func _diz() -> void:
 	_ekle(T.ALEV_DUVARI, 66.0, 0.0, 3.0, 3.0)       # ortayi kapat, yandan dolas
 	_ekle(T.KOR_YAGMURU, 72.0, 0.0, 7.0, 6.0)
 	_ekle(T.KIZGIN_ZEMIN, 76.0, 0.0, 8.0, 5.0)    # sunaga sicak varilsin
-	_ekle(T.ALEV_DUVARI, 86.0, -1.0, 6.0, 3.0)
 
-	# 2. bolum: birlestirir
+	# 2. bolum: birlestirir (sunak 80 m'de; 86 m'deki duvar bu bolume ait)
+	_ekle(T.ALEV_DUVARI, 86.0, -1.0, 6.0, 3.0)
 	_ekle(T.ALEV_DUVARI, 92.0, 1.0, 6.0, 3.0)
 	_ekle(T.GAYZER, 96.0, -2.4, 2.2, 2.2)
 	_ekle(T.KIZGIN_ZEMIN, 106.0, 0.0, 8.0, 6.0)
@@ -56,8 +56,11 @@ func _diz() -> void:
 	_ekle(T.GAYZER, 136.0, -2.2, 2.2, 2.2)
 	_ekle(T.GAYZER, 139.0, 2.2, 2.2, 2.2)
 	_ekle(T.ALEV_DUVARI, 142.0, 0.0, 3.0, 3.0)
-	_ekle(T.ALEV_DUVARI, 148.0, -2.6, 2.8, 3.0)
-	_ekle(T.ALEV_DUVARI, 148.0, 2.6, 2.8, 3.0)
+	# Eski hali (Emir'in): iki yan duvar, ortada gecit
+	#	_ekle(T.ALEV_DUVARI, 148.0, -2.6, 2.8, 3.0)
+	#	_ekle(T.ALEV_DUVARI, 148.0, 2.6, 2.8, 3.0)
+	# Emir'e haber verilecek, itiraz ederse geri alinir (Denetim #01, karar 15)
+	_ekle(T.ALEV_DUVARI, 148.0, 1.0, 6.0, 3.0)      # tek 'ite' duvar (-2..+4): orta gecit yok (plan 2.10)
 	_ekle(T.KIZGIN_ZEMIN, 154.0, 0.0, 8.0, 5.0)
 
 	# 3. bolum: sikistirir
@@ -82,24 +85,8 @@ func _diz() -> void:
 	_ekle(T.GAYZER, 234.0, 2.4, 2.2, 2.2)
 
 func guncelle(dt: float) -> void:
-	var olen := false
 	for e in engeller:
 		e.guncelle(dt, denge)
-		if e.bitti():
-			olen = true
-	if olen:
-		engeller = engeller.filter(func(e): return not e.bitti())
-
-# Plan 12: ruhun karsi seride biraktigi kisa omurlu alev.
-func alev_birak(serit: int, u: float, v: float) -> Engel:
-	var e := Engel.new(Engel.Tur.ALEV_DUVARI, v,
-			clampf(u, -denge.serit_genisligi * 0.5 + denge.birakilan_alev_eni * 0.5,
-					denge.serit_genisligi * 0.5 - denge.birakilan_alev_eni * 0.5),
-			denge.birakilan_alev_eni, denge.birakilan_alev_boyu, engeller.size())
-	e.omur = denge.birakilan_alev_omru
-	e.sadece_serit = serit
-	engeller.append(e)
-	return e
 
 func isi_orani(serit: int, u: float, v: float, z: float) -> float:
 	var t := 0.0
@@ -152,7 +139,7 @@ func sunak_gecildi(serit: int, onceki_v: float, v: float) -> int:
 
 # Golgelendirici veri dokusu icin gorunur kutular.
 # hedefler[serit] = ruhun o an nisan aldigi engel (isaretlenir).
-func gorunur_kutular(v_merkez: float, hedefler: Array, menzil := 46.0) -> Array:
+func gorunur_kutular(v_merkez: float, hedefler: Array, menzil: float) -> Array:
 	var liste := []
 	for serit in 2:
 		for i in sunaklar.size():

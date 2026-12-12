@@ -88,6 +88,19 @@ float kutu_t(float u, float v, vec4 k, float boy, out int yuz) {
 }
 
 void fragment() {
+	// ust katman: hicbir figur kutusu bu pikseli kapsamiyorsa hemen cik (geri kalan hesap bosuna)
+	if (ust_katman) {
+		bool kapsandi = false;
+		for (int i = 0; i < figur_sayisi; i++) {
+			vec4 r = figurler[i];
+			if (FRAGCOORD.x >= r.x && FRAGCOORD.x <= r.z && FRAGCOORD.y >= r.y && FRAGCOORD.y <= r.w) {
+				kapsandi = true;
+				break;
+			}
+		}
+		if (!kapsandi) { discard; }
+	}
+
 	// --- izgara dunyaya civili ---
 	vec2 pw = FRAGCOORD.xy + kam_px;
 	vec2 hv = floor(pw / hucre);
@@ -103,6 +116,7 @@ void fragment() {
 	int tip = 0;            // 0 yok, 1 zemin, 2 duvar, 3 sutun, 4 perde
 	int yuz = 0;
 	int duvar_i = -1;
+	int sutun_i = -1;
 	if (u >= oda.x && u <= oda.z && v >= oda.y && v <= oda.w) {
 		en_t = 0.0;
 		tip = 1;
@@ -133,6 +147,7 @@ void fragment() {
 			en_t = t;
 			tip = 3;
 			yuz = yz;
+			sutun_i = i;
 		}
 	}
 
@@ -166,6 +181,12 @@ void fragment() {
 		for (int i = 0; i < isik_sayisi; i++) {
 			vec4 k = isiklar[i];
 			float d = length(P.xy - k.xy);
+			if (tip == 3) {
+				// sutun: isik sutunun tabanindaki EN YAKIN noktadan olculur (yuzey noktasi sutunun
+				// ustunde/yaninda kaydigi icin isik havuzunun icinde #000 dikdortgen kaliyordu)
+				vec4 sk = sutunlar[sutun_i];
+				d = length(clamp(k.xy, sk.xy, sk.zw) - k.xy);
+			}
 			if (d < k.z) {
 				float f = (1.0 - d / k.z) * k.w;
 				L = max(L, f);
@@ -238,8 +259,20 @@ void fragment() {
 						else if (r > 0.66 && r < 0.80 && sin(ac * 9.0) > 0.25) { s = 0.6; } // run dizisi
 						else if (r < 0.24) { s = 1.0; }                                   // merkez isaret
 						else if (r < 0.52 && abs(sin(ac * 3.0)) < 0.16) { s = 0.7; }      // ucgen cizgiler
-						// vurus catlaklari: vuruldukca cogalir
-						if (mh.w > 0.0 && abs(sin(ac * 2.0 + 1.3 + d * 2.0)) < 0.13 * mh.w * 3.0) { s = 0.04; }
+						// vurus catlaklari, kademeli: 1 vurus = tek kalin catlak, 2 vurus = uc catlak
+						if (mh.w > 0.0) {
+							float yon0 = ac + d * 1.6;
+							float yaricap_c = 0.075;
+							float c1 = abs(mod(yon0 - 1.3 + PI, TAU) - PI) * max(d, 0.1);
+							float c2 = abs(mod(yon0 - 3.4 + PI, TAU) - PI) * max(d, 0.1);
+							float c3 = abs(mod(yon0 - 5.5 + PI, TAU) - PI) * max(d, 0.1);
+							float cm = (mh.w < 0.5) ? c1 : min(c1, min(c2, c3));
+							if (cm < yaricap_c) {
+								m = MUHUR_KIRIK;       // kirik malzemenin koyu gri rampasi: mor zeminde net okunur
+								s = 0.3;
+								parla = false;
+							}
+						}
 						s = clamp(s + muhur_parlama[i] * 1.5, 0.0, 1.0);
 					}
 				}

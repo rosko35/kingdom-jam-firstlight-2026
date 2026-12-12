@@ -1,7 +1,7 @@
 class_name Sovalye
 extends RefCounted
 
-# Plan 2.1 / 2.2. Sovalye kilic ve kalkan tasimaz; kutsal odun SIRTINDADIR (takim karari).
+# Plan 2.1 / 2.2. Kilic ve kalkan YOK; kutsal odun SIRTINDADIR (takim karari).
 
 const IX := 0.70710678
 const IY := 0.35355339
@@ -23,7 +23,6 @@ var diz_kalan := 0.0
 var atilma_kalan := 0.0
 var atilma_bekleme := 0.0
 var atilma_yonu := Vector2(0.0, 1.0)
-var sarili := false
 var ruzgar_kalan := 0.0
 
 var yandi := false
@@ -69,13 +68,15 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 		hareket = Vector2((dx / IX + dy / IY) * 0.5, (dx / IX - dy / IY) * 0.5)
 		if hareket.length() > 0.0:
 			hareket = hareket.normalized() * c.length()
-	sarili = g.basili("r2") and diz_kalan <= 0.0
 
 	# --- diz cokme (odun yandi) ---
 	if diz_kalan > 0.0:
 		diz_kalan -= dt
 		durum = "diz"
 		adim = 0.0
+		if v <= lav_v:
+			yandi = true      # sersemleyen sovalye de lavda yanar (plan 2.5: degdigi an)
+			durum = "olum"
 		return
 
 	# --- atilma (plan 2.1) ---
@@ -89,11 +90,11 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 		atilma_yonu = hareket.normalized() if hareket.length() > 0.1 else ileri()
 		isi = minf(d.isi_ust_siniri, isi + d.atilma_isisi)
 		g.titret(0.2, 0.45, 0.12)
+	elif atilma_kalan <= 0.0 and atilma_bekleme > 0.0 and g.yeni_basildi("b"):
+		g.titret(0.05, 0.0, 0.06)    # bekleme suruyor: kisik, bos "puf" (ruh.gd ile ayni dil)
 
 	# --- hiz ---
 	var hiz := d.kosu_hizi
-	if sarili:
-		hiz *= d.sarma_hiz_carpani
 	if ruzgar_kalan > 0.0:
 		ruzgar_kalan -= dt
 		hiz *= 1.0 + d.ruzgar_hizi
@@ -130,24 +131,23 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 	v = clampf(v, -2.0, d.parkur_uzunlugu)
 
 	# --- zemin: kopru ve bosluk ---
-	p.kopruye_bas(takim, u, v)
+	if z <= 0.0:
+		p.kopruye_bas(takim, u, v)   # havadaki sovalye koprunun cokme sayacini baslatmaz (karar 8)
 	if z <= 0.0 and p.bosluk_mu(takim, u, v):
 		yandi = true          # altinda lav var (plan 2.4)
 		durum = "olum"
-		# titresim yok: yanan takimin kolu titremez (titresim.gd)
+		# olum vurusu titresim.gd deseninden gelir
 		return
 
 	# --- lav (plan 2.5) ---
 	if v <= lav_v:
 		yandi = true
 		durum = "olum"
-		# titresim yok: yanan takimin kolu titremez (titresim.gd)
+		# olum vurusu titresim.gd deseninden gelir
 		return
 
 	# --- odun isisi (plan 2.2) ---
 	var oran := p.isi_orani(takim, u, v, z)
-	if sarili:
-		oran *= d.sarma_isi_carpani
 	if not tutustu:
 		if oran > 0.0:
 			isi += oran * dt
@@ -155,7 +155,7 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 			isi -= d.odun_sogumasi * dt
 		var vurus := p.vurus_isisi(takim, u, v)
 		if vurus > 0.0:
-			isi += vurus * (d.sarma_isi_carpani if sarili else 1.0)
+			isi += vurus
 			g.titret(0.3, 0.6, 0.2)
 		isi = clampf(isi, 0.0, d.isi_ust_siniri)
 		if isi >= d.isi_ust_siniri:
@@ -183,6 +183,7 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 	if p.sunak_gecildi(takim, onceki_v, v) >= 0:
 		isi = 0.0
 		tutustu = false
+		tutusma_kalan = 0.0
 
 	# --- bitis ---
 	if v >= d.parkur_uzunlugu:
@@ -196,12 +197,8 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 	elif z > 0.0:
 		durum = "havada"
 	elif surus.length() > 0.2:
-		durum = "sarili_kosu" if sarili else "kosu"
-		# kosu: hizli tempo (5 m/sn'de ~4,4 adim/sn); sarili yuruyus eski yavas tempoda
-		if sarili:
-			adim += dt * (6.0 + surus.length())
-		else:
-			adim += dt * (8.0 + surus.length() * 1.2)
+		durum = "kosu"
+		adim += dt * (8.0 + surus.length() * 1.2)   # hizli tempo (5 m/sn'de ~4,4 adim/sn)
 	else:
 		durum = "bekleme"
 		adim += dt * 1.2
