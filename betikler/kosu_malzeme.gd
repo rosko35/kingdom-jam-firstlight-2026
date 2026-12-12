@@ -6,7 +6,7 @@ extends RefCounted
 # Oluler diyari: soguk ve tekinsiz palet (mor-gri kaya, soluk yesil ruh isiklari, dipsiz sisli bosluk);
 # takim renkleri (mavi / kirmizi) kaya kenarlarinda ve karakterlerde one ciksin diye zemin dusuk doygun.
 
-enum M { BOS, TAS, KENAR, YUZ, SIS, RUH_ISIGI, DAG, RUN, UYARI, ALEV, RUZGAR, YOSUN, DAG_YUZ, NEHIR, KEMIK, ZINCIR, ALTIN, PUS }
+enum M { BOS, TAS, KENAR, YUZ, SIS, RUH_ISIGI, DAG, RUN, UYARI, ALEV, RUZGAR, YOSUN, DAG_YUZ, NEHIR, KEMIK, ZINCIR, ALTIN, PUS, UYARI_DUSEN, UYARI_KUTUK, OK_Y, OK_YS, OK_G, OK_I, UYARI_ALEV }
 
 const LISTE := [
 	{"g": [" "], "c": ["#000000", "#000000"], "fill": 0.0},
@@ -61,4 +61,26 @@ const LISTE := [
 	# 17 sisten yukselen daglar (uzak, puslu)
 	{"g": [".", ":", ";", "^", "A", "M"],
 	 "c": ["#05060a", "#0f111a", "#1c2030", "#323850", "#5a6282"], "fill": 0.55},
+	# 18-19 tuzak uyarilari (YER TUTUCU; notr gri, golgelendirici turun rengine boyar; son cizim Kaan'in)
+	# 18 dusen kaya: catlak ve asagi yonlu V / Y harfleri
+	{"g": [".", "'", "/", "\\", "V", "Y"],
+	 "c": ["#101010", "#505050", "#a0a0a0", "#e0e0e0", "#ffffff"], "fill": 0.55},
+	# 19 kutuk: sarkac seridi
+	{"g": [".", "-", "=", "#", "H"],
+	 "c": ["#101010", "#484848", "#989898", "#dcdcdc", "#ffffff"], "fill": 0.55},
+	# 20 ruzgar +u (sag-asagi): govde \ ve = , ucu >
+	{"g": [".", "-", "\\", "=", ">"],
+	 "c": ["#101010", "#505050", "#a0a0a0", "#e0e0e0", "#ffffff"], "fill": 0.5},
+	# 21 ruzgar -u (sol-yukari): govde \ ve = , ucu <
+	{"g": [".", "-", "\\", "=", "<"],
+	 "c": ["#101010", "#505050", "#a0a0a0", "#e0e0e0", "#ffffff"], "fill": 0.5},
+	# 22 ruzgar -v (sol-asagi): govde / ve = , ucu <
+	{"g": [".", "-", "/", "=", "<"],
+	 "c": ["#101010", "#505050", "#a0a0a0", "#e0e0e0", "#ffffff"], "fill": 0.5},
+	# 23 ruzgar +v (sag-yukari): govde / ve = , ucu >
+	{"g": [".", "-", "/", "=", ">"],
+	 "c": ["#101010", "#505050", "#a0a0a0", "#e0e0e0", "#ffffff"], "fill": 0.5},
+	# 24 ruh alevi uyarisi: yukselen kivilcim harfleri (seyrek dolgu, soguk yesile boyanir)
+	{"g": [".", "'", "^", "*", "+"],
+	 "c": ["#101010", "#505050", "#a0a0a0", "#e0e0e0", "#ffffff"], "fill": 0.28},
 ]

@@ -2,11 +2,11 @@ class_name KosuTuzakci
 extends RefCounted
 
 # Hayat Kosusu tuzakcisi: sovalye ruhu (takim karari: roller ters doner; ucan HAYALET sovalye: ici bos,
-# yari saydam zirh, parlayan gozler, belden asagisi duman). Sol cubukla serbest ucar (~14 m/sn, aninda
+# yari saydam zirh, parlayan gozler, belden asagisi duman). Sol cubukla serbest ucar (denge.ucus_hizi, aninda
 # hizlanir), engellerden etkilenmez.
 # Bolunmus ekran (takim karari): tuzakci her an bir koprunun (oda) yarisindadir. Baslangicta RAKIP
 # koprudedir; yarinin ic kenarindan (ekranin ortasi) gecerek esinin koprusune (obur yariya) gecer.
-# Carpi: RAKIP koprudeyken menzildeki (3,5 m) en yakin dugmenin tuzagini calistirir.
+# Carpi: RAKIP koprudeyken menzildeki (denge.basma_menzili) en yakin dugmenin tuzagini calistirir.
 # Kare: rakip koprude RUH HAMLESI (cubuk yonune ~6 m kisa isinlanma, ~1,2 sn bekleme); esinin
 #   koprusunde YARDIM (kilit ya da dusen esi yakalama; ortak uzun bekleme).
 # Basma ve yardim kurallari oyunda (hayat_kosusu.gd), cunku iki seridi ve parkuru bilmek gerekir.

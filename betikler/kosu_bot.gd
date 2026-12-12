@@ -30,6 +30,14 @@ var zamanlama_hatasi := 0.3   # tuzakci: basma aninin rastgele sapmasi (sn); 0 =
 var _sapma := 0.0
 var _sapma_hedef := -1
 var _rng := RandomNumberGenerator.new()
+# Olcum icin insan benzeri sapmalar (varsayilanlar eski davranisi korur; yalnizca kosu_olcumu.gd acar)
+var tepki := 0.0              # kosucu: tuzak uyariya gectikten sonra bu kadar (+ tepki_yayi) sn gecmeden fark etmez; 0 = kusursuz
+var tepki_yayi := 0.15        # tepki'ye eklenen U(0; yay) sn, tohumlu
+var hamle_kullan := false     # tuzakci: hedef dugme > 0,9 x hamle_mesafesi uzaktaysa ve hamle hazirsa Kare
+var hamle_sayisi := 0
+var _tepki_kayit := {}
+var _son_hedef := Vector2.INF
+var _trng := RandomNumberGenerator.new()
 
 func _init(p_oyun: Node, p_oyuncu: int, p_kip := "akilli", tohum := 1) -> void:
 	super(p_oyuncu, -1)
@@ -38,6 +46,7 @@ func _init(p_oyun: Node, p_oyuncu: int, p_kip := "akilli", tohum := 1) -> void:
 	kip = p_kip
 	_rng.seed = tohum * 131 + p_oyuncu
 	_sabir = 0.6 + _rng.randf() * 1.2
+	_trng.seed = tohum * 977 + p_oyuncu * 13
 
 var _yon := Vector2.ZERO
 
@@ -57,12 +66,26 @@ func guncelle() -> void:
 	_onceki = _basili.duplicate()
 	_basili = {}
 	_yon = Vector2.ZERO
+	_son_hedef = Vector2.INF
 	if oyun == null or oyun.parkur == null or oyun.faz != "yaris" or oyun.duraklatildi:
 		return
 	if oyuncu % 2 == 1:
 		_kosucu()
 	else:
 		_tuzakci()
+		_hamle()
+
+# Tuzakci hamlesi (olcum): hedef dugme uzaktaysa ve hamle hazirsa Kare
+func _hamle() -> void:
+	if not hamle_kullan or _son_hedef == Vector2.INF:
+		return
+	var tc: KosuTuzakci = oyun.tuzakcilar[oyuncu / 2]
+	if not tc.rakip_kopruda():
+		return
+	if tc.hamle_bekleme <= 0.0 and tc.hamle_kalan <= 0.0 and not _onceki.has("b") and not _basili.has("a") \
+			and _son_hedef.distance_to(tc.p()) > oyun.denge.hamle_mesafesi * 0.9:
+		_basili["b"] = true
+		hamle_sayisi += 1
 
 # ---------------------------------------------------------------------------
 # Kosucu
@@ -80,7 +103,18 @@ func _tehdit(s: int, i: int) -> bool:
 
 func _tehlikeli(s: int, i: int) -> bool:
 	var tz: KosuTuzak = oyun.parkur.tuzagi(s, i)
-	return tz != null and (tz.durum == "uyari" or tz.durum == "etkin")
+	if tz == null:
+		return false
+	if tepki > 0.0 and tz.durum == "uyari":
+		# insan tepkisi: uyari basladiktan sonra tepki + U(0; yay) sn gecmeden fark edilmez
+		var id := tz.get_instance_id()
+		var bas_an: float = oyun.zaman - tz.t
+		var kayit = _tepki_kayit.get(id)
+		if kayit == null or absf(float(kayit[0]) - bas_an) > 0.05:
+			kayit = [bas_an, tepki + _trng.randf() * tepki_yayi]
+			_tepki_kayit[id] = kayit
+		return tz.t >= float(kayit[1])
+	return tz.durum == "uyari" or tz.durum == "etkin"
 
 # v sirasina gore bir sonraki kaya(lar); catalda iki kol
 func _sonrakiler(v1: float) -> Array:
@@ -368,6 +402,7 @@ func _tuzakci() -> void:
 		_basili["a"] = true
 
 func _uc(tc: KosuTuzakci, hedef: Vector2) -> void:
+	_son_hedef = hedef
 	var fark := hedef - tc.p()
 	if fark.length() < 0.15:
 		return
