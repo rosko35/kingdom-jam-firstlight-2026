@@ -1,0 +1,26 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/bitis.gd" id="1"]
+
+[sub_resource type="BoxShape3D" id="1"]
+size = Vector3(8, 4, 2)
+
+[sub_resource type="BoxMesh" id="2"]
+size = Vector3(8, 0.05, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="3"]
+albedo_color = Color(0.95, 0.95, 0.9, 1)
+
+[node name="Bitis" type="Area3D"]
+collision_layer = 32
+collision_mask = 2
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+shape = SubResource("1")
+
+[node name="Cizgi" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+mesh = SubResource("2")
+surface_material_override/0 = SubResource("3")

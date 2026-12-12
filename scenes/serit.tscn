@@ -1,12 +1,19 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/alev_duvari.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/sunak.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/bitis.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/gayzer.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ates_topu.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/kor_yagmuru.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/kizgin_zemin.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/yanan_kopru.tscn" id="8"]
 
 [sub_resource type="BoxShape3D" id="1"]
-size = Vector3(8, 1, 240)
+size = Vector3(8, 1, 65)
 
 [sub_resource type="BoxMesh" id="2"]
-size = Vector3(8, 1, 240)
+size = Vector3(8, 1, 65)
 
 [sub_resource type="BoxShape3D" id="3"]
 size = Vector3(1, 6, 240)
@@ -17,19 +24,35 @@ size = Vector3(10, 6, 1)
 [sub_resource type="StandardMaterial3D" id="5"]
 albedo_color = Color(0.45, 0.45, 0.48, 1)
 
+[sub_resource type="BoxShape3D" id="6"]
+size = Vector3(8, 1, 170)
+
+[sub_resource type="BoxMesh" id="7"]
+size = Vector3(8, 1, 170)
+
 [node name="Serit" type="Node3D"]
 
+; Zemin, kopru boslugu icin iki parcaya bolunmustur (z -65 ile -70 arasi bosluk).
 [node name="Zemin" type="StaticBody3D" parent="."]
 collision_layer = 1
 collision_mask = 0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Zemin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -120)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -32.5)
 shape = SubResource("1")
 
 [node name="Gorunum" type="MeshInstance3D" parent="Zemin"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -120)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -32.5)
 mesh = SubResource("2")
+surface_material_override/0 = SubResource("5")
+
+[node name="CollisionShape3DArka" type="CollisionShape3D" parent="Zemin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -155)
+shape = SubResource("6")
+
+[node name="GorunumArka" type="MeshInstance3D" parent="Zemin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -155)
+mesh = SubResource("7")
 surface_material_override/0 = SubResource("5")
 
 [node name="Duvarlar" type="StaticBody3D" parent="."]
@@ -54,3 +77,33 @@ shape = SubResource("4")
 
 [node name="AlevDuvari" parent="." instance=ExtResource("1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -20)
+
+; GECICI DENEME DIZILIMI: her engelden bir tane. Gercek parkuru D dizecek; bu dugum silinebilir.
+[node name="GeciciDenemeDizilimi" type="Node3D" parent="."]
+
+[node name="Gayzer" parent="GeciciDenemeDizilimi" instance=ExtResource("4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -30)
+
+[node name="AtesTopu" parent="GeciciDenemeDizilimi" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -38)
+
+[node name="KorYagmuru" parent="GeciciDenemeDizilimi" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -47)
+
+[node name="KizginZemin" parent="GeciciDenemeDizilimi" instance=ExtResource("7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -57)
+
+[node name="YananKopru" parent="GeciciDenemeDizilimi" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -67.5)
+
+[node name="Sunak1" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -80)
+
+[node name="Sunak2" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -160)
+
+[node name="Sunak3" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -239)
+
+[node name="Bitis" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -239)

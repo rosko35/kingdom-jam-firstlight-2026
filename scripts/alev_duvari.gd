@@ -15,3 +15,7 @@ func _ready() -> void:
 
 func _renk(alfa: float) -> void:
 	_malzeme.albedo_color = Color(1.0, 0.1, 0.05, alfa)
+
+
+func _uyari_parlat(parlak: bool) -> void:
+	_renk(0.85 if parlak else 0.15)

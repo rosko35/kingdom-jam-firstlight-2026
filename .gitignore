@@ -5,3 +5,6 @@ build/
 export/
 
 kingdom-jam-baglam.md
+
+# Claude alt ajanlarinin gecici calisma kopyalari
+.claude/worktrees/

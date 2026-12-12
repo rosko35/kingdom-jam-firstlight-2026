@@ -14,6 +14,7 @@ var _once := {"carpi": false, "kare": false, "r2": false, "options": false}
 
 func _init() -> void:
 	process_physics_priority = -100  # digerlerinden once guncellensin
+	process_mode = Node.PROCESS_MODE_ALWAYS  # duraklatilmisken de Options okunur (devam icin)
 
 
 func _physics_process(_delta: float) -> void:

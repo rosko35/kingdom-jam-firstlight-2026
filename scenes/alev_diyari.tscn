@@ -1,9 +1,16 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/serit.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/sovalye.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/ruh.tscn" id="3"]
 [ext_resource type="Script" path="res://scripts/kamera.gd" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/lav.tscn" id="5"]
+[ext_resource type="Script" path="res://scripts/alev_diyari.gd" id="6"]
+[ext_resource type="PackedScene" path="res://ui/gecici_gosterge.tscn" id="7"]
+
+[ext_resource type="Script" path="res://scripts/titresim.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/duraksama.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/duraklatma.gd" id="10"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -13,6 +20,7 @@ ambient_light_color = Color(0.7, 0.7, 0.75, 1)
 ambient_light_energy = 0.6
 
 [node name="AlevDiyari" type="Node"]
+script = ExtResource("6")
 
 [node name="Dunya" type="Node3D" parent="."]
 
@@ -43,6 +51,9 @@ sovalye_yolu = NodePath("../Sovalye2")
 takim = 2
 cihaz = 3
 
+[node name="Lav" parent="Dunya" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, 0)
+
 [node name="WorldEnvironment" type="WorldEnvironment" parent="Dunya"]
 environment = SubResource("1")
 
@@ -54,6 +65,18 @@ script = ExtResource("4")
 sovalye1_yolu = NodePath("../Sovalye1")
 sovalye2_yolu = NodePath("../Sovalye2")
 
+[node name="Titresim" type="Node" parent="."]
+script = ExtResource("8")
+
+[node name="Duraksama" type="Node" parent="."]
+script = ExtResource("9")
+
+[node name="Duraklatma" type="Node" parent="."]
+script = ExtResource("10")
+
 [node name="Arayuz" type="CanvasLayer" parent="."]
 
 [node name="Sesler" type="Node" parent="."]
+
+[node name="GeciciGosterge" parent="Arayuz" instance=ExtResource("7")]
+tur_yolu = NodePath("../..")
