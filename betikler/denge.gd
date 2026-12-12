@@ -14,12 +14,10 @@ extends Resource
 @export var kosu_hizi := 5.0
 @export var atilma_hizi := 12.0
 @export var atilma_suresi := 0.25
-@export var atilma_beklemesi := 1.2
+@export var atilma_beklemesi := 2.0        # 12 Aralik: 1,2'de atilma spami en hizli stratejiydi
 @export var atilma_isisi := 20.0
 @export var sicrama_yuksekligi := 1.2
 @export var sicrama_mesafesi := 3.0
-@export var sarma_isi_carpani := 0.5            # isinma yariya iner
-@export var sarma_hiz_carpani := 0.6            # kosu hizi %40 duser
 
 @export_group("Kutsal odun")
 @export var isi_ust_siniri := 100.0
@@ -46,14 +44,8 @@ extends Resource
 @export_group("Lav")
 @export var lav_gecikmesi := 8.0
 @export var lav_baslangic_hizi := 3.0
-@export var lav_bitis_hizi := 5.1      # kosu hizinin ustunde: son bolumde onceden pay biriktirmis olmak gerekir
+@export var lav_bitis_hizi := 6.0      # 12 Aralik: 5,1'de lav yalnizca 24 m kuraliyla ilerliyordu
 @export var lav_en_cok_geride := 24.0
-
-@export_group("Karsi seride mudahale (plan 12)")
-@export var tasima_omru := 10.0                 # toplanan kor bu sure sonunda soner
-@export var birakilan_alev_omru := 6.0
-@export var birakilan_alev_eni := 3.0
-@export var birakilan_alev_boyu := 2.5
 
 @export_group("Puan (plan 2.7)")
 @export var puan_birinci := 5
@@ -74,22 +66,11 @@ extends Resource
 @export var kamera_uzak := 34.0                 # en uzak (eskisi 29); 24 m farkta ~44 kullanilir
 @export var kamera_ileri := 12.0                # PLANDA YOK: ondeki sovalyenin onunde kadrajda tutulan yol (m), ~2 engel
 @export var kamera_geri := 2.0                  # PLANDA YOK: arkadaki sovalyenin arkasinda tutulan yol (m)
-@export var kamera_lav_gorus := 8.0             # PLANDA YOK: lav arkadaki sovalyeye bu kadar yakinsa (m) kadraja alinir
+@export var kamera_lav_gorus := 8.0             # PLANDA YOK: lav arkadaki sovalyeye bu kadar yakinsa (m) kadraja alinir (Emre'nin degeri, Denetim #01 karar 10)
 @export var kamera_yumusatma := 6.0             # PLANDA YOK: merkez takibi
 @export var kamera_uzaklasma_hizi := 4.0        # PLANDA YOK: olcek yumusatmasi; uzaklasma hizli (kimse kadrajdan kacmasin)
 @export var kamera_yakinlasma_hizi := 1.5       # PLANDA YOK: yakinlasma yavas (nefes alip vermesin)
 @export var kamera_olu_bolge := 0.03            # PLANDA YOK: gereken olcek bu orandan az degisirse olcek oynamaz (titremesin)
-
-@export_group("Bolunmus ekran - PLANDA YOK (deneme)")
-# true: ekran dikey ikiye bolunur (sol mavi, sag kirmizi), her yarinin kendi kamerasi var.
-# false: tek ekran kamerasi (yukaridaki Kamera grubu) aynen calisir.
-# 12 Aralik: bolunmus ekrandan vazgecildi, kod duruyor ama kapali.
-@export var bolunmus_ekran := false
-@export var bolunmus_yakin := 74.0              # PLANDA YOK: px / izdusum birimi, en yakin
-@export var bolunmus_uzak := 54.0               # PLANDA YOK: ruh ya da lav kadraja girsin diye en cok bu kadar uzaklasir
-@export var bolunmus_ileri_gorus := 13.0        # PLANDA YOK: sovalyenin onunde kadrajda tutulan mesafe (m), ~2 engel
-@export var bolunmus_geri_gorus := 3.0          # PLANDA YOK: sovalyenin arkasinda kadrajda tutulan mesafe (m)
-@export var bolunmus_lav_gorus := 10.0          # PLANDA YOK: lav bu kadar yakinsa (m) kadraja alinir
 
 @export_group("Titresim (plan 9.7) - sayilar PLANDA YOK")
 @export var titresim_tutusma_araligi := 0.15    # kesik kesik: acik / kapali (sn)
@@ -101,8 +82,26 @@ extends Resource
 @export var titresim_lav_guclu_cok := 0.2
 @export var titresim_yenileme := 0.25           # surekli titresim bu araliklarla yeniden istenir (sn)
 
-@export_group("Kisa duraksama - PLANDA YOK")
-@export var duraksama_suresi := 0.1             # odun tutusunca / takim lavda yaninca simulasyon durur (sn)
+@export_group("Tetik efektleri - sayilar PLANDA YOK")
+@export var duraksama_tutusma := 0.10           # odun tutusunca simulasyon durur (sn)
+@export var duraksama_yanma := 0.12             # odun yaninca
+@export var duraksama_kurtarma := 0.08          # ruh odunu kurtarinca
+@export var duraksama_bitis := 0.15             # takim bitise varinca
+@export var duraksama_lav := 0.10               # takim lavda yaninca
+@export var sarsinti_tutusma := 6.0             # kamera sarsintisi (kopru ve gayzer mesafeyle olceklenir)
+@export var sarsinti_yanma := 9.0
+@export var sarsinti_kurtarma := 3.0
+@export var sarsinti_sondurme := 2.0
+@export var sarsinti_lav := 12.0
+@export var sarsinti_kopru := 8.0
+@export var sarsinti_gayzer := 5.0
+@export var tetik_olay_menzili := 14.0          # gayzer / kopru olayi sovalyeye bu yakinsa (m) tetiklenir
+# Titresim desenleri: (zayif, guclu, sure); (0, 0, sure) adimi aradir.
+@export var titresim_yanma_deseni: Array[Vector3] = [Vector3(0.7, 1.0, 0.4)]
+@export var titresim_kurtarma_deseni: Array[Vector3] = [Vector3(0.5, 0.8, 0.09), Vector3(0.0, 0.0, 0.07), Vector3(0.5, 0.8, 0.09)]
+@export var titresim_sunak_deseni: Array[Vector3] = [Vector3(0.08, 0.0, 0.12), Vector3(0.2, 0.05, 0.12), Vector3(0.35, 0.12, 0.16)]
+@export var titresim_bitis_deseni: Array[Vector3] = [Vector3(0.3, 0.0, 0.8)]
+@export var titresim_olum_deseni: Array[Vector3] = [Vector3(1.0, 1.0, 0.3)]
 
 @export_group("PLANDA YOK - takim karari bekliyor")
 @export var kor_carpma_isisi := 30.0            # korun sovalyeye carpmasinin bedeli

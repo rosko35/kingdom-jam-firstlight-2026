@@ -13,7 +13,9 @@ signal yeni_odun(takim: int)                   # diz cokme bitti, cadinin yeni o
 signal sondurdu(takim: int)
 signal enerji_yetersiz(takim: int)
 signal ruzgar_verdi(takim: int)
-signal alev_birakti(takim: int)
+signal ruzgar_hazir_degil(takim: int)
+signal kopru_coktu(takim: int)
+signal gayzer_puskurdu(takim: int)
 signal sunak_yandi(takim: int, sira: int)      # sira: 0, 1, 2 (kacinci sunak)
 signal sicradi(takim: int)
 signal indi(takim: int)
@@ -30,11 +32,8 @@ const V_OFS := 512.0
 const ENCOK_KUTU := 72
 # Godot'da U-iki-nokta icin ad yok; kod tusun unicode degeridir.
 const TUS_U_IKI_NOKTA := 0x00DC
-# Bolunmus ekran: yarinin icinde kadrajlanacak alan (px, yariya gore). Ustte takim paneli var.
-const YARI_EN := 960.0
-const YARI_ALAN := Rect2(70.0, 200.0, 820.0, 820.0)
 # Tek ekran: kadrajlanacak alan (px). Ustte takim panelleri (y 36-172) ve ilerleme cubugu,
-# altta tus ipuclari (y >= 1015) var; karakterler bu alanin icinde kalir.
+# altta bos pay var; karakterler bu alanin icinde kalir.
 const TEK_ALAN := Rect2(30.0, 186.0, 1860.0, 822.0)
 
 @export var denge: Denge
@@ -58,19 +57,16 @@ var puan := [0, 0]
 var sonuc_metni := ""
 var bitis_sirasi: Array = []
 var simule_edildi := false   # bu kare oyun simulasyonu ilerledi mi (kisa duraksamada hayir)
+# Bu karenin tetik olaylari: {ad, takim, u, v, z, duraksama, sarsinti}. Her karenin basinda temizlenir,
+# yalnizca simule edilen karede dolar; karakter_katmani ayni karede okur (donuk karede tekrar cizmez).
+var kare_olaylari: Array = []
 
 # Tek ekran kamerasi
 var olcek := 80.0
 var kam_px := Vector2.ZERO
 var _kam_merkez := Vector2.ZERO
 var _olcek_hedef := 80.0
-# Bolunmus ekran: yari t = takim t'nin kamerasi
-var bolunmus := false
-var yari_olcek := [74.0, 74.0]
-var yari_kam_px := [Vector2.ZERO, Vector2.ZERO]
-var _yari_merkez := [Vector2.ZERO, Vector2.ZERO]
-
-var _sarsinti := [0.0, 0.0]   # takim basina; tek ekranda en buyugu kullanilir
+var _sarsinti := [0.0, 0.0]   # takim basina; kamera en buyugunu kullanir
 var _duraksama := 0.0         # kisa duraksama (hit-stop) kalan sure
 var _sonuc_zaman := 0.0
 var _yeniden_onceki := false
@@ -82,23 +78,14 @@ var sahte_kollar = null           # yalnizca test: null degilse bagli kol listes
 
 var _zemin: ColorRect
 var _mat: ShaderMaterial
-var _zeminler: Array = []     # yari basina ColorRect (tek ekranda 1)
-var _malzemeler: Array = []
-var _engel_imgler: Array = []
-var _engel_doklar: Array = []
+var _engel_img: Image
+var _engel_dok: ImageTexture
 var _karakterler: Node2D
-var _katmanlar: Array = []    # karakter katmanlari (bolunmus ekranda yari basina 1)
 var _arayuz: Control
 
 func _ready() -> void:
 	if denge == null:
 		denge = load("res://betikler/denge.tres")
-	bolunmus = denge.bolunmus_ekran
-	var argv := OS.get_cmdline_user_args()
-	if argv.has("--tek"):
-		bolunmus = false
-	elif argv.has("--bolunmus"):
-		bolunmus = true
 	parkur = Parkur.new(denge)
 	for i in 4:
 		girdiler.append(Girdi.new(cihazlar[i], klavyeler[i] if i < klavyeler.size() else -1))
@@ -112,20 +99,12 @@ func _ready() -> void:
 		_mat = ShaderMaterial.new()
 		_mat.shader = load("res://efektler/zemin.gdshader")
 		_zemin.material = _mat
-	_zeminler = [_zemin]
-	_malzemeler = [_mat]
 	_karakterler = $Karakterler
 	_karakterler.oyun = self
-	_katmanlar = [_karakterler]
 
-	if bolunmus:
-		_bolunmus_kur()
-
-	for m in _malzemeler:
-		var img := Image.create_empty(3, ENCOK_KUTU, false, Image.FORMAT_RGBAF)
-		_engel_imgler.append(img)
-		_engel_doklar.append(ImageTexture.create_from_image(img))
-		_malzeme_kur(m, _engel_doklar[_engel_doklar.size() - 1])
+	_engel_img = Image.create_empty(3, ENCOK_KUTU, false, Image.FORMAT_RGBAF)
+	_engel_dok = ImageTexture.create_from_image(_engel_img)
+	_malzeme_kur(_mat, _engel_dok)
 
 	_arayuz = $Arayuz/Gosterge
 	_arayuz.oyun = self
@@ -133,8 +112,7 @@ func _ready() -> void:
 
 	kamera_otur()
 	var atlas: Texture2D = await Dokular.atlas(self)
-	for m in _malzemeler:
-		m.set_shader_parameter("atlas", atlas)
+	_mat.set_shader_parameter("atlas", atlas)
 	_ekran_al()
 
 func _malzeme_kur(m: ShaderMaterial, dok: ImageTexture) -> void:
@@ -145,48 +123,10 @@ func _malzeme_kur(m: ShaderMaterial, dok: ImageTexture) -> void:
 	m.set_shader_parameter("serit_yari", denge.serit_genisligi * 0.5)
 	m.set_shader_parameter("ayirici_yari", denge.serit_ayirici_genisligi * 0.5)
 	m.set_shader_parameter("bitis_v", denge.parkur_uzunlugu)
-
-# Ekran dikey ikiye bolunur: her yarinin kendi zemin dikdortgeni (ayri malzeme ornegi) ve
-# kendi karakter katmani var. Iki yari toplamda yine 1920x1080 piksel cizer.
-func _bolunmus_kur() -> void:
-	_zemin.size = Vector2(YARI_EN, 1080)
-	var z2 := ColorRect.new()
-	z2.name = "Zemin2"
-	z2.color = _zemin.color
-	z2.position = Vector2(YARI_EN, 0.0)
-	z2.size = Vector2(YARI_EN, 1080)
-	var m2 := _mat.duplicate() as ShaderMaterial
-	z2.material = m2
-	add_child(z2)
-	move_child(z2, _zemin.get_index() + 1)
-	_zeminler.append(z2)
-	_malzemeler.append(m2)
-
-	# Karakterler yarisinin disina tasmasin: kirpan Control'un icine alinir.
-	# Katman kuresel ekran koordinatinda cizer, bu yuzden Control'un konumu geri alinir.
-	_katmanlar.clear()
-	for t in 2:
-		var kirp := Control.new()
-		kirp.name = "Yari%d" % t
-		kirp.clip_contents = true
-		kirp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		kirp.position = Vector2(YARI_EN * t, 0.0)
-		kirp.size = Vector2(YARI_EN, 1080)
-		add_child(kirp)
-		move_child(kirp, z2.get_index() + 1 + t)
-		var k: Node2D
-		if t == 0:
-			k = _karakterler
-			k.reparent(kirp, false)
-		else:
-			k = _karakterler.get_script().new()
-			k.name = "Karakterler2"
-			k.kaynak = _karakterler      # parcaciklar bir kez hesaplanir
-			kirp.add_child(k)
-		k.oyun = self
-		k.yari = t
-		k.position = Vector2(-YARI_EN * t, 0.0)
-		_katmanlar.append(k)
+	var c0: Color = Figur.TAKIM_RENGI[0]
+	var c1: Color = Figur.TAKIM_RENGI[1]
+	m.set_shader_parameter("takim0_renk", Vector3(c0.r, c0.g, c0.b))
+	m.set_shader_parameter("takim1_renk", Vector3(c1.r, c1.g, c1.b))
 
 func _karakterleri_kur() -> void:
 	sovalyeler.clear()
@@ -239,10 +179,10 @@ func _arg_s(argv: PackedStringArray, ad: String) -> String:
 #   --v 40        : iki sovalyeyi v=40'a koy (oyun baslamis sayilir)
 #   --u 1.5       : sovalyeler serit ortasindan bu kadar yana (m)
 #   --fark 20     : mavi sovalye kirmizidan bu kadar metre onde (--v ile)
-#   --ruh-karsi   : mavi ruh rakip seritte (--v ile)
 #   --ruh-uzak 12 : mavi ruh sovalyesinin bu kadar onunde (bag siniri, --v ile)
 #   --lav 6       : lav kirmizi sovalyenin bu kadar metre gerisinde (--v ile, varsayilan 12)
-#   --tek / --bolunmus : denge.bolunmus_ekran'i bu kosu icin ezer
+#                   NOT: --v ile lav 12 m'de DONDURULMUS bir degerdir; arayuzdeki '12 m' gercek oyun
+#                   degeri degil, bu sabittir (kart 8.5'te boyle cikti)
 #   --belirginlik N    : denge.karakter_belirginlik'i bu kosu icin ezer (0 / 1 / 2)
 #   --kos              : sovalyeler ileri kosar, ruhlar arkalarindan gelir
 #   --atil T / --sicra T : T. saniyede iki sovalye atilir / sicrar (--kos ile)
@@ -251,6 +191,9 @@ func _arg_s(argv: PackedStringArray, ad: String) -> String:
 #   --seri N ARALIK    : --kirp'i N kez ARALIK sn arayla alip yan yana koyar (kosu serisi)
 #   --ab KLASOR        : simulasyonu dondurup ayni karede kip 0/1/2 icin tam ekran + kirpim kaydeder
 #   --fps-olc          : dikey esitlemeyi kapatip --sure boyunca ortalama FPS'i olcer
+#   --olay AD [T]      : tetik efektini MAVI takimda zorlar, olaydan T sn (varsayilan 0.15) sonra kare alir.
+#                        AD: tutusma|yandi|kurtarma|sondurme|enerji|ruzgar|sunak|bitis|lav|kopru|gayzer
+#                        (--kirp ile birlikte calisir; --kos gerekmez, oyun durumu 'oyun' olur)
 func _ekran_al() -> void:
 	var argv := OS.get_cmdline_user_args()
 	var i := argv.find("--ekran")
@@ -271,10 +214,6 @@ func _ekran_al() -> void:
 			sovalyeler[t].u = parkur.serit_u[t] + _arg_f(argv, "--u", 0.0)
 			ruhlar[t].v = tv - 1.5
 			ruhlar[t].u = sovalyeler[t].u - 0.8
-		if argv.has("--ruh-karsi"):
-			ruhlar[0].u = parkur.serit_u[1] - 1.0
-			ruhlar[0].v = sovalyeler[0].v + 2.0
-			sovalyeler[0].u = parkur.serit_u[0] + 3.0
 		if argv.has("--ruh-uzak"):
 			ruhlar[0].u = sovalyeler[0].u
 			ruhlar[0].v = sovalyeler[0].v + _arg_f(argv, "--ruh-uzak", 12.0)
@@ -303,6 +242,19 @@ func _ekran_al() -> void:
 			get_tree().create_timer(sicra).timeout.connect(func() -> void:
 				girdiler[0].basilacak["a"] = true
 				girdiler[2].basilacak["a"] = true)
+	var olay_ad := _arg_s(argv, "--olay")
+	if olay_ad != "":
+		var oi := argv.find("--olay")
+		var olay_t := float(argv[oi + 2]) if oi + 2 < argv.size() and argv[oi + 2].is_valid_float() else 0.15
+		sure = 0.3 + olay_t
+		zaman = maxf(zaman, 5.6)   # ilk 5 sn ipuclari karede olmasin (kanit karesi)
+		for g in 4:
+			if not (girdiler[g] is EkranGirdisi):
+				girdiler[g] = EkranGirdisi.new(g, -1)
+		durum = "oyun"
+		geri_sayim = 0.0
+		_onceki_geri_sayim = 0
+		get_tree().create_timer(0.3).timeout.connect(func() -> void: _olay_zorla(olay_ad))
 	var olc := argv.has("--fps-olc")
 	var kare := 0
 	var baslangic := Time.get_ticks_usec()
@@ -326,8 +278,8 @@ func _ekran_al() -> void:
 	if olc:
 		print("FPS olcumu: ortalama %.1f  (%d kare / %.2f sn)  en uzun kare %.1f ms  olcek %.1f  karakter cizimi %.2f ms" % [
 				kare / gecen, kare, gecen, en_uzun / 1000.0, olcek, _karakterler.cizim_ms])
-	print("FPS: %d  parcacik: %d  bolunmus: %s  olcek: %s" % [Engine.get_frames_per_second(),
-			_karakterler._parcalar.size(), bolunmus, str(yari_olcek) if bolunmus else str(olcek)])
+	print("FPS: %d  parcacik: %d (tepe %d)  olcek: %s" % [Engine.get_frames_per_second(),
+			_karakterler._parcalar.size(), _karakterler.tepe_parcacik, str(olcek)])
 	get_viewport().get_texture().get_image().save_png(argv[i + 1])
 	var kirp := _arg_s(argv, "--kirp")
 	if kirp != "":
@@ -356,6 +308,76 @@ func _ekran_al() -> void:
 				get_viewport().get_texture().get_image().save_png(ab + "/tam_%s.png" % ["0", "A", "B"][kip])
 			_kirpim(600, 400).save_png(ab + "/%skarakter_%s.png" % [onek, adlar[kip]])
 	get_tree().quit()
+
+# Hata ayiklama (--olay): MAVI takimda bir tetik olayini yapay olarak olusturur.
+func _olay_zorla(ad: String) -> void:
+	var s: Sovalye = sovalyeler[0]
+	var r: Ruh = ruhlar[0]
+	var t_engel := func(tur: int, hedef_v: float) -> Engel:
+		var en_iyi: Engel = null
+		for e in parkur.engeller:
+			if e.tur == tur and (en_iyi == null or absf(e.v - hedef_v) < absf(en_iyi.v - hedef_v)):
+				en_iyi = e
+		return en_iyi
+	match ad:
+		"tutusma":
+			s.isi = denge.isi_ust_siniri
+			s.tutustu = true
+			s.tutusma_kalan = denge.tutusma_suresi
+		"yandi":
+			s.isi = denge.isi_ust_siniri
+			s.tutustu = true
+			s.tutusma_kalan = 0.001
+			_onceki[0]["tutustu"] = true
+		"kurtarma":
+			s.isi = denge.isi_ust_siniri
+			s.tutustu = true
+			s.tutusma_kalan = denge.tutusma_suresi
+			_onceki[0]["tutustu"] = true
+			r.u = s.u + 0.5
+			r.v = s.v
+			r.kurtarma_bekleme = 0.0
+			girdiler[1].basilacak["a"] = true
+		"sondurme":
+			s.v = 10.0
+			r.u = parkur.serit_u[0] - 2.0
+			r.v = 10.4    # ruh sovalyenin yaninda gorunsun (v=12'de ayni ekran dikeyine binip ustunde kaliyordu)
+			r.enerji = denge.enerji_ust_siniri
+			girdiler[1].basilacak["a"] = true
+			kamera_otur()
+		"enerji":
+			r.enerji = 0.0
+			girdiler[1].basilacak["a"] = true
+		"ruzgar":
+			r.enerji = 10.0
+			girdiler[1].basilacak["b"] = true
+		"sunak":
+			s.v = 79.7
+			s.onceki_v = 79.7
+			girdiler[0].cubuk = Vector2(0.0, -1.0)
+			kamera_otur()
+		"bitis":
+			s.v = denge.parkur_uzunlugu - 0.3
+			s.onceki_v = s.v
+			girdiler[0].cubuk = Vector2(0.0, -1.0)
+			kamera_otur()
+		"lav":
+			s.v = 20.0
+			lav_v = s.v + 0.2
+			kamera_otur()
+		"kopru":
+			var e: Engel = t_engel.call(Engel.Tur.KOPRU, 60.0)
+			if e != null:
+				e.kopru_sayac[0] = denge.kopru_cokme_suresi - 0.01
+				s.v = e.v + 3.5
+				s.u = parkur.serit_u[0] + 3.0
+				kamera_otur()
+		"gayzer":
+			var e2: Engel = t_engel.call(Engel.Tur.GAYZER, 36.0)
+			if e2 != null:
+				e2.faz = denge.gayzer_uyari - 0.01
+				s.v = e2.v - 3.0
+				kamera_otur()
 
 # Mavi sovalye ile ruhunun ortasindan en x boy px kesit, 2x en yakin komsu buyutme.
 func _kirpim(en: int, boy: int) -> Image:
@@ -389,16 +411,18 @@ func duraklat(d: bool) -> void:
 	duraklatildi_degisti.emit(d)
 
 # Kisa duraksama (hit-stop): simulasyon kisa sure durur, kendiliginden devam eder.
-func duraksat() -> void:
-	if duraklatildi:
+# Birden cok olay ayni karede olursa en uzunu uygulanir (toplanmaz).
+func duraksat(sure: float) -> void:
+	if duraklatildi or sure <= 0.0:
 		return
-	_duraksama = maxf(_duraksama, denge.duraksama_suresi)
+	_duraksama = maxf(_duraksama, sure)
 
 func duraksiyor() -> bool:
 	return _duraksama > 0.0
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 1.0 / 20.0)
+	kare_olaylari.clear()
 	var donuk := _duraksama > 0.0 and not duraklatildi
 	if donuk:
 		# girdi okunmaz: duraksama sirasinda basilan tus bittiginde yeni basilmis sayilir
@@ -463,9 +487,15 @@ func _process(dt: float) -> void:
 			sovalyeler[t].guncelle(dt, girdiler[t * 2], parkur, denge, oyun_acik, lav_v)
 			ruhlar[t].guncelle(dt, girdiler[t * 2 + 1], sovalyeler[t], parkur, denge, oyun_acik)
 			if sovalyeler[t].bitirdi and not bitis_sirasi.has(t):
+				# ayni karede varan iki takim da sira 1 alir (karar 7)
+				var sira := 1 + bitis_sirasi.filter(func(k: int) -> bool:
+						return sovalyeler[k].bitis_suresi < zaman).size()
 				bitis_sirasi.append(t)
 				sovalyeler[t].bitis_suresi = zaman
-				takim_bitirdi.emit(t, bitis_sirasi.size())
+				var bs: Sovalye = sovalyeler[t]
+				_olay_ekle("bitis", t, Vector3(bs.u, bs.v, 0.0), denge.duraksama_bitis, 0.0)
+				titresim.desen(self, t, [0, 1], denge.titresim_bitis_deseni, "bitis")
+				takim_bitirdi.emit(t, sira)
 			if oyun_acik:
 				_olay_sinyalleri(t)
 			_onceki[t] = _durum_ozeti(t, sovalyeler[t])
@@ -475,13 +505,24 @@ func _process(dt: float) -> void:
 	_kamera(dt)
 	_cizim_guncelle()
 
-# Onceki kareyle karsilastirip ses sinyallerini yayar; tutusma ve yanma kisa duraksama verir.
+func _olay_ekle(ad: String, t: int, p: Vector3, duraksama: float, sarsinti: float) -> void:
+	kare_olaylari.append({"ad": ad, "takim": t, "u": p.x, "v": p.y, "z": p.z,
+			"duraksama": duraksama, "sarsinti": sarsinti})
+	if duraksama > 0.0:
+		duraksat(duraksama)
+	if sarsinti > 0.0:
+		_sars(t, sarsinti)
+
+# Onceki kareyle karsilastirip olay kaydi ve ses sinyallerini uretir (plan 2.8.1 tetik efektleri).
 func _olay_sinyalleri(t: int) -> void:
 	var s: Sovalye = sovalyeler[t]
 	var r: Ruh = ruhlar[t]
 	var o: Dictionary = _onceki[t]
+	var d := denge
+	var odun := Vector3(s.u, s.v, s.z + 1.25)
 	if s.yandi and not o["yandi"]:
-		duraksat()
+		_olay_ekle("lavda_yandi", t, Vector3(s.u, s.v, 0.0), d.duraksama_lav, d.sarsinti_lav)
+		titresim.desen(self, t, [0, 1], d.titresim_olum_deseni, "lavda_yandi")
 		takim_yandi.emit(t)
 		return
 	if o["z"] <= 0.0 and s.z > 0.0:
@@ -491,12 +532,15 @@ func _olay_sinyalleri(t: int) -> void:
 	if s.atilma_kalan > o["atilma"]:
 		atildi.emit(t)
 	if s.tutustu and not o["tutustu"]:
-		_sars(t, 6.0)
-		duraksat()
+		_olay_ekle("tutustu", t, odun, d.duraksama_tutusma, d.sarsinti_tutusma)
 		odun_tutustu.emit(t)
 	if r.kurtardi:
+		_olay_ekle("kurtardi", t, odun, d.duraksama_kurtarma, d.sarsinti_kurtarma)
+		titresim.desen(self, t, [0, 1], d.titresim_kurtarma_deseni, "kurtardi")
 		odun_kurtarildi.emit(t)
 	elif o["tutustu"] and not s.tutustu and s.diz_kalan > 0.0:
+		_olay_ekle("yandi_odun", t, odun, d.duraksama_yanma, d.sarsinti_yanma)
+		titresim.desen(self, t, [0, 1], d.titresim_yanma_deseni, "yandi_odun")
 		odun_yandi.emit(t)
 	if o["diz"] > 0.0 and s.diz_kalan <= 0.0:
 		yeni_odun.emit(t)
@@ -504,35 +548,50 @@ func _olay_sinyalleri(t: int) -> void:
 	if isi != o["isi"]:
 		odun_isi_degisti.emit(t, isi)
 	if r.sondurdu:
+		_olay_ekle("sondurdu", t, Vector3(r.patlama_yeri.x, r.patlama_yeri.y, 0.5), 0.0, d.sarsinti_sondurme)
 		sondurdu.emit(t)
 	if r.enerji_yetmedi:
+		_olay_ekle("enerji_yetmedi", t, Vector3(r.u, r.v, r.z), 0.0, 0.0)
 		enerji_yetersiz.emit(t)
+	if r.ruzgar_hazir_degil:
+		_olay_ekle("ruzgar_hazir_degil", t, Vector3(r.u, r.v, r.z), 0.0, 0.0)
+		ruzgar_hazir_degil.emit(t)
 	if r.ruzgar_verdi:
 		ruzgar_verdi.emit(t)
-	if r.birakti:
-		alev_birakti.emit(t)
 	var sunaklar: Array = parkur.sunak_yandi[t]
 	for i in sunaklar.size():
 		if sunaklar[i] and not o["sunak"][i]:
+			_olay_ekle("sunak", t, Vector3(s.u, s.v, 0.0), 0.0, 0.0)
+			titresim.desen(self, t, [0, 1], d.titresim_sunak_deseni, "sunak")
 			sunak_yandi.emit(t, i)
 
 func _sars(t: int, guc: float) -> void:
 	_sarsinti[t] = maxf(_sarsinti[t], guc)
 
-# Yakindaki gayzer puskurmesi ve kopru cokusu kamerayi sarsar, kolu titretir (plan 7.3 / 9.7)
+# Yakindaki gayzer puskurmesi ve kopru cokusu kamerayi sarsar, kolu titretir (plan 7.3 / 9.7).
+# Olay serit basina (engel.olay_serit[t]); yalnizca yakindaki, yanmamis ve bitirmemis takim icin.
 func _olaylar() -> void:
+	var menzil: float = denge.tetik_olay_menzili
 	for e in parkur.engeller:
-		if e.olay == "":
-			continue
 		for t in 2:
+			var ad: String = e.olay_serit[t]
+			if ad == "":
+				continue
 			var s: Sovalye = sovalyeler[t]
-			if s.yandi:
+			if s.yandi or s.bitirdi:
 				continue
 			var uzak: float = absf(e.v - s.v)
-			if uzak < 14.0:
-				var guc: float = 1.0 - uzak / 14.0
-				_sars(t, 3.0 + 4.0 * guc)
-				girdiler[t * 2].titret(0.25 * guc, 0.5 * guc, 0.3)
+			if uzak >= menzil:
+				continue
+			var guc: float = 1.0 - uzak / menzil
+			var yer := Vector3(parkur.serit_u[t] + e.u, e.v, 0.0)
+			if ad == "cokme":
+				_olay_ekle("kopru_coktu", t, yer, 0.0, denge.sarsinti_kopru * (0.5 + 0.5 * guc))
+				kopru_coktu.emit(t)
+			elif ad == "puskurme":
+				_olay_ekle("gayzer", t, yer, 0.0, denge.sarsinti_gayzer * (0.5 + 0.5 * guc))
+				gayzer_puskurdu.emit(t)
+			girdiler[t * 2].titret(0.25 * guc, 0.5 * guc, 0.3)
 
 # Tur basladiginda bagli olan kollar izlenir; hic bagli olmayan kol oyunu durdurmaz.
 func _kollari_izle() -> void:
@@ -576,10 +635,15 @@ func _sonucu_kontrol() -> void:
 	var a: Sovalye = sovalyeler[0]
 	var b: Sovalye = sovalyeler[1]
 	if a.bitirdi and b.bitirdi:
-		var ilk := 0 if a.bitis_suresi <= b.bitis_suresi else 1
-		puan[ilk] = denge.puan_birinci
-		puan[1 - ilk] = denge.puan_ikinci
-		sonuc_metni = "%s takim once vardi" % _ad(ilk)
+		if a.bitis_suresi == b.bitis_suresi:
+			# ayni karede bitis: iki takima da 5 puan (karar 7)
+			puan = [denge.puan_birinci, denge.puan_birinci]
+			sonuc_metni = "Iki takim ayni anda vardi"
+		else:
+			var ilk := 0 if a.bitis_suresi < b.bitis_suresi else 1
+			puan[ilk] = denge.puan_birinci
+			puan[1 - ilk] = denge.puan_ikinci
+			sonuc_metni = "%s takim once vardi" % _ad(ilk)
 	elif a.bitirdi or b.bitirdi:
 		var k := 0 if a.bitirdi else 1
 		puan[k] = denge.puan_birinci
@@ -626,9 +690,6 @@ func _sarsinti_ofseti(guc: float) -> Vector2:
 
 # Kamerayi yumusatmadan hedefine oturtur (tur basi, test, ekran goruntusu).
 func kamera_otur() -> void:
-	if bolunmus:
-		_kamera(1.0)
-		return
 	var kutu := kadraj_kutusu()
 	_olcek_hedef = clampf(minf(TEK_ALAN.size.x / maxf(kutu.size.x, 0.001),
 			TEK_ALAN.size.y / maxf(kutu.size.y, 0.001)), denge.kamera_uzak, denge.kamera_yakin)
@@ -639,9 +700,6 @@ func kamera_otur() -> void:
 func _kamera(dt: float) -> void:
 	for t in 2:
 		_sarsinti[t] = maxf(0.0, _sarsinti[t] - dt * 14.0)
-	if bolunmus:
-		_kamera_bolunmus(dt)
-		return
 	var kutu := kadraj_kutusu()
 	var hedef := kutu.get_center()
 	var istenen := clampf(minf(TEK_ALAN.size.x / maxf(kutu.size.x, 0.001),
@@ -679,7 +737,7 @@ func kadraj_kutusu() -> Rect2:
 		var s: Sovalye = sovalyeler[t]
 		var r: Ruh = ruhlar[t]
 		noktalar.append(_izdusum(s.u, s.v, 0.0))
-		noktalar.append(_izdusum(s.u, s.v, 3.3))        # bas + isi cubugu + "ODUN YANIYOR"
+		noktalar.append(_izdusum(s.u, s.v, 3.6))        # bas + isi cubugu + "ODUN YANIYOR"
 		if not s.bitirdi:
 			noktalar.append(_izdusum(r.u, r.v, denge.ruh_yuksekligi - 1.1))
 			noktalar.append(_izdusum(r.u, r.v, denge.ruh_yuksekligi + 1.0))
@@ -704,66 +762,20 @@ func kadraj_kutusu() -> Rect2:
 		kutu = kutu.expand(p)
 	return kutu.grow(0.4)
 
-# Her yari kendi sovalyesini ve ruhunu, sovalyenin onundeki yolu ve yakinsa lavi kadrajlar.
-# Takim yanmis / bitirmisse yalnizca sovalyenin kaldigi yer.
-func _kamera_bolunmus(dt: float) -> void:
-	for t in 2:
-		var s: Sovalye = sovalyeler[t]
-		var r: Ruh = ruhlar[t]
-		var noktalar := [_izdusum(s.u, s.v, 0.0), _izdusum(s.u, s.v, 2.2)]
-		if not (s.yandi or s.bitirdi):
-			noktalar.append(_izdusum(r.u, r.v, 0.0))
-			noktalar.append(_izdusum(r.u, r.v, r.z + 0.6))
-			noktalar.append(_izdusum(s.u, s.v + denge.bolunmus_ileri_gorus, 0.0))
-			var arka := s.v - denge.bolunmus_geri_gorus
-			if zaman >= denge.lav_gecikmesi and s.v - lav_v < denge.bolunmus_lav_gorus:
-				arka = minf(arka, lav_v - 1.0)
-			noktalar.append(_izdusum(s.u, arka, 0.0))
-		var kutu := Rect2(noktalar[0], Vector2.ZERO)
-		for p in noktalar:
-			kutu = kutu.expand(p)
-		var hedef := kutu.get_center()
-		var hedef_olcek := minf(YARI_ALAN.size.x / maxf(kutu.size.x, 0.001),
-				YARI_ALAN.size.y / maxf(kutu.size.y, 0.001))
-		hedef_olcek = clampf(hedef_olcek, denge.bolunmus_uzak, denge.bolunmus_yakin)
-		yari_olcek[t] = lerpf(yari_olcek[t], hedef_olcek, minf(1.0, dt * 3.0))
-		_yari_merkez[t] = _yari_merkez[t].lerp(hedef, minf(1.0, dt * denge.kamera_yumusatma))
-		# kam_px kuresel ekran pikseli cinsinden: yarinin kadraj alaninin ortasina oturur
-		var ekran_merkez := Vector2(YARI_EN * t, 0.0) + YARI_ALAN.get_center()
-		yari_kam_px[t] = (_yari_merkez[t] * yari_olcek[t] - ekran_merkez
-				+ _sarsinti_ofseti(_sarsinti[t])).round()
-	# tek ekran degiskenleri de dolu kalsin (yari 0)
-	olcek = yari_olcek[0]
-	kam_px = yari_kam_px[0]
-
-# Yarinin dunyada gordugu v araligi (engel listesini kisaltmak icin)
-func _yari_v(t: int) -> Vector2:
-	var ol: float = yari_olcek[t] if bolunmus else olcek
-	var kp: Vector2 = yari_kam_px[t] if bolunmus else kam_px
-	var en := YARI_EN if bolunmus else 1920.0
-	var merkez_px := Vector2(en * t + en * 0.5, 540.0)
-	var p := (merkez_px + kp) / ol
+# Zemin golgelendiricisinin gorunur v araligi (engel listesini kisaltmak icin): x = orta v, y = menzil.
+func _gorunur_v() -> Vector2:
+	var p := (Vector2(960.0, 540.0) + kam_px) / olcek
 	var v_merkez := (p.x / IX - p.y / IY) * 0.5
-	var menzil := (en * 0.5 / IX + 540.0 / IY) * 0.5 / ol + 6.0
+	var menzil := (960.0 / IX + 540.0 / IY) * 0.5 / olcek + 6.0
 	return Vector2(v_merkez, menzil)
 
 func _cizim_guncelle() -> void:
-	for i in _malzemeler.size():
-		var m: ShaderMaterial = _malzemeler[i]
-		var kutular: Array
-		if bolunmus:
-			var vm := _yari_v(i)
-			kutular = _kutular(vm.x, vm.y)
-			m.set_shader_parameter("kam_px", yari_kam_px[i])
-			m.set_shader_parameter("olcek", yari_olcek[i])
-		else:
-			var vm0 := _yari_v(0)
-			kutular = _kutular(vm0.x, vm0.y)
-			m.set_shader_parameter("kam_px", kam_px)
-			m.set_shader_parameter("olcek", olcek)
-		_engelleri_yukle(kutular, _engel_imgler[i], _engel_doklar[i], m)
-		m.set_shader_parameter("lav_v", lav_v)
-		m.set_shader_parameter("zaman", zaman)
+	var vm := _gorunur_v()
+	_mat.set_shader_parameter("kam_px", kam_px)
+	_mat.set_shader_parameter("olcek", olcek)
+	_engelleri_yukle(_kutular(vm.x, vm.y), _engel_img, _engel_dok, _mat)
+	_mat.set_shader_parameter("lav_v", lav_v)
+	_mat.set_shader_parameter("zaman", zaman)
 
 func _kutular(v_merkez: float, menzil: float) -> Array:
 	var hedefler := [ruhlar[0].hedef, ruhlar[1].hedef]

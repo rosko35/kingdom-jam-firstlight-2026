@@ -23,12 +23,8 @@ var sonuk := [0.0, 0.0]
 var kopru_sayac := [-1.0, -1.0]
 var kopru_coktu := [false, false]
 var halka_vurdu := [false, false]
-var olay := ""            # bu kare olan sey: "puskurme" / "cokme" (kamera sarsintisi icin)
+var olay_serit := ["", ""]  # bu kare serit basina olan sey: "puskurme" / "cokme"
 
-# Plan 12 (karsi seride mudahale): ruhun biraktigi gecici alev.
-# omur < 0 -> kalici engel. sadece_serit < 0 -> iki seritte de var.
-var omur := -1.0
-var sadece_serit := -1
 var _onceki_gayzer := [false, false]
 
 func _init(p_tur: int, p_v: float, p_u := 0.0, p_en := 3.0, p_boy := 1.5, p_kimlik := 0) -> void:
@@ -40,17 +36,9 @@ func _init(p_tur: int, p_v: float, p_u := 0.0, p_en := 3.0, p_boy := 1.5, p_kiml
 	kimlik = p_kimlik
 	top_u = -p_en * 0.5
 
-func bitti() -> bool:
-	return omur >= 0.0 and omur <= 0.0
-
-func gecici() -> bool:
-	return sadece_serit >= 0
-
 func guncelle(dt: float, d: Denge) -> void:
 	faz += dt
-	olay = ""
-	if omur > 0.0:
-		omur = maxf(0.0, omur - dt)
+	olay_serit = ["", ""]
 	for i in 2:
 		if sonuk[i] > 0.0:
 			sonuk[i] = maxf(0.0, sonuk[i] - dt)
@@ -58,11 +46,11 @@ func guncelle(dt: float, d: Denge) -> void:
 			kopru_sayac[i] += dt
 			if kopru_sayac[i] >= d.kopru_cokme_suresi:
 				kopru_coktu[i] = true
-				olay = "cokme"
+				olay_serit[i] = "cokme"
 		if tur == Tur.GAYZER:
 			var puskuruyor := durum(i, d) > 0.75
 			if puskuruyor and not _onceki_gayzer[i]:
-				olay = "puskurme"
+				olay_serit[i] = "puskurme"
 			_onceki_gayzer[i] = puskuruyor
 	match tur:
 		Tur.ATES_TOPU:
@@ -88,10 +76,6 @@ func guncelle(dt: float, d: Denge) -> void:
 
 # Golgelendiriciye gidecek durum: 0 sonuk .. 1 tam etkin
 func durum(serit: int, d: Denge) -> float:
-	if sadece_serit >= 0 and serit != sadece_serit:
-		return 0.0
-	if bitti():
-		return 0.0
 	match tur:
 		Tur.ALEV_DUVARI:
 			if sonuk[serit] <= 0.0:
@@ -147,8 +131,6 @@ func sutun(serit: int, d: Denge) -> Vector2:
 
 # Golgelendirici kutulari: [tur, umin, vmin, umax, vmax, durum, boy, taban, hedef]
 func kutular(serit_u: float, serit: int, d: Denge, hedef := false) -> Array:
-	if sadece_serit >= 0 and serit != sadece_serit:
-		return []
 	var dur := durum(serit, d)
 	var sut := sutun(serit, d)
 	var h := 1.0 if hedef else 0.0
@@ -160,10 +142,10 @@ func kutular(serit_u: float, serit: int, d: Denge, hedef := false) -> Array:
 		Tur.KOR_YAGMURU:
 			if dur <= 0.0:
 				return []
-			var r2 := 1.3
+			var yc := 1.3
 			var hu := mu + halka_yeri.x
 			var hv := v + halka_yeri.y
-			return [[tur, hu - r2, hv - r2, hu + r2, hv + r2, dur, sut.x, sut.y, h]]
+			return [[tur, hu - yc, hv - yc, hu + yc, hv + yc, dur, sut.x, sut.y, h]]
 		_:
 			return [[tur, mu - en * 0.5, v - boy * 0.5, mu + en * 0.5, v + boy * 0.5,
 					dur, sut.x, sut.y, h]]

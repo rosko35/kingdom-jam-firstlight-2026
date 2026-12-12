@@ -64,7 +64,7 @@ Bunun koda yansimasi (Claude karari, takim degistirebilir):
 ## 1. Ozet
 Cadi her sovalyeye kutsal bir odun verir. Iki takim yan yana iki seritte, alevlerle dolu bir parkurda ayni anda kosar. Sovalye odunu yakmadan bitise tasir; esinin ruhu onundeki alevleri kisa sureligine sondurur. Arkadan lav gelir, yavas kalan takim yanar.
 
-- Tek tur: 75-90 saniye. Oyuncu: 4 (takim basina 1 sovalye + 1 ruh).
+- Tek tur: 45-55 saniye (12 Aralik Ali karari: 240 m / 5 m/sn ~48 sn; eski hedef 75-90 sn bu parkurla tutmuyordu). Oyuncu: 4 (takim basina 1 sovalye + 1 ruh).
 - Takim renkleri: mavi / kirmizi.
 
 Planin varsayimlari (takim farkli karar verirse ilgili bolum degisir):
@@ -79,7 +79,7 @@ Planin varsayimlari (takim farkli karar verirse ilgili bolum degisir):
 - Hareket: sol analog cubukla 8 yonlu kosu. Kendi seridinin disina cikamaz.
 - Sicrama: zemindeki bosluklari ve alcak alevleri asar. Sabit yukseklik, havada yon kontrolu var.
 - Atilma: kisa, hizli ileri hamle. Alevin icinden gecirir ama odunu isitir; bekleme suresi var.
-- Odunu sarma: basili tutuldugunda odunu pelerinine sarar: isinma yariya iner, kosu hizi %40 duser.
+- ~~Odunu sarma~~ 12 Aralik Ali karari: R2 oyundan kaldirildi, sarma yok.
 
 ### 2.2 Kutsal odun (isi gostergesi)
 - Isi 0-100. Alev alaninin icindeyken artar, disindayken yavasca duser.
@@ -90,11 +90,10 @@ Planin varsayimlari (takim farkli karar verirse ilgili bolum degisir):
 ### 2.3 Ruh
 - Hareket: serbest ucar, engellerden ve bosluklardan etkilenmez. Sovalyeden en fazla 12 m uzaklasabilir; bag gerilir ve geri ceker.
 - Sondurme: yakinindaki alevi 3 saniye sondurur. Her kullanim enerji harcar; enerji kendiliginden dolar.
-- Odunu kurtarma: ayni tus, tutusmus odunun yanindayken odunu sondurur. Enerji harcamaz, 4 saniye bekleme suresi var.
+- Odunu kurtarma: ayni tus, tutusmus odunun yanindayken odunu sondurur. Enerji harcamaz, 6 saniye bekleme suresi var.
 - Ruh ruzgari: enerji tam doluyken kullanilir; sovalyeye 2 saniye %30 hiz verir, enerjinin tamamini harcar.
-- Alev tasima (12. bolumden alindi, 12 Aralik takim karari): sondurdugu alevin korunu alir. R2 ile, RAKIP seridin
-  uzerindeyken birakir; orada 6 sn yasayan bir alev duvari olusur. Kendi seridine birakamaz. Kor 10 sn sonra soner.
-  Bedeli konumdur: saldirmak icin ruh bag sinirina kadar uzaklasir, o sure boyunca kendi odununu kurtaramaz.
+- ~~Alev tasima~~ 12 Aralik Ali karari: R2 oyundan kaldirildi, ruh alev tasimaz ve rakip seride birakmaz.
+  Rekabet yalnizca yaristir.
 
 ### 2.4 Engeller (yalnizca bu alti engel var)
 | Engel | Davranis | Nasil asilir |
@@ -110,7 +109,7 @@ Planin varsayimlari (takim farkli karar verirse ilgili bolum degisir):
 - Baslangictan 8 saniye sonra parkurun basindan ilerlemeye baslar, iki seritte ayni hizadadir.
 - Hizi parkur boyunca artar; hatasiz kosan sovalye her zaman onunde kalabilir.
 - Sovalyeye degdigi an o takim yanar ve turu kaybeder.
-- Ondeki lavi ceker: lav, ondeki sovalyenin 32 m'den fazla gerisinde kalamaz; gerekirse hizlanip arayi kapatir. Boylece iki sovalye hep ayni ekrana sigar.
+- Ondeki lavi ceker: lav, ondeki sovalyenin 24 m'den fazla gerisinde kalamaz; gerekirse hizlanip arayi kapatir. Boylece iki sovalye hep ayni ekrana sigar.
 - Lav yaklastikca o takimin seridi kizarir, gurleme sesi yukselir, kol titrer.
 
 ### 2.6 Sunaklar
@@ -123,6 +122,8 @@ Parkur 3 bolum; her bolumun sonunda her seritte bir sunak. Sovalye gecince sunak
 | Bitise ikinci varan takim | Kaybeder ama tamamlamistir | 2 |
 | Lavda yanan takim | Kaybeder | 0 |
 | Iki takim da yanarsa | Daha uzaga giden kazanir | Kazanan 1, diger 0 |
+| Ayni karede bitis | Beraberlik | Ikisine de 5 |
+| Ayni yerde yanma | Beraberlik | Ikisine de 1 |
 
 12 Aralik takim karari: bitirmek acik ara en degerli sonuc olsun diye puanlar 3/1/0/2'den 5/2/0/1'e cekildi.
 
@@ -132,8 +133,16 @@ Parkur 3 bolum; her bolumun sonunda her seritte bir sunak. Sovalye gecince sunak
 | Sol analog | Kosu | Ucus |
 | Carpi | Sicrama | Sondurme / odunu kurtarma |
 | Kare | Atilma | Ruh ruzgari |
-| R2 | Odunu sarma (basili) | Tasinan alevi karsi seride birak |
 | Options | Duraklat | Duraklat |
+
+Kontrol notu (12 Aralik Ali karari): R2 kaldirildi; oyun Sol analog, Carpi, Kare ve Options ile oynanir.
+
+### 2.8.1 Tetik efektleri (12 Aralik Ali karari)
+Her onemli olay ekranda, kolda ve seste ANINDA ve ayri ayri okunur. En az su anlarin her biri kendine ait,
+digerleriyle karismayan bir geri bildirim alir: odun tutustu, odun yandi (sersemleme), ruh odunu kurtardi,
+ruh alev sondurdu, enerji yetmedi, sunak yandi, bitise varis, lavda yanma, kopru coktu, gayzer puskurdu.
+Kurtarma ve sondurme ani ozellikle belirgin olur (plan 8: buhar patlamasi sondurmenin en onemli gorsel karsiligi).
+Araclar: ASCII parcacik, kisa duraksama, ekran sarsintisi, figur ustunde kisa yazi/simge, kol titresimi, ses sinyali.
 
 ### 2.9 Baslangic denge degerleri
 Ilk deneme degerleri; ilk oynanabilir surumden sonra takim oynayarak ayarlar. Hepsi tek bir kaynak dosyasinda (or. `denge.tres`) tutulur, koda gomulmez.
@@ -143,7 +152,7 @@ Ilk deneme degerleri; ilk oynanabilir surumden sonra takim oynayarak ayarlar. He
 | Parkur uzunlugu | 240 m (3 bolum x 80 m) |
 | Serit genisligi | 8 m |
 | Sovalye kosu hizi | 5 m/sn |
-| Atilma | 12 m/sn, 0,25 sn surer, 1,2 sn bekleme, oduna +20 isi |
+| Atilma | 12 m/sn, 0,25 sn surer, 2,0 sn bekleme, oduna +20 isi (12 Aralik: 1,2 sn'de atilma spami en hizli stratejiydi) |
 | Sicrama | 1,2 m yukseklik, yaklasik 3 m mesafe |
 | Odun isinmasi | Alev icinde +85/sn, kizgin zeminde +26/sn, disarida -9/sn (12 Aralik denemesinden sonra; onceki 60/15/-15 cok kolaydi) |
 | Tutusma suresi | 3 sn |
@@ -153,10 +162,8 @@ Ilk deneme degerleri; ilk oynanabilir surumden sonra takim oynayarak ayarlar. He
 | Sondurme | 2,5 m menzil, alev 3 sn sonuk kalir, 30 enerji (12 Aralik denemesi) |
 | Odunu kurtarma | Isi 50'ye iner, enerji harcamaz, 6 sn bekleme (12 Aralik: 4 sn'de ruh odunu olumsuz kiliyordu) |
 | Ruh ruzgari | 2 sn, +%30 hiz, enerjinin tamami |
-| Alev tasima | Kor 10 sn yasar; birakilan alev 6 sn, 3 m en, 2,5 m derinlik |
-| Odunu sarma | Isinma yariya, kosu hizi -%40 |
 | Ruh enerjisi | 100 ust sinir, +7/sn dolum (12 Aralik: +12 ile ruh her engeli sonduruyordu) |
-| Lav | 8 sn gecikme, 3 m/sn ile baslar, bitiste 5,1 m/sn (kosu hizinin ustu: son bolum gercek tehdit) |
+| Lav | 8 sn gecikme, 3 m/sn ile baslar, bitiste 6,0 m/sn (12 Aralik: 5,1'de lav yalnizca 24 m kuraliyla ilerliyordu, tehdit degildi) |
 | Lavin ondekine en fazla uzakligi | 24 m (12 Aralik: 32 m'de geri kalan takim hic cezalanmiyordu) |
 | Kamera olcegi (px/birim; ASCII surumde ortografik size yerine) | Sovalyeler yan yanayken 80, en acik durumda 34 (0.2) |
 
@@ -211,7 +218,7 @@ Sureler toplam yaklasik 20 saatlik calismaya gore; jam suresi farkliysa oranlar 
 **Asama 2 - Cekirdek dongu (5 saat)**
 - Odun isi sistemi: isinma, soguma, tutusma, 3 sn sayac, yaninca 2,5 sn bekleme ve yeni odun. (A)
 - Ruhun sondurmesi, enerji, odunu kurtarma, ruh ruzgari. (A)
-- Lav: ilerleyen alan, hiz egrisi, ondekine 32 m siniri, degince takimi eleme. (B)
+- Lav: ilerleyen alan, hiz egrisi, ondekine 24 m siniri, degince takimi eleme. (B)
 - Sunaklar, bitis cizgisi, tur akisi: geri sayim -> oyun -> sonuc -> puan. (B)
 - Sovalye ve ruhun son modelleri, iskelet ve ilk uc animasyon: bekleme, kosu, sicrama. (C)
 - Gostergeler: odun isisi, ruh enerjisi, lav mesafesi, ilerleme cubugu. (D)
@@ -316,10 +323,9 @@ Tum animasyonlarda sol el odunu gogse yakin tutar; odun sol el kemigine baglidir
 | Sicrama: havada | Evet | Bacaklar toplu, pelerin dalgalanir. | Sart |
 | Sicrama: inis | Hayir | 0,2 sn dizleri kirarak yere basma. | Sart |
 | Atilma | Hayir | Omuz onde, pelerinle yuzunu kapatarak ileri firlama. | Sart |
-| Odunu sarma | Evet | Pelerini odunun ustune kapatip kambur, yavas yuruyus. | Sart |
 | Odun tutustu | Evet | Odunu kol boyu uzakta tutup telasla kosma. | Sart |
 | Lavda olum | Hayir | Geriye sendeleyip lavda kaybolma; odunu havaya kaldirir. | Sart |
-| Odun yandi | Hayir | Kule bakip dizlerinin ustune cokme (1 sn). | Iyi olur |
+| Odun yandi | Hayir | Kule bakip dizlerinin ustune cokme; diz cokme (2,5 sn) boyunca SERSEMLEME: basinin ustunde donen yildiz/kivilcim halkasi ve sallanan bas, sersemledigi uzaktan okunur (12 Aralik Ali karari). | Sart |
 | Yeni odunu alma | Hayir | Onunde beliren odunu yakalayip ayaga kalkma (1,5 sn). | Iyi olur |
 | Zafer | Evet | Odunu basinin ustune kaldirma. | Iyi olur |
 | Yenilgi | Evet | Yere cokup basini egme. | Iyi olur |
@@ -379,7 +385,6 @@ Bicim: kisa efektler `.wav`, muzik ve ortam donguleri `.ogg`. Sik calan seslerin
 | Sicrama | Kalkis | Kisa efor sesi + kumas hisirtisi. |
 | Inis | Yere basinca | Agir zirh tok sesi. |
 | Atilma | Atilma ani | Hizli "vuss" + pelerin. |
-| Odunu sarma | R2 basilinca / birakilinca | Kumas sarma, kumas acma. |
 | Aci sesi | Aleve degince | Kisa inleme; 2 cesit. |
 | Lavda olum | Lav yakalayinca | Ciglik + cizirti, sonu boguk. |
 
@@ -474,7 +479,7 @@ Bicim: kisa efektler `.wav`, muzik ve ortam donguleri `.ogg`. Sik calan seslerin
 - Oyun, disa aktarilmis haliyle baska bir bilgisayarda aciliyor.
 
 ## 12. Sure kalirsa (takim acikca istemeden yapilmaz)
-- ~~Karsi seride mudahale~~ 12 Aralik'ta takim istedi, YAPILDI; artik 2.3'te tanimli.
+- ~~Karsi seride mudahale~~ 12 Aralik'ta yapildi, ayni gun Ali'nin karariyla R2 ile birlikte kaldirildi.
 - Ikinci parkur duzeni: ayni engellerle farkli dizilim.
 - Cadinin mudahalesi: geride kalan takimin onundeki bir alevi sondurur ya da ondekinin onune kor yagdirir.
 
@@ -490,7 +495,7 @@ Hazir varlik kullanilacaksa once paketin lisansi ve jam kurallarinin izin verip 
 1. Hedef platform: Teknik bolumu WebGL/itch.io diyor; plan 4 DualSense, kol titresimi ve "baska bir bilgisayarda acilma" uzerine kurulu. Tarayicida 4 kol ve titresim destegi dogrulanmadi.
 2. Sure: plan 20 saatlik calismaya gore; jam 48 saat. Plan "oranlari koruyun" diyor, asama saatleri takvime oturtulmadi.
 3. "1. minigame" ve "puanlar bir sonraki minigame'e aktariliyor": diger minigame'ler ve puanin nereye aktarilacagi planda tanimli degil.
-4. Bosluga / coken koprunun altina dusme cezasi planda yazmiyor. Simdilik "alti lav" (2.4) geregi lava degmis sayiliyor: takim yanar. Takim baska bir ceza isterse soylesin.
+4. ~~Bosluga dusme cezasi~~ 12 Aralik Ali karari: bosluga / coken koprunun altina dusmek lava degmek sayilir, takim yanar. Havadaki (sicrayan) sovalye koprunun cokme sayacini baslatmaz.
 5. Korun sovalyeye carpmasinin sonucu planda yazmiyor. Simdilik oduna tek seferlik isi bindiriyor (`denge.tres` > `kor_carpma_isisi`, varsayilan 30).
 6. Serit ayiricinin genisligi planda yok; simdilik 4 m.
 7. Web disa aktarimda yazi tipi: ASCII atlasi simdilik sistem yazi tipinden (`SF Mono`/`Menlo`) uretiliyor. Tarayicida bu yoktur; tek aralikli bir yazi tipi depoya eklenip `CREDITS.md`'ye yazilmali.

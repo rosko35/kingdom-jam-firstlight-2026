@@ -35,7 +35,8 @@ func _dogrula(ad: String, kosul: bool, ek := "") -> void:
 
 func _initialize() -> void:
 	var d := Denge.new()
-	print("1) Bos parkurda ileri kosu")
+	# Bot "dumduz kos" yerine en serin noktaya kayar: parkur artik dumduz gecilemiyor (plan 2.10), test beceriyi olcer.
+	print("1) Parkurda otopilotla ileri kosu (engellerden kacarak)")
 	var p := Parkur.new(d)
 	var s := Sovalye.new(0, p.serit_u[0])
 	var r := Ruh.new(0, p.serit_u[0])
@@ -61,8 +62,8 @@ func _initialize() -> void:
 				en_iyi = cu
 		gs._yon = Vector2(clampf((en_iyi - s.u) * 1.5, -1.0, 1.0), -1.0).normalized()
 		# ruh sovalyenin yaninda kalir ve odun tutusunca kurtarir
-		gr._yon = Vector2(0.0, -1.0) if r.v < s.v + 1.0 else Vector2.ZERO
-		gr._yeni["a"] = s.tutustu
+		gr._yon = Vector2(0.0, -1.0) if r.v < s.v + 3.0 else Vector2.ZERO
+		gr._yeni["a"] = s.tutustu or (r.hedef != null and r.hedef.v < s.v + 4.0)   # tutusan odunu kurtarir, onundeki alevi sondurur
 		p.guncelle(dt)
 		s.guncelle(dt, gs, p, d, true, lav)
 		r.guncelle(dt, gr, s, p, d, true)
@@ -108,6 +109,48 @@ func _initialize() -> void:
 			"isi=%.0f" % s3.isi)
 	_dogrula("kurtarma enerji harcamadi", r3.enerji > 99.0, "enerji=%.0f" % r3.enerji)
 
+	print("3b) Kurtarmadan sonra alevde ikinci tutusma (bilinen davranis: bekleme > tutusma suresi)")
+	var p3b := Parkur.new(d)
+	var s3b := Sovalye.new(0, p3b.serit_u[0])
+	var r3b := Ruh.new(0, p3b.serit_u[0])
+	var g3b := SahteGirdi.new()
+	var gr3b := SahteGirdi.new()
+	s3b.v = 12.0
+	s3b.u = p3b.serit_u[0] - 2.0
+	r3b.v = 12.0
+	r3b.u = p3b.serit_u[0] - 2.0
+	var t3b := 0.0
+	while t3b < 3.0 and not s3b.tutustu:
+		p3b.guncelle(dt)
+		s3b.guncelle(dt, g3b, p3b, d, true, -100.0)
+		r3b.guncelle(dt, gr3b, s3b, p3b, d, true)
+		t3b += dt
+	gr3b._yeni["a"] = true
+	r3b.guncelle(dt, gr3b, s3b, p3b, d, true)
+	var kurtarma_ok := r3b.kurtardi and not s3b.tutustu
+	var ikinci := 0.0
+	while ikinci < 3.0 and not s3b.tutustu:
+		p3b.guncelle(dt)
+		s3b.guncelle(dt, g3b, p3b, d, true, -100.0)
+		r3b.guncelle(dt, gr3b, s3b, p3b, d, true)
+		ikinci += dt
+	_dogrula("kurtarma calisti, sonra alevde ~0,59 sn'de yeniden tutustu",
+			kurtarma_ok and s3b.tutustu and absf(ikinci - (100.0 - d.kurtarma_isisi) / d.alev_isinmasi) < 0.1,
+			"ikinci tutusma %.2f sn sonra" % ikinci)
+	var bekleme_burada := r3b.kurtarma_bekleme
+	var yanma := 0.0
+	while yanma < d.tutusma_suresi + 1.0 and s3b.diz_kalan <= 0.0:
+		gr3b._yeni["a"] = true        # ruh basiyor ama bekleme suruyor
+		p3b.guncelle(dt)
+		s3b.guncelle(dt, g3b, p3b, d, true, -100.0)
+		r3b.guncelle(dt, gr3b, s3b, p3b, d, true)
+		yanma += dt
+	print("  [BILGI] ikinci tutusmada ruh bekleme %.2f sn > tutusma suresi %.1f sn: kurtarilamaz (karar Ali'de, kart 7.3)"
+			% [bekleme_burada, d.tutusma_suresi])
+	_dogrula("kurtarma beklemesi suruyorken ikinci tutusma kurtarilamaz ve odun yanar",
+			bekleme_burada > d.tutusma_suresi and s3b.diz_kalan > 0.0 and absf(yanma - d.tutusma_suresi) < 0.2,
+			"bekleme=%.2f yanma=%.2f diz=%.2f" % [bekleme_burada, yanma, s3b.diz_kalan])
+
 	print("4) Kurtarilmazsa odun yanar, sovalye diz coker")
 	var p4 := Parkur.new(d)
 	var s4 := Sovalye.new(0, p4.serit_u[0])
@@ -122,7 +165,7 @@ func _initialize() -> void:
 	_dogrula("odun yandi ve diz cokme basladi", s4.diz_kalan > 0.0, "t=%.2f" % t4)
 	_dogrula("bekleme 2,5 sn", absf(s4.diz_kalan - d.yeni_odun_beklemesi) < 0.1, "%.2f" % s4.diz_kalan)
 
-	print("5) Ruh alevi sondurur, enerji 25 duser")
+	print("5) Ruh alevi sondurur, enerji sondurme_enerjisi kadar duser")
 	var p5 := Parkur.new(d)
 	var s5 := Sovalye.new(0, p5.serit_u[0])
 	var r5 := Ruh.new(0, p5.serit_u[0])
@@ -135,7 +178,8 @@ func _initialize() -> void:
 	r5.guncelle(dt, gr5, s5, p5, d, true)
 	var duvar: Engel = p5.engeller[0]
 	_dogrula("alev sonduruldu", duvar.durum(0, d) < 1.0, "durum=%.2f" % duvar.durum(0, d))
-	_dogrula("enerji 25 dustu", once - r5.enerji > 24.0, "fark=%.1f" % (once - r5.enerji))
+	_dogrula("enerji sondurme_enerjisi kadar dustu", absf((once - r5.enerji) - d.sondurme_enerjisi) < 0.5,
+			"fark=%.1f beklenen=%.1f" % [once - r5.enerji, d.sondurme_enerjisi])
 	_dogrula("karsi seride dokunmadi", duvar.durum(1, d) >= 1.0)
 
 	print("6) Ruh bagi 12 m")
@@ -179,65 +223,213 @@ func _initialize() -> void:
 
 	print("")
 
-	print("10) Karsi seride alev birakma (plan 12)")
-	var p10 := Parkur.new(d)
-	var s10 := Sovalye.new(0, p10.serit_u[0])
-	var r10 := Ruh.new(0, p10.serit_u[0])
-	var g10 := SahteGirdi.new()
-	# ruhu 1. bolumun ilk alev duvarinin yanina getir
-	s10.v = 12.0
-	r10.v = 12.0
-	r10.u = p10.serit_u[0]
-	var engel_sayisi := p10.engeller.size()
-	g10._yeni["a"] = true
-	r10.guncelle(1.0 / 60.0, g10, s10, p10, d, true)
-	_dogrula("sonduren ruh alevi tasir", r10.tasiyor, "tasiyor=%s" % r10.tasiyor)
+	print("10) Sag tetik tusu yok (karar 17): girdide, okumada, ruhta")
+	var tetik_var := false
+	for duzen in Girdi.DUZEN:
+		if duzen.has("r" + "2"):
+			tetik_var = true
+	var g10 := Girdi.new(0, 0)
+	g10.guncelle()
+	_dogrula("Girdi.DUZEN'de sag tetik tusu yok", not tetik_var)
+	_dogrula("Girdi tus tablosunda sag tetik tusu yok", not g10._basili.has("r" + "2"))
+	var yasak := "JOY_AXIS_" + "TRIGGER_RIGHT"
+	var bulunan := ""
+	var dizin := DirAccess.open("res://betikler")
+	if dizin != null:
+		for f in dizin.get_files():
+			if f.ends_with(".gd") and FileAccess.get_file_as_string("res://betikler/" + f).contains(yasak):
+				bulunan += f + " "
+	_dogrula("sag tetik ekseni hic okunmuyor", dizin != null and bulunan == "", bulunan)
 
-	# kendi seridinde birakmak islemez
-	g10._yeni["r2"] = true
-	r10.guncelle(1.0 / 60.0, g10, s10, p10, d, true)
-	_dogrula("kendi seridine birakilamaz",
-			r10.tasiyor and p10.engeller.size() == engel_sayisi)
-
-	# karsi seride gecip birak
-	r10.u = p10.serit_u[1] - 1.0
-	s10.u = p10.serit_u[0] + 3.5            # bag sinirini zorlamasin
-	g10._yeni["r2"] = true
-	r10.guncelle(1.0 / 60.0, g10, s10, p10, d, true)
-	_dogrula("karsi seride birakilir",
-			not r10.tasiyor and p10.engeller.size() == engel_sayisi + 1,
-			"engel %d -> %d" % [engel_sayisi, p10.engeller.size()])
-
-	var yeni_e: Engel = p10.engeller[p10.engeller.size() - 1]
-	_dogrula("birakilan alev yalnizca karsi seritte",
-			yeni_e.durum(1, d) > 0.0 and yeni_e.durum(0, d) == 0.0)
-	_dogrula("birakilan alev rakip odunu isitir",
-			p10.isi_orani(1, yeni_e.u + p10.serit_u[1], yeni_e.v, 0.0) > 0.0)
-	_dogrula("birakilan alev kendi seridini isitmaz",
-			p10.isi_orani(0, yeni_e.u + p10.serit_u[0], yeni_e.v, 0.0) == 0.0)
-
-	# rakip ruh sondurebilir
-	_dogrula("rakip ruh birakilan alevi sondurebilir", yeni_e.sondurulebilir(1, d))
-
-	# omru dolunca silinir
-	var ts := 0.0
-	while ts < d.birakilan_alev_omru + 0.5 and p10.engeller.size() > engel_sayisi:
-		p10.guncelle(1.0 / 60.0)
-		ts += 1.0 / 60.0
-	_dogrula("birakilan alev omru dolunca silinir",
-			p10.engeller.size() == engel_sayisi, "ts=%.1f" % ts)
-
-	print("11) Tasinan kor kendiliginden soner")
-	var r11 := Ruh.new(0, p10.serit_u[0])
-	r11.tasiyor = true
-	r11.tasima_kalan = d.tasima_omru
+	print("11) Sondurme yeni engel uretmez (sondurme sonrasi engel sayisi ayni)")
+	var p11 := Parkur.new(d)
+	var s11 := Sovalye.new(0, p11.serit_u[0])
+	var r11 := Ruh.new(0, p11.serit_u[0])
 	var g11 := SahteGirdi.new()
-	var ts2 := 0.0
-	while ts2 < d.tasima_omru + 1.0 and r11.tasiyor:
-		r11.guncelle(1.0 / 60.0, g11, s10, p10, d, true)
-		ts2 += 1.0 / 60.0
-	_dogrula("tasinan kor %.0f sn sonra soner" % d.tasima_omru,
-			not r11.tasiyor and ts2 > d.tasima_omru - 0.5, "ts=%.1f" % ts2)
+	s11.v = 12.0
+	r11.v = 12.0
+	r11.u = p11.serit_u[0]
+	var engel_sayisi := p11.engeller.size()
+	g11._yeni["a"] = true
+	r11.guncelle(dt, g11, s11, p11, d, true)
+	_dogrula("sondurme oldu", r11.sondurdu)
+	_dogrula("sondurme sonrasi engel sayisi ayni", p11.engeller.size() == engel_sayisi)
+	for i in 600:
+		p11.guncelle(dt)
+	_dogrula("10 sn sonra da engel sayisi ayni", p11.engeller.size() == engel_sayisi,
+			"%d -> %d" % [engel_sayisi, p11.engeller.size()])
+
+	print("12) Sunak: isi sifirlanir, ruh enerjisi dolar (plan 2.6)")
+	var p12 := Parkur.new(d)
+	var s12 := Sovalye.new(0, p12.serit_u[0])
+	var r12 := Ruh.new(0, p12.serit_u[0])
+	var s12b := Sovalye.new(1, p12.serit_u[1])
+	var r12b := Ruh.new(1, p12.serit_u[1])
+	var g12 := SahteGirdi.new()
+	var gr12 := SahteGirdi.new()
+	p12.engeller.clear()
+	s12.v = p12.sunaklar[0] - 0.1
+	s12.onceki_v = s12.v
+	s12.u = p12.serit_u[0]
+	s12.isi = 70.0
+	r12.enerji = 20.0
+	r12.v = s12.v
+	r12b.enerji = 20.0
+	g12._yon = Vector2(0.0, -1.0)
+	for i in 4:
+		s12.guncelle(dt, g12, p12, d, true, -100.0)
+		r12.guncelle(dt, gr12, s12, p12, d, true)
+		r12b.guncelle(dt, gr12, s12b, p12, d, true)
+	_dogrula("sunaktan gecince isi sifirlandi", s12.v > p12.sunaklar[0] and s12.isi == 0.0,
+			"v=%.2f isi=%.1f" % [s12.v, s12.isi])
+	_dogrula("sunak ruhun enerjisini doldurdu", r12.enerji >= d.enerji_ust_siniri - 0.001, "%.1f" % r12.enerji)
+	_dogrula("rakip ruh etkilenmedi", r12b.enerji <= 20.0 + d.enerji_dolumu * dt * 4.0 + 0.001, "%.1f" % r12b.enerji)
+	# tutusmus odun sunakta sonar (plan 2.6), 'kurtardi' sayilmaz
+	var p12c := Parkur.new(d)
+	p12c.engeller.clear()
+	var s12c := Sovalye.new(0, p12c.serit_u[0])
+	s12c.v = p12c.sunaklar[0] - 0.1
+	s12c.onceki_v = s12c.v
+	s12c.isi = 100.0
+	s12c.tutustu = true
+	s12c.tutusma_kalan = 2.0
+	for i in 4:
+		s12c.guncelle(dt, g12, p12c, d, true, -100.0)
+	_dogrula("tutusmus odun sunakta sonar", not s12c.tutustu and s12c.isi == 0.0 and s12c.tutusma_kalan == 0.0,
+			"tutustu=%s isi=%.1f kalan=%.2f" % [s12c.tutustu, s12c.isi, s12c.tutusma_kalan])
+
+	print("13) Kopru: havadaki sovalye sayaci baslatmaz (karar 8), yerdeki baslatir")
+	var p13k := Parkur.new(d)
+	var kopru: Engel = null
+	for e in p13k.engeller:
+		if e.tur == Engel.Tur.KOPRU and absf(e.v - 60.0) < 0.1:
+			kopru = e
+	_dogrula("v=60'ta kopru var", kopru != null)
+	if kopru != null:
+		p13k.engeller = [kopru]
+		var s13k := Sovalye.new(0, p13k.serit_u[0])
+		var g13k := SahteGirdi.new()
+		g13k._yon = Vector2(0.0, -1.0)
+		g13k._yeni["a"] = true
+		s13k.v = kopru.v - kopru.boy * 0.5 - 1.5
+		s13k.onceki_v = s13k.v
+		var havada_sayac_temiz := true
+		var havada_kare := 0
+		var indi := false
+		var inis_t := 0.0
+		var cokme_t := -1.0
+		var t13 := 0.0
+		while t13 < 5.0 and not s13k.yandi:
+			p13k.guncelle(dt)
+			s13k.guncelle(dt, g13k, p13k, d, true, -100.0)
+			t13 += dt
+			if s13k.z > 0.0:
+				havada_kare += 1
+				if kopru.kopru_sayac[0] >= 0.0:
+					havada_sayac_temiz = false
+			elif not indi and havada_kare > 0:
+				indi = true
+				inis_t = t13
+			if cokme_t < 0.0 and kopru.kopru_coktu[0]:
+				cokme_t = t13
+				_dogrula("cokme aninda sovalye koprunun otesinde ve yanmadi",
+						s13k.v > kopru.v + kopru.boy * 0.5 and not s13k.yandi, "v=%.2f" % s13k.v)
+		_dogrula("sicrarken sayac baslamadi", havada_kare > 10 and havada_sayac_temiz, "kare=%d" % havada_kare)
+		_dogrula("inince sayac basladi, kopru %.1f sn sonra coktu" % d.kopru_cokme_suresi,
+				indi and cokme_t > 0.0 and absf((cokme_t - inis_t) - d.kopru_cokme_suresi) < 0.05,
+				"inis=%.2f cokme=%.2f" % [inis_t, cokme_t])
+		# ustunde duran sovalye (mevcut test 7) hala duser
+		var s13d := Sovalye.new(0, p13k.serit_u[0])
+		var p13d := Parkur.new(d)
+		var g13d := SahteGirdi.new()
+		s13d.v = 60.0
+		for i in 300:
+			p13d.guncelle(dt)
+			s13d.guncelle(dt, g13d, p13d, d, true, -100.0)
+			if s13d.yandi:
+				break
+		_dogrula("koprude duran sovalye 1,5 sn sonra duser ve yanar", s13d.yandi)
+
+	print("14) Ruh durumu: kurtarma / sondurme")
+	var p14 := Parkur.new(d)
+	var s14 := Sovalye.new(0, p14.serit_u[0])
+	var r14 := Ruh.new(0, p14.serit_u[0])
+	var g14 := SahteGirdi.new()
+	s14.v = 12.0
+	s14.tutustu = true
+	s14.tutusma_kalan = 2.0
+	r14.v = 12.0
+	r14.u = s14.u
+	g14._yeni["a"] = true
+	r14.guncelle(dt, g14, s14, p14, d, true)
+	_dogrula("kurtarma oldu ve ruh.durum == kurtarma", r14.kurtardi and r14.durum == "kurtarma", r14.durum)
+	var r14b := Ruh.new(0, p14.serit_u[0])
+	var s14b := Sovalye.new(0, p14.serit_u[0])
+	s14b.v = 12.0
+	r14b.v = 12.0
+	r14b.u = p14.serit_u[0]
+	g14._yeni["a"] = true
+	r14b.guncelle(dt, g14, s14b, p14, d, true)
+	_dogrula("sondurme oldu ve ruh.durum == sondurme", r14b.sondurdu and r14b.durum == "sondurme", r14b.durum)
+
+	print("15) Kare, enerji dolu degilken: ruzgar_hazir_degil, enerji_yetmedi degil")
+	var r15 := Ruh.new(0, p14.serit_u[0])
+	var s15 := Sovalye.new(0, p14.serit_u[0])
+	r15.enerji = 50.0
+	g14._yeni["b"] = true
+	r15.guncelle(dt, g14, s15, p14, d, true)
+	_dogrula("ruzgar_hazir_degil true", r15.ruzgar_hazir_degil)
+	_dogrula("enerji_yetmedi false", not r15.enerji_yetmedi)
+	_dogrula("ruzgar verilmedi", not r15.ruzgar_verdi)
+
+	print("16) Atilma beklemesi 2,0 sn")
+	_dogrula("denge.atilma_beklemesi == 2.0", absf(d.atilma_beklemesi - 2.0) < 0.0001, "%.2f" % d.atilma_beklemesi)
+
+	print("17) Parkur dizilim kurallari (plan 2.10)")
+	var p13 := Parkur.new(d)
+	var duvar_boy_ok := true
+	var ite_ok := true
+	var kopru_ok := true
+	var kotu := ""
+	for e in p13.engeller:
+		if e.tur == Engel.Tur.ALEV_DUVARI:
+			if absf(e.boy - 3.0) > 0.001:
+				duvar_boy_ok = false
+				kotu += " duvar v=%.0f boy=%.1f" % [e.v, e.boy]
+			# 'ite' duvar (en >= 6) serit ortasini da kapatir: u=0 kutunun icinde olmali
+			if e.en >= 6.0 and absf(e.u) >= e.en * 0.5:
+				ite_ok = false
+				kotu += " ite v=%.0f u=%.1f en=%.1f" % [e.v, e.u, e.en]
+		elif e.tur == Engel.Tur.KOPRU:
+			if e.boy > 5.0 or e.boy / d.kosu_hizi >= d.kopru_cokme_suresi:
+				kopru_ok = false
+				kotu += " kopru v=%.0f boy=%.1f" % [e.v, e.boy]
+	_dogrula("her alev duvari 3 m derin", duvar_boy_ok, kotu)
+	_dogrula("'ite' duvarlar (en >= 6) serit ortasini kapatir (u=0 kutu icinde)", ite_ok, kotu)
+	_dogrula("kopru boyu <= 5 m ve tam hizda cokme suresinden kisa gecilir", kopru_ok, kotu)
+
+	# u=0'da sabit 5 m/sn kosan, hic kacinmayan oyuncu: isisiz aralik 3 sn'yi gecmemeli.
+	# Engel fazi bilinmedigi icin iki baslangic fazi denenir (0 ve 3 sn).
+	var en_uzun_ara := 0.0
+	var ara_nerede := 0.0
+	for faz0 in [0.0, 3.0]:
+		var p13b := Parkur.new(d)
+		for e in p13b.engeller:
+			e.guncelle(faz0, d)
+		var v13 := 0.0
+		var ara := 0.0
+		while v13 < d.parkur_uzunlugu:
+			p13b.guncelle(dt)
+			if p13b.isi_orani(0, p13b.serit_u[0], v13, 0.0) > 0.0:
+				ara = 0.0
+			else:
+				ara += dt
+				if ara > en_uzun_ara:
+					en_uzun_ara = ara
+					ara_nerede = v13
+			v13 += d.kosu_hizi * dt
+	_dogrula("u=0 sabit kosuda isisiz aralik <= 3 sn", en_uzun_ara <= 3.0,
+			"en uzun %.2f sn (v=%.0f m)" % [en_uzun_ara, ara_nerede])
 
 	if hata == 0:
 		print("TUM TESTLER GECTI")
