@@ -19,6 +19,9 @@ extends Node
 signal caldi(ad: StringName, takim: int)
 
 @export var oyun: Node
+## Olum Dansi'ndaki butun efektlerin ortak kisma ayari (dB). Emirhan 13 Aralik: sesler cok yuksekti, "baya bi kis".
+## Yalniz bu oyunda gecerli (paylasilan sesler dahil, ses_bankasi.gd'ye dokunmaz); muzik etkilenmez.
+@export var efekt_db := -26.0
 
 const SERITLER := [SesCalar.Serit.SOL, SesCalar.Serit.SAG]
 
@@ -40,15 +43,14 @@ func _ready() -> void:
 	oyun.tur_basladi.connect(_tur_basladi)
 	oyun.asama_degisti.connect(func(a): if a > 1: _cal(&"dans_asama"))
 	oyun.nota_isabet.connect(func(t, _rol, _tus, kalite): _cal(&"dans_mukemmel" if kalite == "mukemmel" else &"dans_iyi", t))
-	oyun.nota_kacti.connect(func(t, _rol): _cal(&"dans_kacti", t))
-	oyun.yanlis_tus.connect(func(t, _rol): _cal(&"dans_yanlis", t))
+	# olumsuz sesler (kacirma, yanlis tus, bag/figur/final bozuldu) YOK (Emirhan, 13 Aralik: kaldirildi);
+	# dosyalari bankada duruyor ama cagrilmiyor: dans_kacti, dans_yanlis, dans_figur_bozuldu, dans_final_bozuldu
 	oyun.tutma_basladi.connect(func(t, _rol): _cal(&"dans_tutma", t))
-	oyun.tutma_bitti.connect(func(t, _rol, basarili): _cal(&"dans_iyi" if basarili else &"dans_kacti", t))
+	oyun.tutma_bitti.connect(func(t, _rol, basarili): if basarili: _cal(&"dans_iyi", t))
 	oyun.carpan_degisti.connect(_carpan_degisti)
 	oyun.bag_bonusu_basladi.connect(_bag_basladi_yaz)
-	oyun.bag_bonusu_bitti.connect(func(t): _cal(&"muhur_kapanma", t))
-	oyun.esli_figur.connect(func(t, basarili, _tur): _cal(&"dans_figur" if basarili else &"dans_figur_bozuldu", t))
-	oyun.final_pozu.connect(func(t, basarili): _cal(&"bitise_varis" if basarili else &"dans_final_bozuldu", t))
+	oyun.esli_figur.connect(func(t, basarili, _tur): if basarili: _cal(&"dans_figur", t))
+	oyun.final_pozu.connect(func(t, basarili): if basarili: _cal(&"bitise_varis", t))
 	oyun.tur_bitti.connect(_tur_bitti)
 	oyun.duraklatildi_degisti.connect(_duraklatildi)
 	_bagli = true
@@ -115,4 +117,4 @@ func _cal(ad: StringName, t := -1, ekstra_db := 0.0) -> AudioStreamPlayer:
 		eksik[ad] = eksik.get(ad, 0) + 1
 		return null
 	var serit: SesCalar.Serit = SesCalar.Serit.ORTA if t < 0 else SERITLER[clampi(t, 0, 1)]
-	return SesBankasi.cal(self, ad, serit, ekstra_db)
+	return SesBankasi.cal(self, ad, serit, ekstra_db + (0.0 if ad == &"dans_muzik" else efekt_db))

@@ -219,7 +219,7 @@ const SES_DB := {
 	&"dans_asama": -3.0,
 	&"dans_figur_bozuldu": -4.5,
 	&"dans_final_bozuldu": -1.0,
-	&"dans_muzik": -8.0,  # en gur 0,4 sn ~ -26 dB: vurus ve efektlerin altinda
+	&"dans_muzik": -10.0,  # en gur 0,4 sn ~ -26 dB: vurus ve efektlerin altinda
 }
 
 ## Efekt bus'u yerine kendi bus'unda calan sesler (seritten bagimsiz).
