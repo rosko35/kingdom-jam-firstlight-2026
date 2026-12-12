@@ -723,16 +723,6 @@ func _ruh_ciz(r, takim: int) -> void:
 			var hr := Color(minf(1.0, c.r * 1.25 + 0.03), minf(1.0, c.g * 1.25 + 0.03),
 					minf(1.0, c.b * 1.25 + 0.03), minf(1.0, c.a * 1.15) * 0.95)
 			draw_char(yazi, yer + Vector2(0.2, _taban), Figur.harf(Figur.Tur.RUH, br), BOY, hr)
-	# Alev Diyari: sondurulen alevin koru ellerin arasinda (iskeletteki ASCII alev, halkasiz)
-	if r.tasiyor:
-		var alev := []
-		for uz in Figur.ruh(r):
-			if uz["tur"] == Figur.Tur.RUN:
-				alev.append(uz)
-		var halka := figur_halka
-		figur_halka = false
-		_figur(alev, r.u, r.v, r.z, r.yon, takim, r, false)
-		figur_halka = halka
 
 # B: yerde, karakterin altinda takim renginde ince halka. Hucreler karakter izgarasina oturur;
 # harf, halkanin o noktadaki ekran egimine gore secilir (- / | \).
