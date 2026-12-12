@@ -744,7 +744,6 @@ Yer tutucu ekranlar (`betikler/dans_arayuz.gd`, 12 Aralik duzeni, bkz. D2): ust 
 13. 12 Aralik sunum varsayimlari (gercek oyuncuyla denenmedi): nota opakligi %45 -> %90, hedef halkasinin yuksekligi, hat yerleri ve kamera; uzaktaki notalar turuncu arka duvar ustunde soluk kalabiliyor (opaklik ya da kontur artirilabilir).
 11. Taverna ve seyirci yerlesimi, figur yerleri, kamera: varsayim.
 12. Zorluk %10 azaltma (12 Aralik) gercek oyuncuyla denenmedi; doluluk x0,9 ve tempo x0,9 birlikte uygulandigi icin nota yogunlugu ~%15-20 dustu (1. asama en cok). Kombo ve tutarken oranlari (%12, %30), komsu tus kurallari varsayim.
-14. KASMA HISSI (Emre, 12 Aralik, oynayarak): oyunda bir takilma / kasma hissi var. Nedeni ARASTIRILMADI (kare hizi mi, girdi gecikmesi mi, nota akisinin gorsel takilmasi mi belli degil); simdilik yalnizca not. Bilinen ipucu: en kalabalik sahnede kare hizi siniri dar (~60), darbogaz figur cizimi. Ali rotusta bakacak; ritim oyununda zamanlamayi etkiledigi icin teslimden once ele alinmali.
 
 ---
 
