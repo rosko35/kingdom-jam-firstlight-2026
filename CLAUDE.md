@@ -793,7 +793,9 @@ Takim karari (12 Aralik, Emre ve takim oyun testi: "sol ve saga o kadar odakland
 - Puan: mukemmel 100, iyi 60, x etkin carpan. Puan ASLA dusmez.
 - Takim karari: hata (yanlis tus, kacan nota, bos basis, erken birakilan tutma) yalnizca o oyuncunun carpanini 1'e indirir; karakter tekler (0,45 sn sendeleme); takim bag bonusundaysa bag biter.
 - Carpan kisiye ozel: 8 isabet x2, 16 isabet x3, 24 isabet x4 (ust sinir varsayim).
+- Skor kartopu (12 Aralik Ali karari): taban esikleri 6 / 12 (taban en cok x3), bag x2, bag dahil toplam en cok x5 (`carpan_tavani`). Hata kurali ayni kalir. Olcum (20 tohum): kusursuz / %20 kaciran 3,67 kat (eski ~6,8), kusursuz / %5 1,45.
 - BAG BONUSU: iki es ayni anda carpan bonusundayken (ikisi de x2 ve ustu) her biri 3 isabet daha yaparsa ikisinin carpani 2 katina cikar; biri hata yapana kadar surer (x8'e kadar). Cok belirgin: esler el ele parlayan bag, yerde takim renginde halka ve isik, fenerler takim rengine doner, "BAG BONUSU!" yazisi (kisa), iki esin carpan rozeti takim renginde (12 Aralik: ust panel rozeti ve serit alti "BAG" yazisi kalkti). Yorum (varsayim): bonusa giris isabeti sayilmaz, sonraki 3 isabet sayilir.
+- Bag bonusu "ayni anda" vuruslarla dolar (12 Aralik Ali karari): eslerin ayni vurusa dusen notalarini ikisi de isabetle vurmasi bagi doldurur (yukaridaki 'her biri 3 isabet' yorumunun yerine). Uygulama: dizi iki akista ayni ana dusen tek/kombo/tutma notalarini 'ortak' isaretler (esli ve final haric); takim 2 ortak notayi iki esle birlikte isabetle vurunca bag acilir, x2 sarti yok, hata bagi bitirir. Ilk bag ort. ~10 sn. Ortak notalar ekranda isaretli degil (acik soru). Sayilar varsayim.
 
 ## D5. Ek oyun ogeleri (Emre'nin tarifi)
 - Esli figur notasi: iki esin seridinde ayni anda, altin halkali ve seritler arasinda altin "FIGUR" bagli nota. Ikisi de vurursa figur pozu (sirayla DONDURME, KALDIRMA, EGILME) ve +300 x ortalama carpan; biri kacirirsa figur bozulur, ikisi de tekler, yalniz kaciranin carpani sifirlanir. 4 figur notasi: 12, 25, 36, 49. sn civari (varsayim).
@@ -803,7 +805,7 @@ Takim karari (12 Aralik, Emre ve takim oyun testi: "sol ve saga o kadar odakland
 
 ## D6. Akis ve puan
 - 3 sn geri sayim -> dans (60 sn) -> final notasi ve 3 sn kapanis pozu -> sonuc ekrani (iki takimin skoru, en uzun seri, isabet yuzdesi, kazanan, turnuva puani). Esit skor = BERABERE.
-- Turnuva puani: kazanan 5, kaybeden 2; berabere 2-2 (varsayim, Golge Mahzeni'nin sure dolunca esitlik kuralindan).
+- Turnuva puani: kazanan 5, kaybeden 2; berabere 5-5 (12 Aralik Ali karari).
 - Options (herhangi bir kol) duraklatir / devam ettirir. Tur basinda bagli olan bir kol koparsa oyun durur. Sonuc ekraninda Carpi turu yeniden baslatir (her an `[` ya da Turkce klavyede U-umlaut da).
 
 ## D7. Kontroller (PS5 DualSense)
@@ -827,12 +829,13 @@ Hepsi tek kaynakta; koda gomulu deger yok. Takim oynayip ayarlar. 12 Aralik (Emr
 | Nota yogunlugu | yuva adimi 1 / 1 / 0,5 vurus; doluluk %40,5 / %64,8 / %55,8 (%45 / %72 / %62); tutma %0 / %16 / %14, 2-3 vurus; kombo %12 (%30); tutarken nota %30 (%50). Olcum (10 tohum, oyuncu basina nota/sn): 0,53 / 0,93 / 1,10; ayni uretecle eski degerler 0,66 / 1,09 / 1,31 -> %20 / %15 / %16 daha seyrek |
 | Calinabilirlik | en kisa aralik 0,286 sn (0,26), ayni tus 0,374 sn (0,34), tutma sonrasi 0,33 sn (0,3), figur notasi cevresi 0,55 sn, final oncesi 1,6 sn bos; 3. asamada yarim vurus notasi ayni / komsu tus |
 | Pencere | mukemmel 0,055 (0,05), iyi 0,12 (0,11), bos basis siniri 0,24 sn (0,22) |
-| Puan | 100 / 60 x carpan; tutma 40/sn x carpan; carpan esikleri 8 / 16 / 24 |
+| Puan | 100 / 60 x carpan; tutma 40/sn x carpan; carpan esikleri 6 / 12 (en cok x3), bag x2, toplam tavan x5 (Ali karari 1, olcumle) |
 | Bag | her biri 3 isabet; katsayi 2 |
 | Figur / final | figur +300 x ortalama carpan, 1,1 sn poz; final +1500 (Carpi) |
 | Seyirci | tezahurat x3 ve ustu ya da bag; sessiz 1,2 sn; yuh 4 sn icinde 3 hata |
 | Pozlar | dogru basis pozu en cok 0,34 sn; tekleme 0,45 sn |
-| Turnuva | 5 / 2, berabere 2-2 |
+| Turnuva | 5 / 2, berabere 5-5 (Ali karari) |
+| Ses gecikmesi | elle ayarlanan tek deger, varsayilan 0 sn (Ali karari; kalibrasyon ekrani yok) |
 | Kamera | sabit 118 px/m (12 Aralik, eski 96), pist merkezi ekranda y 872 (eski 640); figur olcegi 1,1, ruh olcegi 1,25, figur hucresi x1,2 (FPS icin; Son Savas 1,4) |
 | Sunum (12 Aralik) | hat tepesi y 34 px; hedef halkasi pistten 2,65 m; nota opakligi %45 -> %90; parlama 0,22 sn; MUKEMMEL yazisi 0,3 sn; hata halkasi 0,4 sn (hepsi varsayim) |
 | Titresim | isabet hafif kisa; hata guclu kisa; carpan kademesi, bag, figur, final giderek guclu (siddetler varsayim) |
@@ -855,11 +858,11 @@ Yer tutucu ekranlar (`betikler/dans_arayuz.gd`, 12 Aralik duzeni, bkz. D2): ust 
 
 ## D11. Varsayimlar ve acik noktalar (takim karar verecek)
 1. Tur 60 sn, pencereler, puanlar, carpan ust siniri (x4), tutma ve figur sayilari: hepsi varsayim; gercek oyuncuyla denenmedi.
-2. Bag bonusu yorumu: ikisi de x2'ye girdikten SONRA her biri 3 isabet. "x2'ye girdikleri an + 3" baska okunabilir.
-3. Puan farki cok acilabiliyor: kusursuz cift ~89-100 bin, %20 nota kaciran cift ~13 bin (bag x2 ve x4 ust uste x8 yapiyor). Denge: bag katsayisi ya da carpan ust siniri dusurulebilir.
+2. ~~Bag bonusu yorumu~~ (12 Aralik Ali karari): bag ayni anda vuruslarla dolar (D4). Eski: ikisi de x2'ye girdikten SONRA her biri 3 isabet. "x2'ye girdikleri an + 3" baska okunabilir.
+3. ~~Puan farki~~ (12 Aralik Ali karari, tavan x5 ile 3,67 kat). Eski not: kusursuz cift ~89-100 bin, %20 nota kaciran cift ~13 bin (bag x2 ve x4 ust uste x8 yapiyor). Denge: bag katsayisi ya da carpan ust siniri dusurulebilir.
 4. Esli figur basarisizliginda ikisi de tekler ama yalniz kaciranin carpani sifirlanir (tarif). Figur basariliyken bonus, figuru tamamlayan isabetten sonraki carpanla hesaplanir.
 5. Final notasi Carpi; final oncesi 1,6 sn bos (varsayim). Final 60. sn'ye en yakin vurusta.
-6. Berabere turnuva puani 2-2 (Golge Mahzeni ile ayni varsayim).
+6. ~~Berabere 2-2~~ (12 Aralik Ali karari): berabere 5-5.
 7. Tutma notasinin dogru birakisi ayrica bir isabet (seri +1) sayilir; isabet yuzdesinde nota basina bir kez.
 8. Pencere disi ama 0,24 sn icindeki dogru tus KACTI sayilir (o nota kacar); daha uzak basis bos basistir (hata). Bu ikisi de carpani sifirlar.
 9. Klavye: ayni anda cok tus basiliyken klavye "ghosting" yapabilir; gercek oyun kolla.
@@ -938,6 +941,8 @@ Takim karari: mekanikler eski uc nesneyle ayni, gorunusleri dag temasina gore de
 - Kenar uyarisi: sovalye kenara 1,3 m'den yakinsa o kesimde zemin kenari takim renginde parlar ve sovalyenin kolu hafif titrer (varsayim).
 - Dusme: 25 hasar (varsayim). Sovalye 0,45 sn'de ucurumda kaybolur; sonra ruh onu 0,75 sn'de isikla geri tasir ve kendi tarafinda merkezden 1,6 m uzaga indirir (toplam ~1,2 sn). Indikten sonra 1 sn dokunulmaz (yanip sonen halka; varsayim). Dusus sirasinda sovalye vurulamaz, itilemez, iksir alamaz.
 - Dusme hasari cani 0'a indirirse sovalye geri getirilmez, takimi kaybeder.
+- Geri getirme ruhun eylemine baglidir (12 Aralik Ali karari, Denetim #01): sovalye duserken ruh ona 3 m icindeyse ve Carpi'ya basarsa hizli kurtarir (dusme hasari 15, geri getirme kisa); basmazsa ya da uzaksa yukaridaki degerler (25). Uygulama: dususte aninda 15 hasar, 0,45 sn pencere ('[X] YAKALA!'); ruh yetisirse 0,35 sn'de geri getirir, yetisemezse pencere kapaninca +10. Pencerede ruhun Carpi'si nesne tetiklemez. Sayilar varsayim.
+- Inis dokunulmazligi sovalyenin ilk eylemiyle (vurus, parry, atilma, bag) biter (12 Aralik Ali karari, Denetim #01).
 
 ## S8. Dag olaylari (takim karari; degerler VARSAYIM)
 - Duellonun 15. sn'sinde ilk olayin uyarisi gelir. Aralik 9 sn'den baslar, 60 sn icinde dogrusal olarak 4 sn'ye iner. Her olaydan once 1 sn uyari (yerde isaret + kisa yazi + hafif titresim).
@@ -947,18 +952,20 @@ Takim karari: mekanikler eski uc nesneyle ayni, gorunusleri dag temasina gore de
 - Kaya dusmesi: uyarida kayanin gececegi serit isaretlenir ("KAYA!"); sonra 0,8 m yaricapli kaya teras boyunca 13 m/sn yuvarlanir. Carptigi sovalye (takim basina bir kez) 10 hasar ve 2,5 m itme.
 - Buzlanma: merkezden en cok 6 m uzakta 3 m yaricapli buz bolgesi, 8 sn surer, ayni anda en cok 2. Buzda sovalye kayar (hiz istenene yavasca yaklasir) ve itmeler %60 uzar.
 - Atilmanin dokunulmazligi (ilk 0,15 sn) ve inis dokunulmazligi olaylardan korur.
+- Dag olaylari son cani alamaz (12 Aralik Ali karari): olay hasari, olayin itmesiyle dusus ve ruzgar/buz suresince kenardan dusus sovalyeyi en az 1 canda birakir; son darbeyi oyuncular vurur.
 - HUD: ust ortada "SIRADAKI: <OLAY>" ve kalan saniye; olay sirasinda "DAG OLAYI <AD>".
 
 ## S9. Bitis
-- Cani 0'a inen kaybeder (kilic, olay ya da olumcul dusus). Ayni karede ikisi de duserse berabere.
+- Cani 0'a inen kaybeder (kilic ya da olumcul dusus; dag olayi son cani alamaz, S8). Ayni karede ikisi de 0'a inerse ANI OLUM (12 Aralik Ali karari, Denetim #01): ikisi 1 canla kalir, ilk kilic isabeti kazanir (tek raunt istisnasi, yalniz beraberlikte). Ani olumde yalniz kilic isabeti oldurur; olay, nesne ve dusus oldurmez, CAN iksiri kullanilamaz, baslangicta 0,6 sn koruma (varsayim, Ali onayi bekleniyor).
+- Ayni karede iki kilic vurusu birbirine denk gelirse kiliclar seker, hasar yok; ikisi de kisa sendeler (12 Aralik Ali karari, Denetim #01).
 - Son vurus: 0,8 sn agir cekim (zaman %25, varsayim) ve kamera yakinlasmasi; sure gercek zamanla sayilir, oyun asla donmaz. Sonra sonuc ekrani (kazanan, canlar, duello suresi); Carpi yeniden baslatir.
 - Can %30'un altina inince kalp atisi titresimi ve o tarafta ekran kenarinin harf hucreleriyle kizarmasi.
 - Options (herhangi bir kol) duraklatir / devam ettirir; tur basinda bagli bir kol koparsa oyun durur.
 
 ## S10. Guclu kilic
-- Takim karari: onceki minigame'lerin toplam puaninda ONDE olan takimin kilici %15 fazla vurur. Esitse kimse.
+- Takim karari: onceki minigame'lerin toplam puaninda ONDE olan takimin kilici fazla vurur. Esitse kimse. 12 Aralik Ali karari: %15 -> %8-10 (botlarda %15 2'ye 1 kazandiriyordu; deger olcumle secilir, hedef ~%57-60).
 - Disaridan `SonSavas.onceki_puanlar = [mavi, kirmizi]` (export) verilir; turnuva akisi henuz yok, simdilik elle ya da `--guclu 0|1` ile.
-- Gorunus: altin, daha uzun, parlayan kilic; HUD'da "GUCLU KILIC +%15" rozeti.
+- Gorunus: altin, daha uzun, parlayan kilic; HUD'da "GUCLU KILIC +%8" rozeti.
 
 ## S11. Kontroller (PS5 DualSense)
 | Tus | Sovalye (iksir) | Ruh (iksir) | Sovalye (duello) | Ruh (duello) |
@@ -994,7 +1001,7 @@ Hepsi tek kaynakta; koda gomulu deger yok. "VARSAYIM" isaretliler tarifte olmaya
 | Ucurum | dusme 25 hasar, dusus 0,45 sn, geri getirme 0,75 sn, inis merkezden 1,6 m, inis dokunulmaz 1 sn, kenar uyarisi 1,3 m (hepsi varsayim) |
 | Dag olaylari | ilk 15. sn; aralik 9 -> 4 sn, 60 sn'de; uyari 1 sn; ruzgar 2,5 sn, 2,2 m/sn, itme +%50; yildirim 1,6 m, 14 hasar, 0,5 sn sersem, sapma 0,9 m, parlama 0,18 sn; kaya 0,8 m, 10 hasar, 2,5 m itme, 13 m/sn, yol sapmasi 4 m; buz 3 m, 8 sn, en cok 2, kavrama 2,4/sn, itme x1,6, merkezden en cok 6 m (hepsi varsayim) |
 | Bitis | agir cekim 0,8 sn, %25 (varsayim), dusuk can %30 |
-| Guclu kilic | +%15 |
+| Guclu kilic | +%8 (carpan 1.08; botlarda bonuslu taraf %58) |
 | Kamera | 80 - 60 px/birim, son vurus 120 (varsayim); sarsinti isabet 5, agir 12, bag 16, yildirim 12, kaya 9, dusme 8, digerleri 11 / 10 / 14 px (varsayim) |
 | Titresim | isabet, parry, mukemmel, muhurleme, iksir, nesne, kalp atisi; atilma, yuk dolu, agir, parry kirildi, bag doldu, bag hamlesi; kenar (surekli, zayif), dusme (guclu), dag olayi isabeti, dag olayi uyarisi (hafif) (siddetler varsayim) |
 | Gorunus (cizim) | sunak boyu 1,3 m, sutunlar, kaya sivrileri, uzak zirveler, bulut derinligi 3,4 m, bayrak direkleri, hafif esinti (varsayim) |
@@ -1024,11 +1031,11 @@ Yer tutucu ekranlar (`betikler/savas_arayuz.gd`): ustte iki takim paneli (iksir 
 Ara sahne noktasi: sonuc ekrani (`tur_bitti`) turnuvanin sonu. Final / toren ara sahnesi ve sahne gecisi Emirhan'in; bu taslakta YOK.
 
 ## S15. Varsayimlar ve acik noktalar (takim karar verecek)
-1. Puan: Son Savas'in kac puan verdigi ve turnuva sonucunun nasil hesaplandigi tanimli degil. Simdilik yalnizca kazanan (`tur_bitti`) bildiriliyor.
+1. ~~Puan~~ (12 Aralik Ali karari): Son Savas'i kazanan turnuvayi kazanir; onceki puanlar yalnizca guclu kilici (S10, +%8) belirler. Sonuc metni kazanan TAKIMI (sovalye ve ruhu) yazar; son metin Emirhan'in.
 2. `onceki_puanlar` disaridan elle veriliyor; 3. (easter egg) ve 4. (Hayat Kosusu) minigame ve puan aktarimi tanimli degil (Alev Diyari acik nokta 3). 5. oyun Son Dans'tir.
 3. Iksir fazi bitince islenmekte olan iksir hazir sayiliyor (varsayim).
 4. Ruh ucurumun ustunde de ucabiliyor, cezasi yok (merkezden 10,5 m, varsayim).
-5. Dusme hasari 25, geri getirme ~1,2 sn ve 1 sn inis dokunulmazligi varsayim. Sovalye yuruyerek de kenardan dusebilir (kenar uyarisi var); "yuruyerek dusulmesin, yalnizca itmeyle" istenirse kucuk degisiklik.
+5. Dusme hasari 25, geri getirme ~1,2 sn ve 1 sn inis dokunulmazligi varsayim (yakin ruhla daha az, S7). Sovalye yuruyerek de kenardan dusebilir (Ali 12 Aralik: boyle kalir) (kenar uyarisi var); "yuruyerek dusulmesin, yalnizca itmeyle" istenirse kucuk degisiklik.
 6. Dag olaylarinin butun sayilari varsayim (S8). Olaylar takim tutmaz; yildirim hedefi sirayla iki takima gider.
 7. Can tokmaginin gecis suresi (0,9 sn) ve carpma eni tarifte yok (varsayim). Iki direk ekranda ust uste gorundugu icin halat ekranda dikey bir cizgi gibi duruyor; Kaan cizerken ya da direkler yer degistirerek duzeltilebilir.
 8. Buz dikenleri uyari vermeden hemen cikar (eski diken plakasi gibi); boru ve tokmagin uyarisi var.

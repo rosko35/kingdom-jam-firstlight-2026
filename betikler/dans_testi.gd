@@ -133,6 +133,7 @@ func _calis() -> void:
 	_test_berabere()
 	_test_duraklatma()
 	_test_takilma()
+	_test_ses_gecikmesi()
 	_test_sunum()
 	print("\n== Sinyaller (butun testler boyunca) ==")
 	for ad in SINYALLER:
@@ -155,6 +156,52 @@ func _test_dizi() -> void:
 	_dogrula("iki takimin ruhlari ayni dizi", str(o.oyuncular[1].notalar) == str(o.oyuncular[3].notalar))
 	_dogrula("final notasi tur sonunda (60 sn civari)", absf(a.final_t - d.tur_suresi) < 0.5, "%.2f" % a.final_t)
 	_kapat(o)
+	# ortak isareti (12 Aralik Ali karari 2): iki akista ayni t, esli / final isaretsiz, dizi uretimi degismez
+	var ortak_toplam := 0
+	var ortak_ok := true
+	var esli_final_ok := true
+	var turler_ok := true
+	var farkli_asama_ok := true
+	for th in range(1, 21):
+		var z := DansDizisi.uret(d, th)
+		var ts := [{}, {}]
+		for rol in 2:
+			for n in z.akislar[rol]:
+				if n.get("ortak", false):
+					ts[rol][snappedf(float(n["t"]), 0.0001)] = true
+					if not ["tek", "kombo", "tutma"].has(n["tur"]):
+						turler_ok = false
+				elif n.has("ortak") and n["ortak"] != false:
+					ortak_ok = false
+				if (n["tur"] == "esli" or n["tur"] == "final") and n.get("ortak", false):
+					esli_final_ok = false
+		if ts[0].keys() != ts[1].keys():
+			ortak_ok = false
+		ortak_toplam += ts[0].size()
+		# ayni t'de iki akista da nota var ama biri esli/final ise isaretsiz kalmali; ortak olmayan ayni-t notalar kalmamali
+		var ruh_t := {}
+		for n in z.akislar[1]:
+			if n["tur"] in ["tek", "kombo", "tutma"]:
+				ruh_t[snappedf(float(n["t"]), 0.0001)] = true
+		for n in z.akislar[0]:
+			if n["tur"] in ["tek", "kombo", "tutma"] and ruh_t.has(snappedf(float(n["t"]), 0.0001)) and not n.get("ortak", false):
+				farkli_asama_ok = false
+	_dogrula("ortak isaretli notalar iki akista ayni t'de (20 tohum)", ortak_ok, "toplam %d ortak (tohum basina %.1f)" % [ortak_toplam, ortak_toplam / 20.0])
+	_dogrula("esli ve final notalari ortak isaretsiz; ortak yalniz tek/kombo/tutma", esli_final_ok and turler_ok)
+	_dogrula("ayni t'ye dusen her tek/kombo/tutma cifti isaretli", farkli_asama_ok)
+	# dizi (t, tuslar, tur) ortak isareti haric ayni: tohum 7 icin sabit parmak izi
+	var z7 := DansDizisi.uret(d, 7)
+	var temiz := []
+	for rol in 2:
+		for n in z7.akislar[rol]:
+			temiz.append("%d:%.4f:%s:%s" % [rol, float(n["t"]), "+".join(n["tuslar"]), n["tur"]])
+	var z7b := DansDizisi.uret(d, 7)
+	var temiz_b := []
+	for rol in 2:
+		for n in z7b.akislar[rol]:
+			temiz_b.append("%d:%.4f:%s:%s" % [rol, float(n["t"]), "+".join(n["tuslar"]), n["tur"]])
+	_dogrula("ayni tohum ayni t/tus/tur dizisi (ortak isareti dizi uretimini degistirmez)", temiz == temiz_b and temiz.size() > 50,
+			"%d nota" % temiz.size())
 
 # --- 2. asamalar, tempo, tus takimlari ---
 func _test_asamalar() -> void:
@@ -362,16 +409,19 @@ func _test_pencereler() -> void:
 func _test_carpan() -> void:
 	print("\n== Puan ve carpan ==")
 	var d: DansDenge = load("res://betikler/dans_denge.tres")
-	_dogrula("taban carpan 7->x1, 8->x2, 16->x3, 24->x4, 99->x4",
-			d.taban_carpan(7) == 1 and d.taban_carpan(8) == 2 and d.taban_carpan(15) == 2 and d.taban_carpan(16) == 3
-			and d.taban_carpan(23) == 3 and d.taban_carpan(24) == 4 and d.taban_carpan(99) == 4)
+	_dogrula("taban carpan 5->x1, 6->x2, 11->x2, 12->x3, 30->x3, 99->x3 (en cok x3)",
+			d.taban_carpan(5) == 1 and d.taban_carpan(6) == 2 and d.taban_carpan(11) == 2 and d.taban_carpan(12) == 3
+			and d.taban_carpan(30) == 3 and d.taban_carpan(99) == 3)
+	_dogrula("carpan tavani 5, bag katsayisi 2: x3 tabanda bag = x5, x2 tabanda x4 (tavan altinda)",
+			d.carpan_tavani == 5 and mini(d.taban_carpan(99) * d.bag_katsayi, d.carpan_tavani) == 5
+			and mini(d.taban_carpan(6) * d.bag_katsayi, d.carpan_tavani) == 4)
 	# mavi sovalye kusursuz, esi oynamaz (bag olmasin)
 	var o := _oyun(5)
 	_botlar(o, [0.0, -1.0, -1.0, -1.0])
 	var p: DansOyuncu = o.oyuncular[0]
 	var puanlar := {}
 	var n := 0
-	while p.seri < 25 and n < 60 * 70:
+	while p.seri < 31 and n < 60 * 70:
 		var onceki := p.puan
 		o._process(DT)
 		if p.seri != puanlar.get("seri", 0):
@@ -379,12 +429,12 @@ func _test_carpan() -> void:
 			puanlar[p.seri] = p.puan - onceki
 		n += 1
 	var carpanlar := _kayitlar("carpan_degisti").filter(func(x): return x[0] == 0 and x[1] == 0).map(func(x): return x[2])
-	_dogrula("carpan_degisti 2, 3, 4", carpanlar.slice(0, 3) == [2, 3, 4], str(carpanlar))
+	_dogrula("carpan_degisti 2, 3 (ustu yok)", carpanlar.slice(0, 2) == [2, 3] and carpanlar.size() == 2, str(carpanlar))
 	# tek notanin puani (tutma akisi olmayan anlar): mukemmel 100 x carpan
-	_dogrula("7. isabet 100, 8. isabet 200 (x2)", is_equal_approx(puanlar.get(7, 0.0), 100.0) and is_equal_approx(puanlar.get(8, 0.0), 200.0),
-			"%s / %s" % [puanlar.get(7), puanlar.get(8)])
-	_dogrula("16. isabet 300 (x3), 24. isabet 400 (x4)", is_equal_approx(puanlar.get(16, 0.0), 300.0) and is_equal_approx(puanlar.get(24, 0.0), 400.0),
-			"%s / %s" % [puanlar.get(16), puanlar.get(24)])
+	_dogrula("5. isabet 100, 6. isabet 200 (x2)", is_equal_approx(puanlar.get(5, 0.0), 100.0) and is_equal_approx(puanlar.get(6, 0.0), 200.0),
+			"%s / %s" % [puanlar.get(5), puanlar.get(6)])
+	_dogrula("12. isabet 300 (x3), 30. isabet 300 (x3'te kalir)", is_equal_approx(puanlar.get(12, 0.0), 300.0) and is_equal_approx(puanlar.get(30, 0.0), 300.0),
+			"%s / %s" % [puanlar.get(12), puanlar.get(30)])
 	_kapat(o)
 	# iyi isabet 60 puan
 	var o2 := _oyun(5)
@@ -437,45 +487,127 @@ func _test_hata() -> void:
 	_dogrula("yanlis tus = YANLIS, seri 0", o2.oyuncular[0].son_karar == "YANLIS" and o2.oyuncular[0].seri == 0)
 	_kapat(o2)
 
-# --- 7. bag bonusu ---
+# --- 7. bag bonusu (12 Aralik Ali karari 2: "ayni anda" ortak vuruslarla dolar) ---
+# Bir oyunun iki akisinda AYNI t'ye dusen, tek tusluk "tek" ortak notalarin (sovalye indeksi, ruh indeksi) listesi
+func _ortak_ciftler(o: Node, tur := "tek") -> Array:
+	var cift := []
+	var ruh: Array = o.oyuncular[1].notalar
+	for i in o.oyuncular[0].notalar.size():
+		var n: Dictionary = o.oyuncular[0].notalar[i]
+		if not n.get("ortak", false) or n["tur"] != tur or (n["tuslar"] as Array).size() != 1:
+			continue
+		for j in ruh.size():
+			if is_equal_approx(float(ruh[j]["t"]), float(n["t"])) and ruh[j].get("ortak", false):
+				cift.append([i, j])
+	return cift
+
+# Ortak bir nota ciftini ikisi de verilen farkla vurur
+func _ortak_vur(o: Node, c: Array, fark := 0.0) -> void:
+	var n: Dictionary = o.oyuncular[0].notalar[c[0]]
+	var m: Dictionary = o.oyuncular[1].notalar[c[1]]
+	o.muzik_t = float(n["t"]) + fark
+	o._basis(o.oyuncular[0], n["tuslar"][0])
+	o._basis(o.oyuncular[1], m["tuslar"][0])
+
 func _test_bag() -> void:
-	print("\n== Bag bonusu ==")
+	print("\n== Bag bonusu (ortak vuruslar) ==")
+	var d: DansDenge = load("res://betikler/dans_denge.tres")
+	_dogrula("bag_ortak_isabet 2, bag_x2_sarti false, bag_isabet yok", d.bag_ortak_isabet == 2 and not d.bag_x2_sarti
+			and d.get("bag_isabet") == null)
+	# (a)(b) iki es ayni ortak notayi isabetle vurur: takim_ortak +1, 2. ortakta bag
 	var o := _oyun(5)
-	_botlar(o, [0.0, 0.0, -1.0, -1.0])
-	var a: DansOyuncu = o.oyuncular[0]
-	var b: DansOyuncu = o.oyuncular[1]
-	var n := 0
-	var hazir_an := [-1, -1]
-	var basladi_an := [-1, -1]
-	var hazir_carpan := 0
-	while not o.bag_aktif[0] and n < 60 * 50:
-		o._process(DT)
-		if o.bag_hazir[0] and hazir_an[0] < 0:
-			hazir_an = [a.seri, b.seri]
-			hazir_carpan = o.etkin_carpan(a)
-		n += 1
-	basladi_an = [a.seri, b.seri]
-	_dogrula("bag ancak ikisi de x2 iken hazirlanir", hazir_an[0] >= 8 and hazir_an[1] >= 8 and hazir_carpan == 2, "seriler %s" % str(hazir_an))
-	_dogrula("bag bonusu basladi sinyali", sayac.get("bag_bonusu_basladi", 0) == 1)
-	_dogrula("her biri 3 isabet daha yapinca (sonuncusunun 3.su)", mini(a.bag_sayac, b.bag_sayac) == 3,
-			"sayaclar %d / %d, seriler %s" % [a.bag_sayac, b.bag_sayac, str(basladi_an)])
-	_dogrula("bagda ikisinin carpani 2 kat", o.etkin_carpan(a) == 2 * o.denge.taban_carpan(a.seri)
-			and o.etkin_carpan(b) == 2 * o.denge.taban_carpan(b.seri), "x%d / x%d" % [o.etkin_carpan(a), o.etkin_carpan(b)])
-	var es_ci := _kayitlar("carpan_degisti").filter(func(x): return x[0] == 0).map(func(x): return [x[1], x[2]])
-	_dogrula("bagda esin carpan_degisti de yayilir", es_ci.has([0, o.etkin_carpan(a)]) and es_ci.has([1, o.etkin_carpan(b)]), str(es_ci))
-	# bag biri hata yapana kadar surer
-	_kos(o, 2.0)
-	_dogrula("bag hata olmadan surer", o.bag_aktif[0])
-	(o.girdiler[1] as DansBot).zorla_kacir = 1
-	var a_seri_once := a.seri
-	n = 0
-	while o.bag_aktif[0] and n < 60 * 10:
-		o._process(DT)
-		n += 1
-	_dogrula("es hata yapinca bag biter", not o.bag_aktif[0] and sayac.get("bag_bonusu_bitti", 0) == 1)
-	_dogrula("bag bitince hata yapmayanin serisi kalir, carpani tabana iner", a.seri >= a_seri_once
-			and o.etkin_carpan(a) == o.denge.taban_carpan(a.seri) and b.seri <= 1, "seri %d x%d, es seri %d" % [a.seri, o.etkin_carpan(a), b.seri])
+	_dansa(o)
+	var c := _ortak_ciftler(o)
+	_dogrula("dizide yeterli ortak tek nota var", c.size() >= 4, "%d" % c.size())
+	_dogrula("takim_ortak basta [0, 0], bag yok", o.takim_ortak == [0, 0] and o.bag_aktif == [false, false])
+	_ortak_vur(o, c[0], 0.0)
+	_dogrula("(a) iki es ortak notayi vurunca takim_ortak +1", o.takim_ortak[0] == 1 and o.takim_ortak[1] == 0, str(o.takim_ortak))
+	_dogrula("1 ortakta bag yok", not o.bag_aktif[0])
+	_ortak_vur(o, c[1], 0.08)    # IYI de sayilir
+	_dogrula("(b) 2. ortakta bag_aktif", o.takim_ortak[0] == 2 and o.bag_aktif[0] and sayac.get("bag_bonusu_basladi", 0) == 1,
+			str(o.takim_ortak))
+	_dogrula("bag: kirmizi takim etkilenmez", not o.bag_aktif[1] and o.takim_ortak[1] == 0)
+	_dogrula("bagda carpan = taban x 2, en cok tavan", o.etkin_carpan(o.oyuncular[0]) == mini(o.denge.taban_carpan(o.oyuncular[0].seri) * 2, o.denge.carpan_tavani))
+	# (e) eslerden birinin hatasi bagi bitirir, takim_ortak = 0
+	var ruh_n: Dictionary = o.oyuncular[1].notalar[c[2][1]]
+	o.muzik_t = float(ruh_n["t"])
+	var baska := "b" if ruh_n["tuslar"][0] != "b" else "a"
+	o._basis(o.oyuncular[1], baska)
+	_dogrula("(e) es hata yapinca bag biter, takim_ortak 0", not o.bag_aktif[0] and o.takim_ortak[0] == 0
+			and sayac.get("bag_bonusu_bitti", 0) == 1, str(o.takim_ortak))
 	_kapat(o)
+	# (c) yalniz biri vurursa artmaz
+	var o2 := _oyun(5)
+	_dansa(o2)
+	var c2 := _ortak_ciftler(o2)
+	var n2: Dictionary = o2.oyuncular[0].notalar[c2[0][0]]
+	_anlik(o2, 0, float(n2["t"]), n2["tuslar"][0])
+	_dogrula("(c) yalniz sovalye vurursa takim_ortak artmaz", o2.takim_ortak[0] == 0, str(o2.takim_ortak))
+	# ruh pencere disi gec: ruhun notasi KACTI, takim_ortak yine artmaz
+	o2.muzik_t = float(n2["t"]) + 0.2
+	o2._process(DT)
+	_dogrula("ruhun ortak notasi kactiysa sayilmaz", o2.takim_ortak[0] == 0 and o2.oyuncular[1].durum[c2[0][1]] != DansOyuncu.D.ISABET)
+	_kapat(o2)
+	# ortak olmayan nota ikisi birden vurulsa da sayilmaz (ayni zamanda degil)
+	var o3 := _oyun(5)
+	_dansa(o3)
+	var yalnizlar := 0
+	var ortak_say := 0
+	for rol in 2:
+		for n in o3.oyuncular[rol].notalar:
+			if n.get("ortak", false):
+				ortak_say += 1
+			elif n["tur"] != "final" and n["tur"] != "esli":
+				yalnizlar += 1
+	_dogrula("ortak olmayan notalar da var (ortak = ozel an)", ortak_say > 0 and yalnizlar > ortak_say, "ortak %d, yalniz %d" % [ortak_say, yalnizlar])
+	_kapat(o3)
+	# (d) tutma birakisi ortak isabet saymaz
+	var o4 := _oyun(2)    # tohum 2'de 4 ortak tutma var
+	_dansa(o4)
+	var ct := _ortak_ciftler(o4, "tutma")
+	if ct.is_empty():
+		_dogrula("tohum 2 dizisinde ortak tutma notasi var", false)
+	else:
+		var tn: Dictionary = o4.oyuncular[0].notalar[ct[0][0]]
+		_ortak_vur(o4, ct[0], 0.0)
+		_dogrula("tutma basi ortak sayilir", o4.takim_ortak[0] == 1, str(o4.takim_ortak))
+		var once: int = o4.takim_ortak[0]
+		# ikisi de tuslari birakmadan bitise kadar bekler; birakis (bitise yakin) ortak isabet SAYMAZ
+		o4.muzik_t = maxf(float(tn["bitis"]), float(o4.oyuncular[1].notalar[ct[0][1]]["bitis"]))
+		o4._tutma_isle(o4.oyuncular[0], DT)
+		o4._tutma_isle(o4.oyuncular[1], DT)
+		_dogrula("tutma birakisi isabet (seri +1) ama ortak sayilmaz", o4.oyuncular[0].birakis == 1 and o4.oyuncular[1].birakis == 1
+				and o4.takim_ortak[0] == once and not o4.bag_aktif[0], str(o4.takim_ortak))
+	_kapat(o4)
+	# (f) bag_x2_sarti = true iken x1'de ortak sayilmaz
+	var o5 := _oyun(5)
+	o5.denge.bag_x2_sarti = true
+	_dansa(o5)
+	var c5 := _ortak_ciftler(o5)
+	_ortak_vur(o5, c5[0], 0.0)
+	_dogrula("(f) x2 sarti: x1 iken ortak isabet sayilmaz", o5.takim_ortak[0] == 0, str(o5.takim_ortak))
+	o5.oyuncular[0].seri = 8
+	o5.oyuncular[1].seri = 8
+	_ortak_vur(o5, c5[1], 0.0)
+	_dogrula("x2 sarti: iki es de x2+ iken sayilir", o5.takim_ortak[0] == 1, str(o5.takim_ortak))
+	_kapat(o5)
+	# bot: iki kusursuz es sonunda bag acar, ikisi de kusursuz oynarken bag surer
+	var o6 := _oyun(5)
+	_botlar(o6, [0.0, 0.0, -1.0, -1.0])
+	var n6 := 0
+	while not o6.bag_aktif[0] and n6 < 60 * 50:
+		o6._process(DT)
+		n6 += 1
+	_dogrula("kusursuz es ciftinde bag acilir", o6.bag_aktif[0], "%.1f sn" % (n6 * DT))
+	var tavan_ok := true
+	for k in 60 * 12:
+		o6._process(DT)
+		for oy in [o6.oyuncular[0], o6.oyuncular[1]]:
+			if o6.etkin_carpan(oy) > o6.denge.carpan_tavani:
+				tavan_ok = false
+	_dogrula("etkin carpan hicbir zaman carpan_tavani'ni asmaz", tavan_ok)
+	_dogrula("bag hata olmadan surer", o6.bag_aktif[0])
+	_kapat(o6)
 
 # --- 8. esli figur ---
 func _test_esli() -> void:
@@ -679,6 +811,9 @@ func _test_kazanan() -> void:
 	var sey := _kayitlar("seyirci").map(func(x): return x[1])
 	_dogrula("seyirci tepkileri (tezahurat ve sessiz)", sey.has("tezahurat") and sey.has("sessiz"), str(sey.slice(0, 8)))
 	print("  [bilgi] skor kusursuz %d, %%20 kusurlu %d" % s["skor"])
+	# 12 Aralik Ali karari 1 (kartopu): eski oran ~6,8 kat; yeni esik ve tavanla belirgin asagi (olcum K7: ~4)
+	var kartopu := float(s["skor"][0]) / maxf(float(s["skor"][1]), 1.0)
+	_dogrula("kartopu: kusursuz / %20 kusurlu skor orani 3,0-4,2 arasi (eski ~6,8)", kartopu >= 3.0 and kartopu <= 4.2, "%.2f kat" % kartopu)
 	# Carpi ile yeniden
 	_kos(o, 1.0)
 	o.girdiler[0] = KayitliGirdi.new(0)
@@ -700,7 +835,7 @@ func _test_berabere() -> void:
 	_botlar(o, [0.0, 0.0, 0.0, 0.0])
 	_sonuna(o)
 	var s: Dictionary = o.sonuc
-	_dogrula("esit skor = BERABERE, 2-2", s["kazanan"] == 2 and s["puanlar"] == [2, 2] and s["metin"] == "BERABERE",
+	_dogrula("esit skor = BERABERE, 5-5 (Ali karari 3)", s["kazanan"] == 2 and s["puanlar"] == [5, 5] and s["metin"] == "BERABERE",
 			"%s" % str(s["skor"]))
 	_dogrula("berabere: takim_kazandi yayilmaz", _kayitlar("takim_kazandi").is_empty())
 	print("  [bilgi] kusursuz takim skoru (tohum 9): %d" % s["skor"][0])
@@ -740,6 +875,44 @@ func _test_takilma() -> void:
 	_dogrula("bos turda butun notalar kacti", o.oyuncular.all(func(p): return p.kacan == p.notalar.size()),
 			"%d / %d" % [o.oyuncular[0].kacan, o.oyuncular[0].notalar.size()])
 	_kapat(o)
+
+# --- 14b. ses gecikmesi (12 Aralik Ali karari 4): karar zamani = muzik_t - ses_gecikmesi ---
+func _test_ses_gecikmesi() -> void:
+	print("\n== Ses gecikmesi ==")
+	_dogrula("varsayilan ses_gecikmesi 0", is_zero_approx((load("res://betikler/dans_denge.tres") as DansDenge).ses_gecikmesi))
+	# 0.1 sn gecikme: notanin sesi 0.1 sn geriden gelir, oyuncu o kadar gec basar -> muzik_t = t + 0.1 MUKEMMEL
+	var o := _oyun(5)
+	o.denge.ses_gecikmesi = 0.1
+	_dansa(o)
+	var i := _yalniz_nota(o, 0, "tek", 3.0, 0.5)
+	var nt: Dictionary = o.oyuncular[0].notalar[i]
+	_anlik(o, 0, float(nt["t"]) + 0.1, nt["tuslar"][0])
+	_dogrula("gecikme 0.1: muzik_t = t + 0.1 basisi MUKEMMEL", o.oyuncular[0].son_karar == "MUKEMMEL", o.oyuncular[0].son_karar)
+	_kapat(o)
+	var o2 := _oyun(5)
+	o2.denge.ses_gecikmesi = 0.1
+	_dansa(o2)
+	var i2 := _yalniz_nota(o2, 0, "tek", 3.0, 0.5)
+	var nt2: Dictionary = o2.oyuncular[0].notalar[i2]
+	_anlik(o2, 0, float(nt2["t"]), nt2["tuslar"][0])
+	_dogrula("gecikme 0.1: muzik_t = t basisi MUKEMMEL DEGIL (IYI ya da KACTI)", o2.oyuncular[0].son_karar in ["IYI", "KACTI"], o2.oyuncular[0].son_karar)
+	_kapat(o2)
+	# 0: eski davranis
+	var o3 := _oyun(5)
+	_dansa(o3)
+	var i3 := _yalniz_nota(o3, 0, "tek", 3.0, 0.5)
+	var nt3: Dictionary = o3.oyuncular[0].notalar[i3]
+	_anlik(o3, 0, float(nt3["t"]), nt3["tuslar"][0])
+	_dogrula("gecikme 0: muzik_t = t basisi MUKEMMEL (eski davranis)", o3.oyuncular[0].son_karar == "MUKEMMEL", o3.oyuncular[0].son_karar)
+	_kapat(o3)
+	# bot da gecikmeyi telafi eder (zamaninda oynayan bot gecikmeli sistemde de kusursuz)
+	var o4 := _oyun(5)
+	o4.denge.ses_gecikmesi = 0.1
+	_botlar(o4, [0.0, 0.0, -1.0, -1.0])
+	_sonuna(o4)
+	_dogrula("gecikme 0.1 + bot (muzik_t - gecikme'ye gore basar): kusursuz isabet", o4.oyuncular[0].kacan == 0 and o4.oyuncular[0].yanlis == 0,
+			"kacan %d, yanlis %d" % [o4.oyuncular[0].kacan, o4.oyuncular[0].yanlis])
+	_kapat(o4)
 
 # --- 15. sunum (12 Aralik takim karari): notalar karakterin ustunden hedef halkasina duser ---
 func _test_sunum() -> void:
@@ -848,6 +1021,6 @@ func _test_sunum() -> void:
 	var a_ust: float = ar.nota_alfa(0, d.hat_ust_y + 36.0)
 	var a_halka: float = ar.nota_alfa(0, hy)
 	_dogrula("nota yari saydam: tepede ~%%%d, halkada %%%d" % [roundi(d.nota_alfa_uzak * 100), roundi(d.nota_alfa_yakin * 100)],
-			absf(a_halka - d.nota_alfa_yakin) < 0.01 and a_ust < 0.55 and a_ust >= d.nota_alfa_uzak - 0.01,
+			absf(a_halka - d.nota_alfa_yakin) < 0.01 and a_ust < 0.75 and a_ust >= d.nota_alfa_uzak - 0.01,
 			"%.2f -> %.2f" % [a_ust, a_halka])
 	_kapat(o)

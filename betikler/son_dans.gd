@@ -6,8 +6,9 @@ extends Node2D
 # (12 Aralik ikinci karar: yan seritler yok; notalar karakterin ustunden basinin ustundeki hedef halkasina
 # yari saydam duser, bkz. hedef_yeri); esler farkli notalar alir, iki takimin dizisi AYNI.
 # Hata (yanlis tus / kacan nota / bos basis) yalniz o oyuncunun carpanini 1'e indirir, puan dusmez.
-# Carpan kisiye ozel (8 / 16 / 24 isabet: x2 / x3 / x4). Iki es ayni anda bonusta ve her biri 3 isabet
-# daha yaparsa BAG BONUSU: ikisinin carpani 2 kat, biri hata yapana kadar.
+# Carpan kisiye ozel (6 / 12 isabet: x2 / x3; 12 Aralik Ali karari). Esler ayni vurusa dusen ORTAK notalari
+# (dizide "ortak" isaretli) ikisi de isabetle vurursa sayac artar; denge.bag_ortak_isabet (2) ortak vurusta
+# BAG BONUSU: carpan x2 (bag_katsayi), toplam en cok denge.carpan_tavani (5); biri hata yapana kadar.
 # Dort tus (Carpi, Kare, Daire, Ucgen); 12 Aralik'ta zorluk %10 azaldi (tempo, doluluk, pencere, aralik).
 # Akis: geri sayim -> dans (60 sn, 3 asama, tempo 90 -> 126 BPM) -> final notasi ve kapanis pozu -> sonuc.
 # Muzik yok (Emirhan'in isi): vurus gorsel metronomla (pist ve mesaleler nabiz atar) ve vurus(sayi) sinyaliyle.
@@ -63,7 +64,7 @@ var vurus_sayisi := 0              # yayilan vurus sayisi
 var nabiz := 0.0                   # 1 -> 0, her vurusta (metronom)
 var duraklatildi := false
 var bag_aktif := [false, false]
-var bag_hazir := [false, false]    # ikisi de carpan bonusunda (3 isabet sayaci isliyor)
+var takim_ortak: Array[int] = [0, 0]   # takimin ardisik ortak (ayni anda) isabet sayisi
 var bonus_puan := [0.0, 0.0]       # esli figur ve final bonuslari
 var seyirci_durum := ["normal", "normal"]
 var kazanan := -1                  # 0 / 1, 2 = berabere
@@ -131,7 +132,7 @@ func tur_sifirla() -> void:
 	vurus_sayisi = 0
 	nabiz = 0.0
 	bag_aktif = [false, false]
-	bag_hazir = [false, false]
+	takim_ortak = [0, 0]
 	bonus_puan = [0.0, 0.0]
 	seyirci_durum = ["normal", "normal"]
 	kazanan = -1
@@ -167,8 +168,13 @@ func _ad(t: int) -> String:
 func takim_puani(t: int) -> int:
 	return int(round(oyuncular[t * 2].puan + oyuncular[t * 2 + 1].puan + bonus_puan[t]))
 
+# 12 Aralik Ali karari: bag dahil toplam carpan denge.carpan_tavani'ni asamaz (kartopu azaltma)
 func etkin_carpan(o: DansOyuncu) -> int:
-	return denge.taban_carpan(o.seri) * (denge.bag_katsayi if bag_aktif[o.takim] else 1)
+	return mini(denge.taban_carpan(o.seri) * (denge.bag_katsayi if bag_aktif[o.takim] else 1), denge.carpan_tavani)
+
+# Nota kararlari bu saatle verilir (ses_gecikmesi: elle telafi, varsayilan 0); cizim ve metronom muzik_t'de kalir
+func karar_t() -> float:
+	return muzik_t - denge.ses_gecikmesi
 
 func es(o: DansOyuncu) -> DansOyuncu:
 	return oyuncular[o.takim * 2 + (1 - o.rol)]
@@ -323,10 +329,10 @@ func _bitir() -> void:
 	var p := [takim_puani(0), takim_puani(1)]
 	if p[0] == p[1]:
 		kazanan = 2
-		turnuva_puani = [2, 2]           # VARSAYIM (tarif): berabere 2-2
+		turnuva_puani = [denge.turnuva_berabere, denge.turnuva_berabere]   # 12 Aralik Ali karari: 5-5
 	else:
 		kazanan = 0 if p[0] > p[1] else 1
-		turnuva_puani = [5, 2] if kazanan == 0 else [2, 5]
+		turnuva_puani = [denge.turnuva_kazanan, denge.turnuva_kaybeden] if kazanan == 0 else [denge.turnuva_kaybeden, denge.turnuva_kazanan]
 	for t in 2:
 		for rol in 2:
 			var o: DansOyuncu = oyuncular[t * 2 + rol]
@@ -357,7 +363,7 @@ func _girdi_isle(o: DansOyuncu) -> void:
 # Tusa basildi: ayni tusu iceren ve iyi penceresindeki en yakin nota isabet; pencere disi ama yakin
 # nota KACTI; hic nota yoksa ya da yakindaki notada bu tus yoksa yanlis tus (hata).
 func _basis(o: DansOyuncu, tus: String) -> void:
-	var t := muzik_t
+	var t := karar_t()
 	if o.tutulan >= 0 and o.notalar[o.tutulan]["tuslar"][0] == tus:
 		return
 	var en_iyi := -1
@@ -420,7 +426,7 @@ func _isabet(o: DansOyuncu, i: int, fark: float) -> void:
 	var onceki := etkin_carpan(o)
 	o.seri += 1
 	o.en_uzun_seri = maxi(o.en_uzun_seri, o.seri)
-	_bag_isabet(o)
+	_bag_isabet(o, n)
 	var c := etkin_carpan(o)
 	o.puan += float(denge.puan_mukemmel if muk else denge.puan_iyi) * c
 	o.son_kalite = 2 if muk else 1
@@ -488,30 +494,31 @@ func _hata(o: DansOyuncu) -> void:
 		bag_aktif[o.takim] = false
 		bag_bonusu_bitti.emit(o.takim)
 		efekt_olaylari.append({"tur": "bag_bitti", "takim": o.takim})
-	bag_hazir[o.takim] = false
-	o.bag_sayac = 0
-	e.bag_sayac = 0
+	takim_ortak[o.takim] = 0
+	o.son_ortak_t = -1.0
+	e.son_ortak_t = -1.0
 	if etkin_carpan(o) != onceki:
 		_carpan_bildir(o, etkin_carpan(o), false)
 	if etkin_carpan(e) != es_onceki:
 		_carpan_bildir(e, etkin_carpan(e), false)
 	titresim.tek(self, o.girdi_i, denge.titresim_hata, "hata")
 
-# Bag bonusu: ikisi de carpan bonusundaysa (x2 ve ustu) sayac isler; ikisi de bag_isabet kadar isabet
-# yapinca bag baslar (bonusa giren isabet sayilmaz; VARSAYIM yorumu).
-func _bag_isabet(o: DansOyuncu) -> void:
+# Bag bonusu (12 Aralik Ali karari): esin ayni vurusa dusen ORTAK notasini ikisi de isabetle (mukemmel / iyi)
+# vurursa takim_ortak +1; denge.bag_ortak_isabet'e ulasinca bag baslar. Tutma notasinda yalniz basis sayilir,
+# birakis sayilmaz; esli figur ve final notalarinda "ortak" isareti yoktur. bag_x2_sarti true ise yalniz iki
+# esin taban carpani >= 2 iken sayilir. Hata sayaci sifirlar (_hata).
+func _bag_isabet(o: DansOyuncu, n: Dictionary) -> void:
+	if not n.get("ortak", false):
+		return
 	var t := o.takim
 	var e := es(o)
-	var kosul := denge.taban_carpan(o.seri) >= 2 and denge.taban_carpan(e.seri) >= 2
-	if not kosul:
+	o.son_ortak_t = float(n["t"])
+	if absf(e.son_ortak_t - o.son_ortak_t) >= 0.001:
 		return
-	if not bag_hazir[t]:
-		bag_hazir[t] = true
-		o.bag_sayac = 0
-		e.bag_sayac = 0
+	if denge.bag_x2_sarti and not (denge.taban_carpan(o.seri) >= 2 and denge.taban_carpan(e.seri) >= 2):
 		return
-	o.bag_sayac += 1
-	if not bag_aktif[t] and o.bag_sayac >= denge.bag_isabet and e.bag_sayac >= denge.bag_isabet:
+	takim_ortak[t] += 1
+	if not bag_aktif[t] and takim_ortak[t] >= denge.bag_ortak_isabet:
 		bag_aktif[t] = true
 		bag_bonusu_basladi.emit(t)
 		efekt_olaylari.append({"tur": "bag", "takim": t})
@@ -572,13 +579,13 @@ func _tutma_isle(o: DansOyuncu, dt: float) -> void:
 	o.tutma_t += dt
 	if g.basili(tus):
 		# tutarken puan akar (x etkin carpan)
-		var akis := minf(dt, maxf(0.0, bitis - (muzik_t - dt)))
+		var akis := minf(dt, maxf(0.0, bitis - (muzik_t - dt)))  # cizim/puan akisi muzik_t'de
 		o.puan += denge.tutma_puani_sn * akis * etkin_carpan(o)
-		if muzik_t >= bitis:
+		if karar_t() >= bitis:
 			_tutma_bitir(o, true)
 		return
 	# birakildi: bitise iyi penceresi kadar yakinsa (ya da sonra) basarili, erken = hata
-	_tutma_bitir(o, muzik_t >= bitis - denge.pencere_iyi)
+	_tutma_bitir(o, karar_t() >= bitis - denge.pencere_iyi)
 
 func _tutma_bitir(o: DansOyuncu, basarili: bool) -> void:
 	var i := o.tutulan
@@ -590,7 +597,6 @@ func _tutma_bitir(o: DansOyuncu, basarili: bool) -> void:
 		o.birakis += 1
 		o.seri += 1
 		o.en_uzun_seri = maxi(o.en_uzun_seri, o.seri)
-		_bag_isabet(o)
 		var c := etkin_carpan(o)
 		if c != onceki:
 			_carpan_bildir(o, c, c > onceki)
@@ -611,7 +617,7 @@ func _tutma_bitir(o: DansOyuncu, basarili: bool) -> void:
 func _kacanlari_isle(o: DansOyuncu) -> void:
 	for i in range(o.ilk, o.notalar.size()):
 		var n: Dictionary = o.notalar[i]
-		if float(n["t"]) + denge.pencere_iyi >= muzik_t:
+		if float(n["t"]) + denge.pencere_iyi >= karar_t():
 			break
 		if o.durum[i] == DansOyuncu.D.BEKLIYOR:
 			_kacti(o, i)
@@ -914,7 +920,7 @@ func _sahne_kur(sahne: String) -> void:
 		"bag_bonusu":
 			girdiler[2].kusur = 0.2
 			girdiler[3].kusur = 0.2
-			ileri_sar(40.0, func() -> bool: return bag_hazir[0] and mini(oyuncular[0].bag_sayac, oyuncular[1].bag_sayac) >= 2)
+			ileri_sar(40.0, func() -> bool: return takim_ortak[0] >= 1)
 			_yakala = func() -> bool: return bag_aktif[0]
 			_gecikme = 0.4
 		"esli_figur":

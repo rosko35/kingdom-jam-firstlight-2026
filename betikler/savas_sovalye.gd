@@ -90,6 +90,22 @@ var dusus_bas := Vector2.ZERO    # dustugu yer
 var dusus_hedef := Vector2.ZERO  # inis yeri
 var dusus_olumcul := false       # dusus cani bitirdi: geri gelmez
 var inis_kalan := 0.0            # indikten sonra dokunulmazlik
+# Denetim #01 (Ali karari 3): ruh dusus aninda yakindaysa geri getirme kisalir (son_savas.gd yazar).
+var geri_sure := 0.0             # bu dususun geri getirme suresi (kurtarmada yakin_geri_getirme_suresi)
+var son_dusus_yakin := false     # bu dususu ruh Carpi'siyla kurtardi mi (efekt / HUD / olcum okur)
+# Ali karari 8: kurtarma ruhun TUSUNA bagli. "" pencere acik, "ruh" kurtarildi, "uzak" pencere kapandi
+# (tam 25 hasar, 0,75 sn), "kapandi" tur bitti / son vurus yuzunden karar gerekmedi.
+var kurtarma_karari := ""
+var dusus_a := 0.0               # dusus (ucuruma kayma) evresinin uzunlugu; kurtarmada kisalir
+var donus_bas := Vector2.ZERO    # geri tasimanin basladigi yer
+var donus_z := -3.2              # geri tasimanin basladigi yukseklik
+var dusus_olay := false          # bu dusus dag olayi kaynakli (olay son cani almaz, karar 5 + 11)
+# Ani olum (Ali karari 10): hasar bu cana kadar iner (kilic isabeti haric).
+var can_tabani := 0.0
+# Denetim #01 (Ali karari 5): son itmenin kaynagi ("oyuncu" varsayilan, "kilic", "nesne", "bag", "olay")
+var son_itme_kaynak := ""
+var son_itme_t := -99.0          # itmenin yapildigi an (saat)
+var saat := 0.0                  # sovalyenin kendi saati (sayaclar toplar; son_itme_t ile kiyaslanir)
 var _d: SavasDenge
 
 # Bu karenin olaylari (son_savas.gd sinyale / efekte cevirir):
@@ -135,13 +151,23 @@ func dokunulmaz() -> bool:
 func dusuyor() -> bool:
 	return dusus_kalan > 0.0
 
-# Ucurumdan dustu: ruhu onu hedef'e geri getirir (olumcul ise gelmez).
+# Ucurumdan dustu: ruhu onu hedef'e geri getirir (olumcul ise gelmez). Ali karari 8: dusus aninda yakinlik
+# bakilmaz; ilk kurtarma_penceresi suresince ruh Carpi'ya basarsa kurtar() cagrilir, basmazsa pencere
+# kapanir (pencere_kapat) ve varsayilan (uzun) geri getirme gecerli olur.
 func dus(hedef: Vector2, d: SavasDenge, olumcul: bool) -> void:
+	geri_sure = d.geri_getirme_suresi
+	son_dusus_yakin = false
+	kurtarma_karari = ""
+	dusus_a = d.dusme_suresi
 	dusus_bas = p()
+	var disari := dusus_bas.normalized() * 0.7 if dusus_bas.length() > 0.01 else Vector2(0.7, 0.0)
+	donus_bas = dusus_bas + disari
+	donus_z = -3.2
 	dusus_hedef = hedef
 	dusus_olumcul = olumcul
+	dusus_olay = false
 	dusus_t = 0.0
-	dusus_kalan = d.dusme_suresi + d.geri_getirme_suresi
+	dusus_kalan = dusus_a + geri_sure
 	saldiri_iptal()
 	parry_t = -1.0
 	tutma_t = -1.0
@@ -155,12 +181,37 @@ func dus(hedef: Vector2, d: SavasDenge, olumcul: bool) -> void:
 	isabet_yerel = Vector2(0.0, -1.0)
 	isabet_guc = 1.0
 
+# Olcum / test sozlesmesi: dusus_t anindaki pencere durumu
+func kurtarma_durumu(t: float) -> Dictionary:
+	var acik := dusuyor() and not dusus_olumcul and kurtarma_karari == "" and _d != null and t <= _d.kurtarma_penceresi
+	return {"acik": acik, "kalan": maxf(0.0, _d.kurtarma_penceresi - t) if acik else 0.0}
+
+# Ruhun kurtarma penceresi acik mi (dusus basladi, karar verilmedi, olumcul degil, pencere suruyor)
+func kurtarma_acik(d: SavasDenge) -> bool:
+	return dusuyor() and not dusus_olumcul and kurtarma_karari == "" and dusus_t <= d.kurtarma_penceresi
+
+# Ruh Carpi'ya yakindan bastı: dusus o anda biter, kisa geri getirme o noktadan baslar.
+func kurtar(d: SavasDenge) -> void:
+	kurtarma_karari = "ruh"
+	son_dusus_yakin = true
+	geri_sure = d.yakin_geri_getirme_suresi
+	dusus_a = dusus_t
+	donus_bas = p()
+	donus_z = z
+	dusus_kalan = geri_sure
+
+# Pencere kapandi (ruh basmadi ya da uzaktaydi): varsayilan geri getirme suresiyle devam; olumcul ise gelmez.
+func pencere_kapat(_d: SavasDenge, olumcul: bool) -> void:
+	kurtarma_karari = "uzak"
+	if olumcul:
+		dusus_olumcul = true
+
 # Dusus animasyonu: once kenardan disari kayip ucuruma duser (z eksi), sonra ruhun isigiyla
 # yay cizerek inis yerine tasinir. Doner: bu kare indi mi.
 func _dusus_adimi(dt: float, d: SavasDenge) -> bool:
 	dusus_t += dt
-	var a := d.dusme_suresi
-	var disari := dusus_bas.normalized() * 0.7 if dusus_bas.length() > 0.01 else Vector2(0.7, 0.0)
+	var a := dusus_a
+	var disari := donus_bas - dusus_bas
 	if dusus_t < a or dusus_olumcul:
 		var k := dusus_t / maxf(a, 0.001)
 		var q := dusus_bas + disari * minf(k, 1.0)
@@ -173,17 +224,17 @@ func _dusus_adimi(dt: float, d: SavasDenge) -> bool:
 			dusus_kalan = maxf(dusus_kalan, 1.0)   # olen sovalye dusmeye devam eder (cizim)
 			z = maxf(z, -8.0)
 		else:
-			dusus_kalan = maxf(0.0, d.dusme_suresi + d.geri_getirme_suresi - dusus_t)
+			dusus_kalan = maxf(0.0, a + geri_sure - dusus_t)
 		return false
-	var k2 := clampf((dusus_t - a) / maxf(d.geri_getirme_suresi, 0.001), 0.0, 1.0)
+	var k2 := clampf((dusus_t - a) / maxf(geri_sure, 0.001), 0.0, 1.0)
 	var e := k2 * k2 * (3.0 - 2.0 * k2)
-	var q2 := (dusus_bas + disari).lerp(dusus_hedef, e)
+	var q2 := donus_bas.lerp(dusus_hedef, e)
 	u = q2.x
 	v = q2.y
-	z = lerpf(-3.2, 0.0, e) + sin(k2 * PI) * 2.2
+	z = lerpf(donus_z, 0.0, e) + sin(k2 * PI) * 2.2
 	durum = "dovus"
 	adim += dt * 1.5
-	dusus_kalan = maxf(0.0, d.dusme_suresi + d.geri_getirme_suresi - dusus_t)
+	dusus_kalan = maxf(0.0, a + geri_sure - dusus_t)
 	if dusus_kalan <= 0.0:
 		u = dusus_hedef.x
 		v = dusus_hedef.y
@@ -226,9 +277,11 @@ func sersemlet(sure: float) -> void:
 	saldiri_iptal()
 	parry_t = -1.0
 
-func it(yon_v: Vector2, mesafe: float, sure: float) -> void:
+func it(yon_v: Vector2, mesafe: float, sure: float, kaynak := "oyuncu") -> void:
 	if yon_v.length() < 0.001 or dusuyor():
 		return
+	son_itme_kaynak = kaynak
+	son_itme_t = saat
 	# dag olaylari: buzda itme uzar; ruzgar yonundeki itme uzar
 	if buzda and _d != null:
 		mesafe *= _d.buz_itme_carpani
@@ -255,6 +308,7 @@ func sayaclar(dt: float) -> void:
 	parry_basladi = false
 	hareket_ediyor = false
 	olaylar.clear()
+	saat += dt
 	bonus_kalan = maxf(0.0, bonus_kalan - dt)
 	parry_bekleme = maxf(0.0, parry_bekleme - dt)
 	sendeleme_kalan = maxf(0.0, sendeleme_kalan - dt)
@@ -513,6 +567,7 @@ func _girdiler(g: Girdi, d: SavasDenge, rakip: SavasSovalye, ruh: SavasRuh, k: f
 			kombo_a = 99.0
 			kombo_b = 99.0
 			if ruh != null and ruh.p().distance_to(p()) <= d.bag_ruh_menzili:
+				_eylem_basladi()
 				_tuket("a")
 				_tuket("b")
 				parry_t = -1.0
@@ -527,15 +582,19 @@ func _girdiler(g: Girdi, d: SavasDenge, rakip: SavasSovalye, ruh: SavasRuh, k: f
 				bag_hazir_bildirildi = false
 				olaylar.append("bag_basladi")
 				return
+			# Emre'nin davranisi (Ali karari 13): ruh uzaktaysa olay eklenir ("RUH UZAKTA" yazisi) ve
+			# basis normal akisa devam eder (parry / atilma / hafif vurus).
 			olaylar.append("bag_uzak")
 	# 2) atilma (R2)
 	if (bos or iptal or saldiri == "yuk") and _tamponda("r2", d) and atilma_bekleme <= 0.0:
 		_tuket("r2")
+		_eylem_basladi()
 		_atil(g, d)
 		return
 	# 3) parry (Kare); yuklenirken Kare yuku birakip savunur
 	if (bos or iptal or saldiri == "yuk") and _tamponda("b", d) and parry_bekleme <= 0.0:
 		_tuket("b")
+		_eylem_basladi()
 		saldiri_iptal()
 		tutma_t = -1.0
 		parry_t = 0.0
@@ -547,6 +606,7 @@ func _girdiler(g: Girdi, d: SavasDenge, rakip: SavasSovalye, ruh: SavasRuh, k: f
 	if bos and _tamponda("a", d):
 		var yas: float = tampon["a"]
 		_tuket("a")
+		_eylem_basladi()
 		saldiri_tur = "hafif"
 		saldiri = "hazirlik"
 		saldiri_t = 0.0
@@ -559,6 +619,11 @@ func _girdiler(g: Girdi, d: SavasDenge, rakip: SavasSovalye, ruh: SavasRuh, k: f
 		tutma_t = yas if g.basili("a") else -1.0
 		son_tutma = yas
 		_yonel(d, rakip, d.yonelme_menzili)
+
+# Denetim #01: inis dokunulmazligi ilk eylemle (hafif / agir hazirligi, parry, atilma, bag) biter;
+# yuruyus bitirmez. VARSAYIM: inis_dokunulmaz suresi yalniz eylemsiz beklerken tam surer.
+func _eylem_basladi() -> void:
+	inis_kalan = 0.0
 
 func _atil(g: Girdi, d: SavasDenge) -> void:
 	saldiri_iptal()
@@ -647,9 +712,11 @@ func _poz(dt: float, d: SavasDenge, hiz: float) -> void:
 		adim += dt * 2.4
 
 # Hasar uygula; doner: gercekten uygulanan
-func hasar_al(miktar: float) -> float:
+# can_tabani (ani olum) altina inmez; tabansiz = true yalnizca kilic isabeti icin (ani olumde oldurur).
+func hasar_al(miktar: float, tabansiz := false) -> float:
 	if olu or miktar <= 0.0:
 		return 0.0
 	var once := can
-	can = maxf(0.0, can - miktar)
+	var taban := 0.0 if tabansiz else minf(can_tabani, can)
+	can = maxf(taban, can - miktar)
 	return once - can

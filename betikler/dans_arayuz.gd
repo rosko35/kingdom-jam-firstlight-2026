@@ -61,7 +61,7 @@ func _atlas_kur() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	var vp := SubViewport.new()
-	vp.size = Vector2i(HUCRE * 4, HUCRE * 3)
+	vp.size = Vector2i(HUCRE * 4, HUCRE * 9)
 	vp.transparent_bg = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var cizer := Node2D.new()
@@ -69,9 +69,14 @@ func _atlas_kur() -> void:
 		for tu in SIRA:
 			var m := Vector2(SIRA[tu] * HUCRE + HUCRE * 0.5, HUCRE * 0.5)
 			var dy := Vector2(0.0, HUCRE)
-			_sekil_ham(cizer, m, AR, tu, RENK[tu], 0.0)
-			_sekil_ham(cizer, m + dy, AR, tu, SOLUK, 0.0)
-			_sekil_ham(cizer, m + dy * 2.0, AR, tu, RENK[tu], 1.0))
+			# satir 0-2 tam sekil (HUD ipuclari), 3-5 yalniz ic dolgu, 6-8 yalniz kontur+halka+sembol
+			# (nota: dolgu soldugunda kontur >= 0,9 alfada kalsin diye ayri basilir)
+			for k in 3:
+				var rk: Color = SOLUK if k == 1 else RENK[tu]
+				var pr := 1.0 if k == 2 else 0.0
+				_sekil_ham(cizer, m + dy * k, AR, tu, rk, pr)
+				_sekil_ham(cizer, m + dy * (k + 3), AR, tu, rk, pr, 1)
+				_sekil_ham(cizer, m + dy * (k + 6), AR, tu, rk, pr, 2))
 	vp.add_child(cizer)
 	add_child(vp)
 	await RenderingServer.frame_post_draw
@@ -205,9 +210,13 @@ func _sembol(ci: CanvasItem, m: Vector2, r: float, tus: String, c: Color, w: flo
 
 # Seffaf nota sekli: cok hafif koyu ic (zemini biraz karartir, panel degil) + koyu ince konturlu renkli halka
 # ve sembol. Kontur notayi taverna zemininde okunur tutar. parlak: ic takim/tus renginde hafif dolar.
-func _sekil_ham(ci: CanvasItem, m: Vector2, r: float, tus: String, renk: Color, parlak: float) -> void:
+# kisim: 0 tam, 1 yalniz ic dolgu, 2 yalniz kontur / halka / sembol
+func _sekil_ham(ci: CanvasItem, m: Vector2, r: float, tus: String, renk: Color, parlak: float, kisim := 0) -> void:
 	var ic := renk.darkened(0.82).lerp(renk.darkened(0.4), parlak)
-	ci.draw_circle(m, r, Color(ic.r, ic.g, ic.b, 0.42 + 0.3 * parlak), true, -1.0, true)
+	if kisim != 2:
+		ci.draw_circle(m, r, Color(ic.r, ic.g, ic.b, 0.42 + 0.3 * parlak), true, -1.0, true)
+	if kisim == 1:
+		return
 	var hw := maxf(2.0, r * 0.11)
 	var sw := maxf(2.5, r * 0.19)
 	var koyu := Color(0.0, 0.0, 0.0, 0.85)
@@ -220,7 +229,11 @@ func _sekil_ham(ci: CanvasItem, m: Vector2, r: float, tus: String, renk: Color, 
 func _sekil(m: Vector2, r: float, tus: String, renk: Color, a := 1.0, parlak := 0.0) -> void:
 	if _atlas != null:
 		var satir := SATIR_SOLUK if renk == SOLUK else (SATIR_PARLAK if parlak > 0.0 else SATIR_NOTA)
-		_atlas_bas(m, r, tus, satir, a)
+		if _kontur_a >= 0.0:
+			_atlas_bas(m, r, tus, satir + 3, a)            # ic dolgu nota_alfa ile solar
+			_atlas_bas(m, r, tus, satir + 6, _kontur_a)    # kontur ve sembol >= KONTUR_MIN
+		else:
+			_atlas_bas(m, r, tus, satir, a)
 		return
 	_sekil_ham(self, m, r, tus, renk, parlak)
 
@@ -407,7 +420,20 @@ func _kacan_alfa(oi: int, y: float) -> float:
 	var hy: float = halka(oi).y
 	return clampf(1.0 - (y - hy - 30.0) / 55.0, 0.0, 1.0) * 0.55
 
+# Yaklasan notanin kontur / sembol opakligi: ic dolgu ne kadar solarsa solsun en az KONTUR_MIN (tepede yalniz
+# ilk 36 px'te belirme). Kacan nota ve HUD ipuclari bu kuralin disinda (_kontur_a < 0).
+const KONTUR_MIN := 0.9
+var _kontur_a := -1.0
+
+func nota_kontur_alfa(oi: int, y: float) -> float:
+	return KONTUR_MIN * clampf((y - oyun.denge.hat_ust_y) / 36.0, 0.0, 1.0)
+
 func _nota(oi: int, o: DansOyuncu, i: int, n: Dictionary, y: float, d: int) -> void:
+	_kontur_a = -1.0 if d == DansOyuncu.D.KACTI else nota_kontur_alfa(oi, y)
+	_nota_ic(oi, o, i, n, y, d)
+	_kontur_a = -1.0
+
+func _nota_ic(oi: int, o: DansOyuncu, i: int, n: Dictionary, y: float, d: int) -> void:
 	var kacti := d == DansOyuncu.D.KACTI
 	var tuslar: Array = n["tuslar"]
 	var x := hat_x(oi)
@@ -554,7 +580,10 @@ func rozet_yeri(oi: int) -> Vector2:
 	var es_y: Vector2 = oyun.figur_yeri(oyun.es(o))
 	var dis := -1.0 if es_y.x > y.x else 1.0
 	var w := SonDans.uv(y.x + dis * 0.95, y.y)
-	return oyun.ekran(w.x, w.y, oyun.denge.pist_yuksekligi + 1.25)
+	var p: Vector2 = oyun.ekran(w.x, w.y, oyun.denge.pist_yuksekligi + 1.25)
+	# +25 px esin tersine (disa): bag pozundaki kol rozete binmesin
+	var es_p: Vector2 = oyun.ekran(SonDans.uv(es_y.x, es_y.y).x, SonDans.uv(es_y.x, es_y.y).y, oyun.denge.pist_yuksekligi + 1.25)
+	return p + Vector2(25.0 if p.x >= es_p.x else -25.0, 0.0)
 
 # Ust koseler: takim puani (kucuk, takim renginde)
 func _takim_puani(t: int) -> void:
@@ -621,21 +650,21 @@ func _sonuc() -> void:
 	if s.is_empty():
 		return
 	var kaz: int = s["kazanan"]
-	draw_rect(Rect2(560.0, 200.0, 800.0, 460.0), Color(0, 0, 0, 0.86))
+	draw_rect(Rect2(560.0, 110.0, 800.0, 460.0), Color(0, 0, 0, 0.86))
 	var cc := Color("#ffd9a0") if kaz == 2 else (Figur.TAKIM_RENGI[kaz] as Color).lerp(Color.WHITE, 0.2)
-	draw_rect(Rect2(560.0, 200.0, 800.0, 460.0), cc, false, 3.0)
-	_golgeli(s["metin"], 960.0, 270.0, cc, 46)
+	draw_rect(Rect2(560.0, 110.0, 800.0, 460.0), cc, false, 3.0)
+	_golgeli(s["metin"], 960.0, 180.0, cc, 46)
 	var basliklar := ["SKOR", "EN UZUN SERI", "ISABET", "TURNUVA PUANI"]
 	for t in 2:
 		var x := 760.0 if t == 0 else 1160.0
 		var tr: Color = Figur.TAKIM_RENGI[t]
-		_orta_x(oyun._ad(t), x, 330.0, tr, 26)
+		_orta_x(oyun._ad(t), x, 240.0, tr, 26)
 		var degerler := [str(s["skor"][t]), str(s["en_uzun_seri"][t]), "%%%d" % roundi(s["isabet_yuzdesi"][t]),
 			"+%d" % s["puanlar"][t]]
 		for i in 4:
-			var yy := 380.0 + i * 58.0
+			var yy := 290.0 + i * 58.0
 			_orta_x(basliklar[i], x, yy, Color("#a89ab0"), 14)
 			_orta_x(degerler[i], x, yy + 30.0, Color.WHITE if i < 3 else ALTIN, 28 if i == 0 else 24)
 	var yx := 960.0 - (_en("ile yeniden", 16) + 28.0) * 0.5
-	_sekil(Vector2(yx + 10.0, 634.0), 11.0, "a", RENK["a"])
-	_yaz("ile yeniden", Vector2(yx + 28.0, 640.0), Color("#9a8fa8"), 16)
+	_sekil(Vector2(yx + 10.0, 544.0), 11.0, "a", RENK["a"])
+	_yaz("ile yeniden", Vector2(yx + 28.0, 550.0), Color("#9a8fa8"), 16)

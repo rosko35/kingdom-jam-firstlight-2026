@@ -99,7 +99,7 @@ extends Resource
 @export var saldiri_hareket_carpani := 0.35 # VARSAYIM: savururken kosu hizi bu orana iner
 @export var yonelme_acisi := 70.0           # VARSAYIM: rakip bu aci ve menzil icindeyse savurus ona doner
 @export var yonelme_menzili := 2.6          # VARSAYIM
-@export var guclu_kilic_carpani := 1.15     # tarif (varsayim): puani onde olan takimin kilici
+@export var guclu_kilic_carpani := 1.08     # Ali karari 7: %8-10, hedef ayna botta ~%57-60. Olcum N=400 (iksirsiz): 1.00 %53,2 / 1.08 %59,5 / 1.09 %59,8 / 1.10 %59,8 / 1.15 %64,0; dogrusal uyum 58,5 -> 1.073, en yakin aday 1.08
 # Yuklu agir vurus (Carpi basili tut, birak): takim karari, degerler VARSAYIM
 @export var hafif_tutma_esigi := 0.13       # bundan kisa basma hafif vurus; uzunu yuklemeye gecer
 @export var agir_yuk_esigi := 0.35          # en az bu kadar basili tutulursa agir vurus
@@ -124,6 +124,13 @@ extends Resource
 @export var atilma_beklemesi := 0.9         # atilmanin basindan itibaren
 @export var atilma_vurus_penceresi := 0.15  # atilma bittikten sonra bu kadar sn icinde basilan vurus...
 @export var atilma_vurus_hazirlik := 0.03   # ...bu kadar hizli cikar (bonus hasar yok)
+# Kilic sekmesi (Ali karari 9): ayni karede iki kilic vurusu etkinse kiliclar seker, hasar yok.
+@export var sekme_sendeleme := 0.20         # VARSAYIM: ikisi de bu kadar sn sendeler
+@export var sekme_itme := 0.5               # VARSAYIM: ikisi de birbirinden bu kadar (m) geri seker
+@export var sekme_itme_suresi := 0.12       # VARSAYIM
+@export var duraksama_sekme := 0.05         # VARSAYIM: hit-stop
+@export var sarsinti_sekme := 6.0           # VARSAYIM (px)
+@export var titresim_sekme := Vector3(0.3, 0.3, 0.10)   # VARSAYIM: iki kol
 
 @export_group("Parry")
 @export var parry_penceresi := 0.20         # VARSAYIM (eski 0,25)
@@ -161,7 +168,9 @@ extends Resource
 @export var ruh_hizi := 9.0                 # VARSAYIM (Alev Diyari ile ayni)
 @export var ruh_yuksekligi := 1.1           # VARSAYIM (Alev Diyari ile ayni)
 @export var iksir_menzili := 3.0            # tarif
-@export var can_iksiri := 30.0              # tarif (varsayim), kaliteyle olceklenir
+# Ali karari 13: 30 kalir (Emre degeri). Denetim #01 olcumu: tek CAN %74-75, Ali 15'e indirmeyi reddetti.
+# Ust sinir (can_ust_siniri 130) degismez.
+@export var can_iksiri := 30.0              # tarif; kaliteyle olceklenir
 @export var hiz_iksiri := 0.30              # tarif (varsayim): kosu ve saldiri hizi +%30
 @export var hiz_iksiri_suresi := 6.0        # tarif (varsayim), kaliteyle olceklenir
 @export var dondurma := 0.45                # tarif (varsayim): hareket ve saldiri %45 yavas
@@ -209,6 +218,18 @@ extends Resource
 @export var inis_dokunulmaz := 1.0          # VARSAYIM: indikten sonra dokunulmaz
 @export var geri_getirme_uzakligi := 1.6    # VARSAYIM: inis noktasi merkezden kendi tarafina bu kadar
 @export var kenar_uyari_mesafesi := 1.3     # VARSAYIM: kenara bu kadar yakinken zemin kenari parlar, kol titrer
+# Ali karari 3 (12 Aralik): ruh dusus aninda sovalyesine yakinsa geri getirme hizli, hasar az.
+# Uzak durum (dusme_hasari 25 / geri_getirme_suresi 0.75) degismez.
+# Ali karari 8 (Denetim #01 sonrasi): kurtarma ruhun TUSUNA bagli. Dusus suresince (kurtarma_penceresi) ruh
+# Carpi'ya basarsa ve BASIS ANINDA ruh ile dusus_bas (kenar noktasi) arasi <= yakin_ruh_menzili ise yakin degerler gecerli;
+# basmazsa ya da uzaksa 25 / 0,75 sn. Basis sirasinda ruhun Carpi'si nesne tetiklemez.
+@export var kurtarma_penceresi := 0.45      # VARSAYIM: dusus basindan bu sn icinde Carpi kurtarir (= dusme_suresi)
+@export var yakin_ruh_menzili := 3.0        # Ali karari 8: Carpi basildigi AN ruh-dusus_bas mesafesi <= bu ise kurtarma
+@export var yakin_dusme_hasari := 15.0      # VARSAYIM (Denetim #01, olcum): yakin ruhla dusme hasari
+@export var yakin_geri_getirme_suresi := 0.35   # VARSAYIM (Denetim #01, olcum): yakin ruhla geri tasima suresi
+@export var titresim_kurtarma_cagri := Vector3(0.25, 0.0, 0.10)   # VARSAYIM: kurtarma penceresi acilinca ruh koluna
+@export var titresim_kurtarma := Vector3(0.35, 0.55, 0.18)        # VARSAYIM: basarili kurtarma, iki kol
+@export var sarsinti_kurtarma := 6.0                              # VARSAYIM (px)
 
 @export_group("Dag olaylari")
 # Takim karari (12 Aralik): ruzgar, yildirim, kaya dusmesi, buzlu zemin. Her olayin 1 sn uyarisi var.
@@ -218,6 +239,10 @@ extends Resource
 @export var olay_araligi_son := 4.0         # ... zamanla buna iner
 @export var olay_sikisma_suresi := 60.0     # ilk olaydan bu kadar sonra aralik en kisa
 @export var olay_uyari := 1.0
+# Ali karari 5+11 (12 Aralik): olay hasari son cani alamaz; ruzgar / buz SURESINCE kenardan dusus (yurume dahil)
+# oldurmez; son darbeyi oyuncular vurur.
+@export var olay_en_az_can := 1.0           # Ali karari 5+11: olay hasarindan sonra en az bu kadar can kalir
+@export var olay_itme_penceresi := 0.6      # Ali karari 5+11: olay itmesinden bu sn sonra olan dusus olay dususu sayilir (olumcul degil)
 @export var ruzgar_suresi := 2.5
 @export var ruzgar_hizi := 2.2              # sovalyeyi ruzgar yonunde surukleme (m/sn)
 @export var ruzgar_itme_carpani := 0.5      # ruzgar yonundeki itme en cok bu kadar uzar (+%50)
@@ -242,6 +267,13 @@ extends Resource
 @export var son_vurus_suresi := 0.8         # tarif (varsayim): gercek zaman
 @export var son_vurus_olcek := 0.25         # VARSAYIM: agir cekimde zamanin hizi
 @export var dusuk_can_esigi := 0.30         # tarif: canin %30'u
+# Ani olum (Ali karari 10): ayni karede ikisi de 0'a inerse (kilic ya da olumcul dusus) uzatma.
+@export var ani_olum_can := 1.0             # Ali karari 10: ikisi bu canla kalir
+@export var ani_olum_koruma := 0.6          # VARSAYIM: baslangicta iki sovalyeye inis dokunulmazligi (ilk eylemle biter, karar 12)
+@export var ani_olum_yazi := 1.5            # VARSAYIM: HUD "ANI OLUM!" yazisi suresi
+@export var ani_olum_yavas_olcek := 0.4     # VARSAYIM
+@export var ani_olum_yavas_sure := 0.35     # VARSAYIM (gercek zaman)
+@export var sarsinti_ani_olum := 10.0       # VARSAYIM (px)
 
 @export_group("Kamera")
 @export var kamera_yakin := 80.0            # tarif: px / izdusum birimi (Alev Diyari 0.2 ile ayni)
@@ -266,6 +298,7 @@ extends Resource
 @export var figur_olcegi := 1.4             # Alev Diyari ile ayni
 @export_range(0, 2) var karakter_belirginlik := 2   # Alev Diyari 0.2 ile ayni anlam
 @export var poz_gecisi := 0.06              # VARSAYIM: iki poz arasi yumusak gecis (sn)
+@export var halat_bekleme_opakligi := 0.3   # VARSAYIM (Denetim #01): can sarkaci halati beklemedeyken opaklik (env kullanir)
 
 @export_group("Titresim - VARSAYIM")
 # zayif, guclu, sure

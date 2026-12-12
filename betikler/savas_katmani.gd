@@ -60,7 +60,30 @@ var _gecis_kaynak := [[], []]
 var _gecis_bas := [-9.0, -9.0]
 var _son_poz := ["", ""]
 var _dalgalar: Array = []        # {u, v, z0 (oyun zamani), omur, r0, r1, renk, harf}
-var _sv_yazilar: Array = []         # {metin, u, v, z, z0, omur, renk}
+var _sv_yazilar: Array = []         # {metin, u, v, z, z0, omur, renk, boyut, olay}
+
+# Cizim komutu tamponu (Denetim #01, performans): _harf / _sablon / halka hucreleri hemen cizilmez;
+# once hepsinin dolgusu, sonra hepsinin harfi tek seferde cizilir (katman sinirlarinda _aktar()).
+# Eskiden her hucrede dikdortgen-harf-dikdortgen-harf sirasi bitisik cizim komutlarinin dokusunu
+# degistirip her hucreyi ayri cizim cagrisi yapiyordu (kare basina ~8000 cagri). eski_cizim = true
+# eski davranisi geri getirir (A/B piksel denetimi icin).
+const _HB := Vector2(3.6, 5.8)       # HUCRE + 0,4 (dolgu hucresi)
+var eski_cizim := false
+var _rp := PackedVector2Array()
+var _rb := PackedVector2Array()
+var _rc := PackedColorArray()
+var _hp := PackedVector2Array()
+var _hs := PackedStringArray()
+var _hc := PackedColorArray()
+# _figur'a ek bilgi (imza sabit kalsin diye uye degiskeni): ortusen figurun arkadakine takim konturu,
+# kazananin karsisinda kaybedene bir kademe koyu ton
+var _f_kontur := Color(0, 0, 0, 0)
+var _f_koyu := false
+var _renk_onb := {}
+var _onb_imza := -1
+var _ani_t := -10.0   # ani olum baslangici (oyun.zaman): 0,3 sn beyaz harf parlamasi
+var _dusus_yakin := [false, false]   # ruh dusus aninda yakindi mi (karar 3): geri getirme izi daha parlak
+var _sekme_yildizlari := []          # Rev2: kilic_sekti X yildizi (figurlerin USTUNDE, kilic uclari yuksekliginde cizilir)
 
 func _process(dt: float) -> void:
 	if oyun == null or oyun.arena == null:
@@ -84,6 +107,9 @@ func temizle() -> void:
 	_son_poz = ["", ""]
 	_dalgalar.clear()
 	_sv_yazilar.clear()
+	_ani_t = -10.0
+	_dusus_yakin = [false, false]
+	_sekme_yildizlari.clear()
 
 # --- parcaciklar ---
 
@@ -127,8 +153,9 @@ func _parca_guncelle(dt: float) -> void:
 func _olaylar() -> void:
 	var KV := [".", "'", "+", "*", "#"]
 	for o in oyun.efekt_olaylari:
-		var u: float = o["u"]
-		var v: float = o["v"]
+		var orta_sv: Vector2 = (oyun.sovalyeler[0] as SavasSovalye).p().lerp((oyun.sovalyeler[1] as SavasSovalye).p(), 0.5)
+		var u: float = o.get("u", orta_sv.x)   # kilic_sekti / ani_olum gibi olaylar konum vermeyebilir: orta nokta
+		var v: float = o.get("v", orta_sv.y)
 		match o["tur"]:
 			"karistirma":
 				# muhurleme: kilic sunaktaki runa iner; isabette takim renginde run kivilcimi, iskada tas kirintisi
@@ -234,7 +261,8 @@ func _olaylar() -> void:
 					_pe(lerpf(ru, u, k5), lerpf(rv, v, k5), lerpf(o["rz"], 1.4, k5), Vector3(0.0, 0.0, 0.6), 0.3 + k5 * 0.25,
 							["@", "*", "+"], _renk3(tr5))
 				_dalga(u, v, 1.4, 0.4, 0.3, tr5.lerp(Color.WHITE, 0.4), "*")
-				_yazi_ekle("BAG!", u, v, tr5.lerp(Color.WHITE, 0.4), 0.6)
+				# temanin merkezi (dokunulmaz 8): takim renginde, diger yazilardan (17) cok buyuk. yer tutucu - Kaan / Emirhan'a haber
+				_yazi_ekle("BAG!", u, v, tr5.lerp(Color.WHITE, 0.12), 0.75, 34)
 			"bag_uzak":
 				_yazi_ekle("RUH UZAKTA", u, v, Color("#b0a8b8"), 0.6)
 			"bag_doldu":
@@ -278,27 +306,77 @@ func _olaylar() -> void:
 				var trd: Color = Figur.TAKIM_RENGI[o["takim"]]
 				_patlama(u, v, 0.1, 18, 2.4, 0.6, ["*", "'", "."], KAR_R, 1.5)
 				_patlama(u, v, 0.05, 10, 1.6, 0.6, ["#", "%", "."], TAS_R, 0.8)
-				_yazi_ekle("UCURUM! -%d" % int(oyun.denge.dusme_hasari), u, v, trd.lerp(Color.WHITE, 0.5), 0.9)
+				# karar 8: dusus aninda iz notr; "yakin" ve hasar yazisi dusus_karar olayinda (ruhun tusuna bagli)
+				_dusus_yakin[o["takim"]] = false
+			"dusus_karar":
+				# karar 8: pencere kapandi. yakin = ruh Carpi'ya basti ve 3 m icindeydi -> 15 hasar, hizli kurtaris
+				var tk8: int = o["takim"]
+				var trk8: Color = Figur.TAKIM_RENGI[tk8]
+				var ru8: SavasRuh = oyun.ruhlar[tk8]
+				if o.get("yakin", false):
+					_dusus_yakin[tk8] = true
+					_yazi_ekle("-%d  RUHUN YETISTI!" % int(o.get("hasar", oyun.denge.yakin_dusme_hasari)), ru8.u, ru8.v,
+							trk8.lerp(Color.WHITE, 0.75), 1.0, 22)
+					_dalga(ru8.u, ru8.v, 0.3, 2.0, 0.4, trk8.lerp(Color.WHITE, 0.55), "@")
+					_patlama(ru8.u, ru8.v, 1.0, 18, 3.0, 0.5, ["@", "*", "+"], _renk3(trk8), 1.4, false)
+					_dalga(u, v, 0.2, 1.8, 0.4, trk8, "O")
+				else:
+					_dusus_yakin[tk8] = false
+					# gercek toplam: dususta alinan yakin_dusme_hasari + pencere kapaninca kesilen ek (olay/ani olumde kisilabilir)
+					_yazi_ekle("-%d" % int(oyun.denge.yakin_dusme_hasari + float(o.get("hasar", oyun.denge.dusme_hasari - oyun.denge.yakin_dusme_hasari))), u, v, Color("#a8a4ac"), 0.8)
+			"kurtarma_uzak":
+				# karar 8: ruh Carpi'ya bastiysa ama 3 m'den uzaktaydi. yer tutucu - Emirhan'a haber (metin)
+				var ru9: SavasRuh = oyun.ruhlar[o["takim"]]
+				_yazi_ekle("UZAK", ru9.u, ru9.v, Color("#a8a4ac"), 0.4)
+			"kilic_sekti":
+				# karar 9: ayni karede iki kilic vurusu: beyaz-sari X kivilcim yildizi (parry kivilcimindan ayirt edilir)
+				var xr := [Color("#8a6a20"), Color("#ffe27a"), Color("#ffffff")]
+				# Rev2: yildiz kilic uclarinin bulustugu yukseklikte (z ~1,4 m) ve figurlerin ustundeki katmanda
+				_sekme_yildizlari.append({"u": u, "v": v, "z0": oyun.zaman})
+				for i in 4:
+					var ax := PI * 0.25 + float(i) * PI * 0.5
+					for j in 5:
+						_pe(u, v, 1.4, Vector3(cos(ax) * (3.0 + j * 1.5), sin(ax) * (3.0 + j * 1.5), 0.0),
+								0.42, ["X", "x", "+"], xr)
+				_patlama(u, v, 1.4, 10, 2.0, 0.3, ["*", "'", "+"], xr, 1.0)
+				_dalga(u, v, 0.2, 1.1, 0.2, Color("#ffe27a"), "X")
+				_yazi_ekle("SEKTI!", u, v, Color("#fff2b0"), 0.6, 20)
+			"ani_olum":
+				# karar 10: iki sovalyenin ayaginda takim renginde nabiz + 0.3 sn beyaz harf parlamasi.
+				# buyuk "ANI OLUM!" yazisi HUD'da (arayuz). yer tutucu - Kaan'a haber
+				_ani_t = oyun.zaman
+				for t10 in 2:
+					var s10: SavasSovalye = oyun.sovalyeler[t10]
+					var tr10: Color = Figur.TAKIM_RENGI[t10]
+					_dalga(s10.u, s10.v, 0.3, 2.6, 0.45, tr10.lerp(Color.WHITE, 0.4), "@")
+					_patlama(s10.u, s10.v, 0.3, 14, 2.6, 0.4, ["#", "*", "+"], BEYAZ_R, 1.2, false)
 			"inis":
 				# ruh sovalyeyi geri getirdi: takim renginde inis halkasi ve kar pufu
 				var tri: Color = Figur.TAKIM_RENGI[o["takim"]]
+				if _dusus_yakin[o["takim"]]:
+					# hizli kurtaris (yakin ruh): tam doygun takim renginde, daha genis ve parlak halka. yer tutucu - Kaan / Emirhan'a haber
+					_dalga(u, v, 0.2, 2.3, 0.4, tri, "@")
+					_dalga(u, v, 0.1, 1.5, 0.3, tri.lerp(Color.WHITE, 0.55), "O")
+					_patlama(u, v, 0.3, 22, 3.0, 0.5, ["@", "*", "+"], _renk3(tri), 1.6, false)
 				_dalga(u, v, 0.2, 1.6, 0.35, tri.lerp(Color.WHITE, 0.4), "@")
 				_patlama(u, v, 0.05, 14, 1.8, 0.45, ["*", "'", "."], KAR_R, 0.6, false)
 				for i in 16:
 					_pe(u + _rng.randfn(0.0, 0.25), v + _rng.randfn(0.0, 0.25), 0.1 + _rng.randf() * 1.6,
 							Vector3(0.0, 0.0, 2.0 + _rng.randf()), 0.5, ["@", "*", "+"], _renk3(tri))
 			"olay_uyari":
+				if oyun.faz == "son_vurus" or oyun.faz == "sonuc":
+					continue
 				var ou: DagOlaylari.Olay = o["olay"]
 				match ou.tur:
 					"ruzgar":
-						_yazi_ekle("RUZGAR GELIYOR", 0.0, 0.0, Color("#d8e8f8"), 1.0)
+						_yazi_ekle("RUZGAR GELIYOR", 0.0, 0.0, Color("#d8e8f8"), 1.0, 17, true)
 					"yildirim":
-						_yazi_ekle("YILDIRIM!", ou.p.x, ou.p.y, Color("#fff07a"), 1.0)
+						_yazi_ekle("YILDIRIM!", ou.p.x, ou.p.y, Color("#fff07a"), 1.0, 17, true)
 					"kaya":
 						var kp: Vector2 = oyun.arena.sinira_kis(ou.bas.lerp(ou.son, 0.32), 0.8)
-						_yazi_ekle("KAYA!", kp.x, kp.y, KAYA_UYARI, 1.0)
+						_yazi_ekle("KAYA!", kp.x, kp.y, KAYA_UYARI, 1.0, 17, true)
 					"buz":
-						_yazi_ekle("BUZ", ou.p.x, ou.p.y, Color("#9ad8f6"), 1.0)
+						_yazi_ekle("BUZ", ou.p.x, ou.p.y, Color("#9ad8f6"), 1.0, 17, true)
 			"olay_etkin":
 				var oe: DagOlaylari.Olay = o["olay"]
 				match oe.tur:
@@ -318,7 +396,18 @@ func _olaylar() -> void:
 						_patlama(u, v, 0.8, 20, 3.4, 0.45, ["#", "%", "*", "."], TAS_R, 2.2)
 						_yazi_ekle("KAYA!", u, v, KAYA_UYARI, 0.7)
 			"son_vurus":
-				_patlama(u, v, 1.1, 40, 4.0, 0.9, ["*", "#", "@", "+", "."], ALTIN_R, 3.0)
+				# kart 6: patlama KAZANAN takimin rampasinda (berabere = altin); ekrandaki olay yazilari silinir.
+				# yer tutucu - Kaan'a haber
+				var kz2: int = oyun.kazanan
+				var pr: Array = ALTIN_R
+				if kz2 == 0 or kz2 == 1:
+					var tk: Color = Figur.TAKIM_RENGI[kz2]
+					pr = [tk.darkened(0.3), tk.lerp(Color.WHITE, 0.12), tk.lerp(Color.WHITE, 0.45)]
+				_sv_yazilar.clear()
+				_patlama(u, v, 1.1, 90, 5.0, 1.0, ["*", "#", "@", "+", "."], pr, 3.4)
+				_patlama(u, v, 1.6, 36, 2.6, 1.0, ["@", "O", "#"], pr, 4.4)
+				_dalga(u, v, 0.3, 3.4, 0.55, pr[1], "@")
+				_dalga(u, v, 0.2, 2.6, 0.5, pr[2], "O")
 				for i in 24:
 					var ac3 := TAU * float(i) / 24.0
 					_pe(u, v, 0.05, Vector3(cos(ac3) * 3.5, sin(ac3) * 3.5, 0.2), 0.6, ["%", "*", ":"], TOZ_R)
@@ -355,7 +444,7 @@ func _surekli(dt: float) -> void:
 			_pe(n.u + n.yon.x * 0.6 + yan.x, n.v + n.yon.y * 0.6 + yan.y, 0.3 + _rng.randf() * 1.0,
 					Vector3(n.yon.x * 10.0, n.yon.y * 10.0, 0.0), 0.5, ["-", "=", "~"], KAR_R)
 	# dag olaylari
-	if oyun.olaylar != null and (oyun.faz == "duello" or oyun.faz == "son_vurus"):
+	if oyun.olaylar != null and oyun.faz == "duello":
 		for o: DagOlaylari.Olay in oyun.olaylar.olaylar:
 			match o.tur:
 				"ruzgar":
@@ -438,7 +527,7 @@ func _isik_yonu(_wu: float, _wv: float, _wz: float, _kok: Vector2, _tutustu: boo
 # Ruzgar: hafif surekli esinti + esen dag ruzgari (bayraklar, kar)
 func ruzgar_vektoru() -> Vector2:
 	var w: Vector2 = oyun.denge.hafif_esinti
-	if oyun.olaylar != null and (oyun.faz == "duello" or oyun.faz == "son_vurus"):
+	if oyun.olaylar != null and oyun.faz == "duello":
 		w += oyun.olaylar.ruzgar()
 	return w
 
@@ -453,14 +542,19 @@ func _ciz() -> void:
 	if oyun.faz == "duello":
 		for t in 2:
 			_bag_cizgisi_savas(t)
+			_kurtarma_cizgisi(t)
+		_ani_olum_cizim()
 	if oyun.faz == "iksir" or oyun.faz == "geri_sayim":
 		for t in 2:
 			_ritim_halkasi(oyun.arena.kazanlar[t], t)
 	# derinlige gore sirali: ekranda asagida duran (u - v buyuk) one gelir
 	var liste := []
+	# son vurus / sonuc: kazanan sovalye EN USTE cizilir (kart 6); berabere (2) ise siralama degismez
+	var bitis_fazi: bool = oyun.faz == "son_vurus" or oyun.faz == "sonuc"
+	var kz: int = oyun.kazanan if bitis_fazi else -1
 	for t in 2:
 		var s: SavasSovalye = oyun.sovalyeler[t]
-		liste.append({"tur": "sovalye", "n": s, "d": s.u - s.v})
+		liste.append({"tur": "sovalye", "n": s, "d": (s.u - s.v) + (1000.0 if t == kz else 0.0)})
 		var r: SavasRuh = oyun.ruhlar[t]
 		liste.append({"tur": "ruh", "n": r, "d": r.u - r.v - 0.05})
 	var ot_gorunur: bool = oyun.faz == "geri_sayim" or oyun.faz == "iksir" or oyun.faz == "gecis"
@@ -477,16 +571,31 @@ func _ciz() -> void:
 	for i in bd.size():
 		var b: Vector3 = bd[i]
 		liste.append({"tur": "bayrak", "n": i, "d": b.x - b.y})
-	if oyun.olaylar != null and (oyun.faz == "duello" or oyun.faz == "son_vurus"):
+	if oyun.olaylar != null and oyun.faz == "duello":
 		for o: DagOlaylari.Olay in oyun.olaylar.etkin_olaylar("kaya"):
 			var kp: Vector2 = o.kaya_yeri(oyun.denge)
 			liste.append({"tur": "kaya", "n": o, "d": kp.x - kp.y})
 	liste.sort_custom(func(x, y): return x["d"] < y["d"])
+	# iki sovalye ekranda ortusuyor mu: arkadaki (once cizilen) figur 1 hucrelik takim renginde kontur alir
+	var ortusuyor := false
+	var sv0: SavasSovalye = oyun.sovalyeler[0]
+	var sv1: SavasSovalye = oyun.sovalyeler[1]
+	# bitis fazinda (son_vurus, sonuc) olu figur de kapsanir: kimin dustugu secilsin diye arkadaki figur takim konturu alir
+	if (not sv0.olu and not sv1.olu) or bitis_fazi:
+		var dpk: Vector2 = izdusum(sv0.u, sv0.v, 0.0) - izdusum(sv1.u, sv1.v, 0.0)
+		ortusuyor = absf(dpk.x) < 0.9 and absf(dpk.y) < 2.1
+	var arka_goruldu := false
 	for f in liste:
 		match f["tur"]:
 			"sovalye":
 				var s: SavasSovalye = f["n"]
+				if ortusuyor and not arka_goruldu:
+					_f_kontur = (Figur.TAKIM_RENGI[s.takim] as Color).lerp(Color.WHITE, 0.15)
+				arka_goruldu = true
+				_f_koyu = bitis_fazi and kz != 2 and s.takim != kz
 				_sovalye_ciz(s)
+				_f_kontur = Color(0, 0, 0, 0)
+				_f_koyu = false
 			"ruh":
 				var r: SavasRuh = f["n"]
 				_figur(Figur.ruh(r), r.u, r.v, r.z, r.yon, r.takim, r, false)
@@ -500,7 +609,11 @@ func _ciz() -> void:
 				_boru_ciz(f["n"])
 			"kaya":
 				_kaya_ciz(f["n"])
+	if oyun.faz == "duello":
+		for t in 2:
+			_bag_hamle_cizgisi(t)
 	_parcalari_ciz(true)
+	_sekme_yildizi_ciz()
 	_ruzgar_cizgileri()
 	_yildirim_ciz()
 	for t in 2:
@@ -516,15 +629,172 @@ func _ciz() -> void:
 	if oyun.faz == "duello":
 		for n in oyun.arena.nesneler:
 			_nesne_etiketi(n)
+	_aktar()
 	_sv_yazilari_ciz()
+	if oyun.faz == "duello":
+		for t in 2:
+			_kurtarma_ipucu(t)
+
+# --- karar 8: ruhun yakin kurtarmasi (yer tutucu - Kaan'a ve Emirhan'a haber) ---
+
+# Kurtarma penceresi acik mi, ruh menzilde mi, ne kadar kaldi. Tech'in kurtarma_durumu'su yoksa dusus suresinden hesaplanir.
+func _kurtarma_bilgi(t: int) -> Dictionary:
+	var s: SavasSovalye = oyun.sovalyeler[t]
+	var r: SavasRuh = oyun.ruhlar[t]
+	var d: SavasDenge = oyun.denge
+	var acik := false
+	if oyun.has_method("kurtarma_durumu"):
+		var kd = oyun.kurtarma_durumu(t)
+		acik = kd is Dictionary and kd.get("acik", false)
+	elif s.has_method("kurtarma_durumu"):
+		var kd2 = s.kurtarma_durumu(s.dusus_t)
+		acik = kd2 is Dictionary and kd2.get("acik", false)
+	elif s.has_method("kurtarma_acik"):
+		acik = s.kurtarma_acik(d)
+	if not acik or not s.dusuyor() or s.olu:
+		return {}
+	var kalan := clampf(d.kurtarma_penceresi - s.dusus_t, 0.0, d.kurtarma_penceresi)
+	var menzilde: bool = r.p().distance_to(s.dusus_bas) <= d.yakin_ruh_menzili
+	return {"kalan": kalan, "menzilde": menzilde, "k": kalan / maxf(d.kurtarma_penceresi, 0.001)}
+
+# Ruh ile dusus noktasi arasi kesik harf cizgisi ('=' parlak menzildeyse, '.' soluk degilse) + daralan pencere halkasi
+func _kurtarma_cizgisi(t: int) -> void:
+	var b := _kurtarma_bilgi(t)
+	if b.is_empty():
+		return
+	var s: SavasSovalye = oyun.sovalyeler[t]
+	var r: SavasRuh = oyun.ruhlar[t]
+	var tr: Color = Figur.TAKIM_RENGI[t]
+	var yakin: bool = b["menzilde"]
+	var nabiz := 0.5 + 0.5 * sin(oyun.zaman * 18.0)
+	var p0 := ekran(r.u, r.v, r.z + 0.3)
+	var p1 := ekran(s.dusus_bas.x, s.dusus_bas.y, 0.3)
+	var n := maxi(2, int(p0.distance_to(p1) / HUCRE.x))
+	var cizildi := {}
+	for i in n + 1:
+		if i % 3 == 2:
+			continue   # kesik cizgi
+		var p := p0.lerp(p1, float(i) / float(n))
+		var h := Vector2i(floori(p.x / HUCRE.x), floori(p.y / HUCRE.y))
+		if cizildi.has(h):
+			continue
+		cizildi[h] = true
+		var c := tr.lerp(Color.WHITE, 0.35 + 0.4 * nabiz) if yakin else tr.darkened(0.35)
+		c.a = 1.0 if yakin else 0.6
+		_harf(Vector2(h) * HUCRE, "=" if yakin else ".", c, Color(tr.r * 0.3, tr.g * 0.3, tr.b * 0.3, c.a * 0.8))
+	# daralan pencere halkasi dusus noktasinda: pencere kapanirken kuculur
+	var rr: float = lerpf(0.5, oyun.denge.yakin_ruh_menzili * 0.55, b["k"])
+	_halka(s.dusus_bas.x, s.dusus_bas.y, 0.03, rr, tr.lerp(Color.WHITE, 0.4 * nabiz) if yakin else tr.darkened(0.3), "o")
+
+# Ruhun ustunde tus ipucu: menzildeyse yanip sonen "[X] YAKALA!", degilse gri "YAKLAS"
+func _kurtarma_ipucu(t: int) -> void:
+	var b := _kurtarma_bilgi(t)
+	if b.is_empty():
+		return
+	var r: SavasRuh = oyun.ruhlar[t]
+	var tr: Color = Figur.TAKIM_RENGI[t]
+	var yakin: bool = b["menzilde"]
+	var metin := "[X] YAKALA!" if yakin else "YAKLAS"
+	var c := tr.lerp(Color.WHITE, 0.6) if yakin else Color("#a8a4ac")
+	if yakin and int(oyun.zaman * 12.0) % 2 == 1:
+		c = tr.lerp(Color.WHITE, 0.15)
+	var bt := 20 if yakin else 17
+	var e := ekran(r.u, r.v, r.z + 2.4)
+	var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, bt).x
+	draw_rect(Rect2(e + Vector2(-en * 0.5 - 4.0, -16.0 - (bt - 17) * 0.9), Vector2(en + 8.0, 21.0 + (bt - 17) * 1.2)),
+			Color(0, 0, 0, 0.7))
+	draw_string(yazi, e + Vector2(-en * 0.5, 0.0), metin, HORIZONTAL_ALIGNMENT_LEFT, -1, bt, c)
+
+# Rev2: kiliclar sekince 0,32 sn buyuyen 4 kollu X yildizi + merkez parlamasi (figur katmaninin ustunde)
+func _sekme_yildizi_ciz() -> void:
+	if _sekme_yildizlari.is_empty():
+		return
+	var kalan := []
+	for y in _sekme_yildizlari:
+		var k: float = (oyun.zaman - y["z0"]) / 0.32
+		if k >= 1.0:
+			continue
+		if k >= 0.0:
+			kalan.append(y)
+		else:
+			continue
+		var c := Color("#ffffff").lerp(Color("#ffd23a"), k)
+		c.a = 1.0 - k * k
+		var dolgu := Color(0.5, 0.4, 0.1, c.a * 0.9)
+		# ekran uzayinda cizilir: izometrik izdusumde u/v capraz kollar yatay/dikey haca donuyordu, X okunmuyordu
+		var m := _hucre(ekran(y["u"], y["v"], 1.4))
+		var boy := 5 + int(9.0 * k)
+		for i in 4:
+			var sx := -1.0 if i % 2 == 0 else 1.0
+			var sy := -1.0 if i < 2 else 1.0
+			for j in range(1, boy + 1):
+				_harf(m + Vector2(sx * j * HUCRE.x, sy * roundf(j * 0.6) * HUCRE.y), "X" if j > 1 else "@", c, dolgu)
+		for oy in 2:
+			for ox in 2:
+				_harf(m + Vector2(ox - 1, oy - 1) * HUCRE, "@", Color(1, 1, 1, c.a), dolgu)
+	_sekme_yildizlari = kalan
+
+# --- karar 10: ani olum (yer tutucu - Kaan'a haber) ---
+func _ani_olum_cizim() -> void:
+	var f: float = oyun.zaman - _ani_t
+	# ilk 0,3 sn: iki sovalyenin cevresinde beyaz harf parlamasi (hucre boyama, bloom yok)
+	if f >= 0.0 and f < 0.3:
+		var a := 1.0 - f / 0.3
+		for t in 2:
+			var s: SavasSovalye = oyun.sovalyeler[t]
+			_halka(s.u, s.v, 0.5, 0.7 + f * 3.0, Color(1, 1, 1, a), "@")
+			_halka(s.u, s.v, 1.4, 0.5 + f * 2.2, Color(1, 1, 1, a), "#")
+	# ani olum suresince: takim renginden kirmiziya kayan nabiz halkasi
+	if bool(oyun.get("ani_olum")):
+		var nabiz := 0.5 + 0.5 * sin(oyun.zaman * 10.0)
+		for t in 2:
+			var s: SavasSovalye = oyun.sovalyeler[t]
+			if s.olu:
+				continue
+			var c: Color = (Figur.TAKIM_RENGI[t] as Color).lerp(Color("#ff2a1a"), 0.3 + 0.6 * nabiz)
+			# Rev2 (performans): tek halka, sabit yaricap; nabiz renkten gelir (once 2 halka, yaricap da titresiyordu)
+			_halka(s.u, s.v, 0.03, 1.05, c, "@")
 
 func _hucre(e: Vector2) -> Vector2:
 	return Vector2(floori(e.x / HUCRE.x), floori(e.y / HUCRE.y)) * HUCRE
 
 func _harf(yer: Vector2, harf: String, c: Color, dolgu: Color) -> void:
-	draw_rect(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), dolgu)
+	if eski_cizim:
+		draw_rect(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), dolgu)
+		if harf != " ":
+			draw_char(yazi, yer + Vector2(0.2, _taban), harf, BOY, c)
+		return
+	_rp.append(yer)
+	_rb.append(_HB)
+	_rc.append(dolgu)
 	if harf != " ":
+		_hp.append(yer + Vector2(0.2, _taban))
+		_hs.append(harf)
+		_hc.append(c)
+
+# Yalniz harf (dolgusuz)
+func _ch(yer: Vector2, harf: String, c: Color) -> void:
+	if eski_cizim:
 		draw_char(yazi, yer + Vector2(0.2, _taban), harf, BOY, c)
+		return
+	_hp.append(yer + Vector2(0.2, _taban))
+	_hs.append(harf)
+	_hc.append(c)
+
+# Tamponu cizer: once tum dolgular, sonra tum harfler. Dogrudan cizim (figur, yazi) oncesi cagrilir.
+func _aktar() -> void:
+	var n := _rp.size()
+	for i in n:
+		draw_rect(Rect2(_rp[i], _rb[i]), _rc[i])
+	n = _hp.size()
+	for i in n:
+		draw_char(yazi, _hp[i], _hs[i], BOY, _hc[i])
+	_rp.clear()
+	_rb.clear()
+	_rc.clear()
+	_hp.clear()
+	_hs.clear()
+	_hc.clear()
 
 func _parcalari_ciz(ust: bool) -> void:
 	for q in _pq:
@@ -578,10 +848,341 @@ func _sablon(satirlar: Array, alt_orta: Vector2, renk_f: Callable, kayma := Vect
 		var h: Array = hucreler[i]
 		var yer: Vector2 = bas + (h[0] as Vector2) * buyut * HUCRE
 		# dolgu: blok basina tek dikdortgen; harf her ince hucreye ayri
-		draw_rect(Rect2(yer, blok), h[3])
+		if eski_cizim:
+			draw_rect(Rect2(yer, blok), h[3])
+			for by in buyut:
+				for bx in buyut:
+					draw_char(yazi, yer + Vector2(bx, by) * HUCRE + Vector2(0.2, _taban), h[1], BOY, h[2])
+			continue
+		_rp.append(yer)
+		_rb.append(blok)
+		_rc.append(h[3])
 		for by in buyut:
 			for bx in buyut:
-				draw_char(yazi, yer + Vector2(bx, by) * HUCRE + Vector2(0.2, _taban), h[1], BOY, h[2])
+				_hp.append(yer + Vector2(bx, by) * HUCRE + Vector2(0.2, _taban))
+				_hs.append(h[1])
+				_hc.append(h[2])
+
+# --- figur cizimi (karakter_katmani._figur'un Son Savas'a ozel, hizlandirilmis hali) ---
+# Cikti ESKISIYLE ayni (eski_cizim = true eskiyi cagirir); farklar:
+# - satir satir dolu aralik (r_min / r_max) tutulur: hale, dolgu ve harf gecisleri yalniz figurun
+#   oldugu hucrelerde doner (eskiden tum sinir kutusu gezilirdi),
+# - renk / harf aramasi figur basina degil kalici onbellekte (kademeye yuvarlanmis parlaklik anahtari),
+# - ayak halkasi ve golgesi tampona yazilir (_takim_halkasi),
+# - ek: _f_kontur (arkadaki figurun 1 hucrelik haleyi takim renginde cizmesi), _f_koyu (kaybeden figur
+#   bir kademe koyu). yer tutucu - Kaan'a haber
+func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: int,
+		sahip: Object, sovalye_mi: bool) -> void:
+	if eski_cizim:
+		super(uzuvlar, wu, wv, wz, yon, takim, sahip, sovalye_mi)
+		return
+	_aktar()
+	var f := Vector2(cos(yon), sin(yon))
+	var p := Vector2(-f.y, f.x)
+	var isik := _isik(wu, wv)
+	var fo: float = oyun.denge.figur_olcegi
+	var kok := ekran(wu, wv, wz)
+	var isi := 0.0
+	var tutustu := false
+	if sovalye_mi:
+		isi = sahip.isi
+		tutustu = sahip.tutustu
+	var L := _isik_yonu(wu, wv, wz, kok, tutustu)
+
+	var sirali := []
+	for uz: Dictionary in uzuvlar:
+		var a: Vector3 = uz["a"]
+		var b: Vector3 = uz["b"]
+		var da := (a.y * f.x + a.x * p.x) - (a.y * f.y + a.x * p.y)
+		var db := (b.y * f.x + b.x * p.x) - (b.y * f.y + b.x * p.y)
+		sirali.append([(da + db) * 0.5, uz])
+	sirali.sort_custom(func(x, y): return x[0] < y[0])
+
+	var geo := []
+	var kmin := Vector2(INF, INF)
+	var kmax := Vector2(-INF, -INF)
+	for kayit in sirali:
+		var uz: Dictionary = kayit[1]
+		var a2: Vector3 = uz["a"]
+		var b2: Vector3 = uz["b"]
+		var ea := kok + (ekran(wu + a2.y * f.x + a2.x * p.x, wv + a2.y * f.y + a2.x * p.y, wz + a2.z) - kok) * fo
+		var eb := kok + (ekran(wu + b2.y * f.x + b2.x * p.x, wv + b2.y * f.y + b2.x * p.y, wz + b2.z) - kok) * fo
+		var rpx: float = uz["r"] * _ol * 0.95 * fo
+		if rpx < 0.8:
+			rpx = 0.8
+		var yr := int(ceil(rpx / HUCRE.y)) + 1
+		var xr := int(ceil(rpx / HUCRE.x)) + 1
+		var pay := Vector2((xr + 2) * HUCRE.x, (yr + 2) * HUCRE.y)
+		kmin = kmin.min(ea.min(eb) - pay)
+		kmax = kmax.max(ea.max(eb) + pay)
+		geo.append([ea, eb, rpx, xr, yr, uz])
+	if geo.is_empty():
+		return
+	if yari >= 0 and not Rect2(960.0 * yari, 0.0, 960.0, 1080.0).intersects(Rect2(kmin, kmax - kmin)):
+		return
+	var x0 := floori(kmin.x / HUCRE.x)
+	var y0 := floori(kmin.y / HUCRE.y)
+	var gen := floori(kmax.x / HUCRE.x) - x0 + 1
+	var yuk := floori(kmax.y / HUCRE.y) - y0 + 1
+	var h_br := PackedFloat32Array()
+	h_br.resize(gen * yuk)
+	var h_tur := PackedInt32Array()
+	h_tur.resize(gen * yuk)
+	var h_sira := PackedInt32Array()     # 0 = bos hucre
+	h_sira.resize(gen * yuk)
+	h_sira.fill(0)
+	var x_son := x0 + gen - 1
+	var y_son := y0 + yuk - 1
+	# satir basina dolu hucrelerin ust siniri (mutlak hucre x'i); kapsul sinir kutularindan, hucre basina degil
+	var r_min := PackedInt32Array()
+	r_min.resize(yuk)
+	r_min.fill(x_son + 10)
+	var r_max := PackedInt32Array()
+	r_max.resize(yuk)
+	r_max.fill(x0 - 10)
+	var oran_y := HUCRE.x / HUCRE.y
+	var isik_k := 0.62 + 0.30 * isik
+
+	var sira := 0
+	for g in geo:
+		sira += 1
+		var ea: Vector2 = g[0]
+		var eb: Vector2 = g[1]
+		var rpx: float = g[2]
+		var uz: Dictionary = g[5]
+		var tur: int = uz["tur"]
+		var parlak: bool = uz["parlak"] > 0.0
+		var esik := rpx * 0.8
+		var esik2 := esik * esik
+		var esik_b := maxf(esik, 0.001)
+		var ey := esik / oran_y
+		var ax := ea.x
+		var ay := ea.y * oran_y
+		var vx := eb.x - ea.x
+		var vy := (eb.y - ea.y) * oran_y
+		var l2 := maxf(vx * vx + vy * vy, 0.000001)
+		var cx0 := maxi(x0, floori((minf(ea.x, eb.x) - esik) / HUCRE.x))
+		var cx1 := mini(x_son, floori((maxf(ea.x, eb.x) + esik) / HUCRE.x))
+		var cy0 := maxi(y0, floori((minf(ea.y, eb.y) - ey) / HUCRE.y))
+		var cy1 := mini(y_son, floori((maxf(ea.y, eb.y) + ey) / HUCRE.y))
+		for hy in range(cy0, cy1 + 1):
+			var ry := hy - y0
+			var py := (float(hy) + 0.5) * HUCRE.y * oran_y - ay
+			# bu satirin kapsulle kesisebilecegi yatay aralik (ust kume; disindaki hucreler zaten elenirdi)
+			var t_a := 0.0
+			var t_b := 1.0
+			if absf(vy) > 0.0001:
+				var t1 := (py - esik) / vy
+				var t2 := (py + esik) / vy
+				t_a = maxf(0.0, minf(t1, t2))
+				t_b = minf(1.0, maxf(t1, t2))
+				if t_a > t_b:
+					continue
+			var lo := maxi(cx0, floori((minf(vx * t_a, vx * t_b) - esik + ax) / HUCRE.x - 0.5))
+			var hi := mini(cx1, ceili((maxf(vx * t_a, vx * t_b) + esik + ax) / HUCRE.x - 0.5))
+			if lo > hi:
+				continue
+			if lo < r_min[ry]:
+				r_min[ry] = lo
+			if hi > r_max[ry]:
+				r_max[ry] = hi
+			var satir := ry * gen - x0
+			for hx in range(lo, hi + 1):
+				var px := (float(hx) + 0.5) * HUCRE.x - ax
+				var t := clampf((px * vx + py * vy) / l2, 0.0, 1.0)
+				var ddx := px - vx * t
+				var ddy := py - vy * t
+				var m2 := ddx * ddx + ddy * ddy
+				if m2 > esik2:
+					continue
+				var mesafe := sqrt(m2)
+				var md := maxf(mesafe, 0.001)
+				var yuz := maxf(0.0, (ddx * L.x + ddy * L.y) / md)
+				var kenar := mesafe / esik_b
+				kenar *= kenar
+				var br := clampf((0.26 + 0.74 * kenar * (0.35 + 0.65 * yuz)) * isik_k, 0.0, 1.0)
+				if parlak:
+					br = maxf(br, 0.45 + 0.55 * kenar)
+				var ix := satir + hx
+				if h_sira[ix] == sira and h_br[ix] >= br:
+					continue
+				h_br[ix] = br
+				h_tur[ix] = tur
+				h_sira[ix] = sira
+
+	var kip: int = oyun.denge.karakter_belirginlik
+	var solgun := 1.0 if sovalye_mi else 0.80
+	var takim_renk: Color = Figur.TAKIM_RENGI[takim]
+	var yer_golge := ekran(wu, wv, 0.0)
+	if not figur_halka:
+		pass
+	elif kip == 2:
+		_takim_halkasi(wu, wv, takim, (0.46 if sovalye_mi else 0.36) * fo)
+	else:
+		_rp.append(yer_golge - Vector2(12.0, 4.5))
+		_rb.append(Vector2(24.0, 9.0))
+		_rc.append(Color(0, 0, 0, 0.45))
+	_aktar()
+	var hale_renk := Color(0, 0, 0, 0.9 if kip == 2 else 0.55)
+	if _f_kontur.a > 0.0:
+		hale_renk = _f_kontur
+	var boyut := _HB
+	var neon := takim_renk.lerp(Color.WHITE, 0.28)
+	var neon_dolgu := Color(takim_renk.r * 0.35, takim_renk.g * 0.35, takim_renk.b * 0.35, 1.0)
+	var sol_px := 960.0 * yari if yari >= 0 else 0.0
+	var sag_px := sol_px + (960.0 if yari >= 0 else 1920.0)
+	var xa := maxi(1, floori(sol_px / HUCRE.x) - 1 - x0)
+	var xb := mini(gen - 1, floori(sag_px / HUCRE.x) + 1 - x0)
+	var ya := maxi(1, -1 - y0)
+	var yb := mini(yuk - 1, floori(1080.0 / HUCRE.y) + 1 - y0)
+	# hale: yalniz dolu hucrelerin komsulugu (satir araligi + 1 hucre)
+	for yy in range(ya, yb):
+		var lo := mini(r_min[yy], mini(r_min[yy - 1], r_min[yy + 1]))
+		var hi := maxi(r_max[yy], maxi(r_max[yy - 1], r_max[yy + 1]))
+		if lo > hi:
+			continue
+		var bas := -1
+		for xx in range(maxi(xa, lo - 1 - x0), mini(xb, hi + 2 - x0) + 1):
+			var hale := false
+			if xx < xb:
+				var ix := yy * gen + xx
+				if h_sira[ix] == 0:
+					hale = h_sira[ix - 1] != 0 or h_sira[ix + 1] != 0 or h_sira[ix - gen] != 0 or h_sira[ix + gen] != 0
+					if not hale and kip == 2:
+						hale = h_sira[ix - gen - 1] != 0 or h_sira[ix - gen + 1] != 0 \
+								or h_sira[ix + gen - 1] != 0 or h_sira[ix + gen + 1] != 0
+			if hale and bas < 0:
+				bas = xx
+			elif not hale and bas >= 0:
+				draw_rect(Rect2(Vector2(x0 + bas, y0 + yy) * HUCRE,
+						Vector2((xx - bas) * HUCRE.x + 0.4, boyut.y)), hale_renk)
+				bas = -1
+	# kalici renk onbellegi imzasi: ayar degisirse silinir
+	var imza := kip * 1000003 + dolgu_kademesi * 1009 + int(figur_karanlik * 100.0) * 7 + int(oyun.denge.duman_esigi)
+	if imza != _onb_imza:
+		_renk_onb.clear()
+		_onb_imza = imza
+	var koyu_b := 1 if _f_koyu else 0
+	var onbellek := _renk_onb
+	var satir_hp := PackedVector2Array()
+	var satir_hs := PackedStringArray()
+	var satir_hc := PackedColorArray()
+	for yy in range(ya, yb):
+		var rl := r_min[yy]
+		var rh := r_max[yy]
+		if rl > rh:
+			continue
+		var bas := -1
+		var bas_renk := Color()
+		satir_hp.clear()
+		satir_hs.clear()
+		satir_hc.clear()
+		for xx in range(maxi(xa, rl - x0), mini(xb, rh + 1 - x0) + 1):
+			var ix := yy * gen + xx
+			var dolgu := Color(0, 0, 0, 0)
+			var dolu := xx < xb and h_sira[ix] != 0
+			if dolu:
+				var br: float = h_br[ix]
+				var yer := Vector2(x0 + xx, y0 + yy) * HUCRE
+				if kip == 1 and (h_sira[ix - 1] == 0 or h_sira[ix + 1] == 0
+						or h_sira[ix - gen] == 0 or h_sira[ix + gen] == 0):
+					dolgu = neon_dolgu
+					satir_hp.append(yer + Vector2(0.2, _taban))
+					satir_hs.append(Figur.harf(h_tur[ix], maxf(br, 0.85)))
+					satir_hc.append(neon)
+				else:
+					var tur_i: int = h_tur[ix]
+					var anahtar: int = ((tur_i * 64 + int(br * 63.0 + 0.5)) * 2 + takim) * 2 + (1 if sovalye_mi else 0)
+					anahtar = (anahtar * 2 + (1 if tutustu else 0)) * 2 + koyu_b
+					if tur_i == Figur.Tur.ODUN or tur_i == Figur.Tur.RUN:
+						anahtar = anahtar * 128 + clampi(int(isi), 0, 127)
+					var hazir: Array = onbellek.get(anahtar, [])
+					if hazir.is_empty():
+						var bq := float((tur_i * 64 + int(br * 63.0 + 0.5)) % 64) / 63.0
+						var c := Figur.renk(tur_i, bq, takim, isi, tutustu)
+						c.a = solgun
+						var dc := c
+						if kip == 2:
+							var carpan := 0.3 if sovalye_mi else 0.5
+							if (tur_i == Figur.Tur.ODUN or tur_i == Figur.Tur.RUN) \
+									and (tutustu or isi > oyun.denge.duman_esigi):
+								carpan = 0.6
+							dc = Color(c.r * carpan, c.g * carpan, c.b * carpan, 1.0 if sovalye_mi else 0.45)
+							c.a = 1.0 if sovalye_mi else 0.80
+						else:
+							dc.a = solgun * 0.42
+							dc *= 0.5
+						if figur_karanlik > 0.0:
+							var kk := 1.0 - figur_karanlik * (0.35 if tur_i == Figur.Tur.GOZ else 1.0)
+							c = Color(c.r * kk, c.g * kk, c.b * kk, c.a)
+							dc = Color(dc.r * kk, dc.g * kk, dc.b * kk, dc.a)
+						if dolgu_kademesi > 0:
+							var q := float(dolgu_kademesi)
+							dc = Color(snappedf(dc.r, 1.0 / q / 4.0), snappedf(dc.g, 1.0 / q / 4.0),
+									snappedf(dc.b, 1.0 / q / 4.0), dc.a)
+						if koyu_b == 1:
+							# kaybeden (son vurus / sonuc): bir kademe koyu
+							c = Color(c.r * 0.62, c.g * 0.62, c.b * 0.62, c.a)
+							dc = Color(dc.r * 0.62, dc.g * 0.62, dc.b * 0.62, dc.a)
+						hazir = [c, dc, Figur.harf(tur_i, bq)]
+						onbellek[anahtar] = hazir
+					dolgu = hazir[1]
+					satir_hp.append(yer + Vector2(0.2, _taban))
+					satir_hs.append(hazir[2])
+					satir_hc.append(hazir[0])
+			if bas >= 0 and (not dolu or dolgu != bas_renk):
+				draw_rect(Rect2(Vector2(x0 + bas, y0 + yy) * HUCRE,
+						Vector2((xx - bas) * HUCRE.x + 0.4, boyut.y)), bas_renk)
+				bas = -1
+			if dolu:
+				if bas < 0:
+					bas = xx
+					bas_renk = dolgu
+		for i in satir_hp.size():
+			draw_char(yazi, satir_hp[i], satir_hs[i], BOY, satir_hc[i])
+
+# Ayak halkasi + temas golgesi (karakter_katmani._takim_halkasi ile ayni cikti, tampona yazilir)
+func _takim_halkasi(wu: float, wv: float, takim: int, yaricap: float) -> void:
+	if eski_cizim:
+		super(wu, wv, takim, yaricap)
+		return
+	var renk: Color = Figur.TAKIM_RENGI[takim].lerp(Color.WHITE, 0.35)
+	var t_renk: Color = Figur.TAKIM_RENGI[takim]
+	var golge := Color(t_renk.r * 0.4, t_renk.g * 0.4, t_renk.b * 0.4, 1.0)
+	var merkez := ekran(wu, wv, 0.0)
+	var yari_eksen := Vector2(yaricap, yaricap * 0.5) * _ol * 0.8
+	var gx0 := floori((merkez.x - yari_eksen.x) / HUCRE.x)
+	var gx1 := floori((merkez.x + yari_eksen.x) / HUCRE.x)
+	var gy0 := floori((merkez.y - yari_eksen.y) / HUCRE.y)
+	var gy1 := floori((merkez.y + yari_eksen.y) / HUCRE.y)
+	var kara := Color(0, 0, 0, 0.38)
+	for gy in range(gy0, gy1 + 1):
+		var dy := ((gy + 0.5) * HUCRE.y - merkez.y) / maxf(yari_eksen.y, 0.001)
+		for gx in range(gx0, gx1 + 1):
+			var dx := ((gx + 0.5) * HUCRE.x - merkez.x) / maxf(yari_eksen.x, 0.001)
+			if dx * dx + dy * dy <= 1.0:
+				_rp.append(Vector2(gx, gy) * HUCRE)
+				_rb.append(_HB)
+				_rc.append(kara)
+	var cizildi := {}
+	var n := maxi(32, int(yaricap * _ol * 2.5))
+	for i in n:
+		var a := TAU * float(i) / float(n)
+		var e := ekran(wu + cos(a) * yaricap, wv + sin(a) * yaricap, 0.0)
+		var h := Vector2i(floori(e.x / HUCRE.x), floori(e.y / HUCRE.y))
+		if cizildi.has(h):
+			continue
+		cizildi[h] = true
+		var tu := -sin(a)
+		var tv := cos(a)
+		var te := Vector2((tu + tv) * IX, (tu - tv) * IY)
+		var harf := "="
+		var eg := absf(te.y) / maxf(absf(te.x), 0.001)
+		if eg > 2.2:
+			harf = "|"
+		elif eg > 0.45:
+			harf = "/" if te.x * te.y < 0.0 else "\\"
+		_harf(Vector2(h) * HUCRE, harf, renk, golge)
 
 func _ot_ciz(o: Ot) -> void:
 	var ana: Color = Ot.RENKLER[o.cesit]
@@ -663,6 +1264,7 @@ func _ritim_halkasi(k: Kazan, t: int) -> void:
 	if k.son_karar_t < 0.45:
 		var iyi := k.son_karar > 0
 		var e := ekran(k.u, k.v, z + 1.5)
+		_aktar()
 		var metin := "IYI!" if iyi else "ISKA"
 		var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		var cc := Color("#b8ffb0") if iyi else Color("#9a8fa8")
@@ -682,7 +1284,7 @@ func _donus(s: SavasSovalye) -> float:
 func _sovalye_ciz(s: SavasSovalye) -> void:
 	var t := s.takim
 	var d: SavasDenge = oyun.denge
-	var segs: Array = Figur.sovalye(s, true)
+	var segs: Array = Figur.sovalye(s, true, true)
 	# poz degisince onceki pozdan kisa (poz_gecisi) yumusak gecis; oyun zamaniyla (hit-stop'ta durur)
 	var anahtar := s.durum + "|" + s.saldiri_tur
 	if anahtar != _son_poz[t]:
@@ -716,18 +1318,26 @@ func _sovalye_ciz(s: SavasSovalye) -> void:
 	# kilic izi ornegi
 	if yeni_kare:
 		_iz_ornek(s, segs, yon)
-	if s.dusuyor() and s.dusus_t >= d.dusme_suresi:
+	if s.dusuyor() and s.dusus_t >= s.dusus_a:
 		# ruh sovalyeyi takim renginde isik olarak geri tasir: arkada solan kopyalar
-		var k0 := clampf((s.dusus_t - d.dusme_suresi) / maxf(d.geri_getirme_suresi, 0.001), 0.0, 1.0)
+		var k0 := clampf((s.dusus_t - s.dusus_a) / maxf(s.geri_sure, 0.001), 0.0, 1.0)
 		var bas0: Vector2 = s.dusus_bas + (s.dusus_bas.normalized() * 0.7 if s.dusus_bas.length() > 0.01 else Vector2(0.7, 0.0))
-		for i in 4:
-			var kk := clampf(k0 - 0.07 * float(i + 1), 0.0, 1.0)
+		# karar 3: yakin ruh = hizli kurtaris: daha cok, daha parlak, tam doygun takim rengi iz ve buyuk halka
+		var yk: bool = _dusus_yakin[t] or s.get("son_dusus_yakin") == true
+		var iz_n := 6 if yk else 4
+		for i in iz_n:
+			var kk := clampf(k0 - (0.05 if yk else 0.07) * float(i + 1), 0.0, 1.0)
 			var e := kk * kk * (3.0 - 2.0 * kk)
 			var pp: Vector2 = bas0.lerp(s.dusus_hedef, e)
 			var zz := lerpf(-3.2, 0.0, e) + sin(kk * PI) * 2.2
-			_hayalet(segs, pp.x, pp.y, yon, t, 0.75 - 0.15 * i, zz)
-		_hayalet(segs, s.u, s.v, yon, t, 1.0, s.z)
-		_halka(s.u, s.v, s.z + 0.9 * d.figur_olcegi, 0.7, (Figur.TAKIM_RENGI[t] as Color).lerp(Color.WHITE, 0.5), "@")
+			_hayalet(segs, pp.x, pp.y, yon, t, (0.95 - 0.10 * i) if yk else (0.75 - 0.15 * i), zz, yk)
+		_hayalet(segs, s.u, s.v, yon, t, 1.0, s.z, yk)
+		var halka_r: Color = Figur.TAKIM_RENGI[t]
+		if yk:
+			_halka(s.u, s.v, s.z + 0.9 * d.figur_olcegi, 1.05, halka_r, "@")
+			_halka(s.u, s.v, s.z + 0.9 * d.figur_olcegi, 0.8, halka_r.lerp(Color.WHITE, 0.6), "O")
+		else:
+			_halka(s.u, s.v, s.z + 0.9 * d.figur_olcegi, 0.7, halka_r.lerp(Color.WHITE, 0.5), "@")
 	else:
 		_figur(segs, s.u, s.v, s.z, yon, t, s, true)
 	_kilic_izi(t)
@@ -832,12 +1442,12 @@ func _kilic_izi(t: int) -> void:
 				_harf(Vector2(h) * HUCRE, harf, c, Color(c.r * 0.3, c.g * 0.3, c.b * 0.3, c.a * 0.7))
 
 # Atilma art-goruntusu: pozun soluk, takim renginde harf kopyasi (dolgu yok, bulaniklik yok).
-func _hayalet(segs: Array, wu: float, wv: float, yon: float, t: int, a: float, wz := 0.0) -> void:
+func _hayalet(segs: Array, wu: float, wv: float, yon: float, t: int, a: float, wz := 0.0, doygun := false) -> void:
 	if a <= 0.0:
 		return
 	var fo: float = oyun.denge.figur_olcegi
 	var tr: Color = Figur.TAKIM_RENGI[t]
-	var c := tr.lerp(Color.WHITE, 0.55)
+	var c := tr if doygun else tr.lerp(Color.WHITE, 0.55)
 	c.a = 0.8 * a
 	var dc := Color(tr.r * 0.3, tr.g * 0.3, tr.b * 0.3, 0.6 * a)
 	var cizildi := {}
@@ -856,7 +1466,11 @@ func _hayalet(segs: Array, wu: float, wv: float, yon: float, t: int, a: float, w
 				if cizildi.has(hh):
 					continue
 				cizildi[hh] = true
-				_harf(Vector2(hh) * HUCRE, ":" if ox != 0 else "%", c, dc)
+				if eski_cizim:
+					_harf(Vector2(hh) * HUCRE, ":" if ox != 0 else "%", c, dc)
+				elif ox == 0 or ((hh.x + hh.y) & 1) == 0:
+					# hucre sayisi azaltildi: dolgu yok, yan hucrelerde 2'de 1 (yer tutucu - Kaan'a haber)
+					_ch(Vector2(hh) * HUCRE, ":" if ox != 0 else "%", c)
 
 func ekran_dunya(w: Vector3) -> Vector2:
 	return ekran(w.x, w.y, w.z)
@@ -879,23 +1493,29 @@ func _dalgalari_ciz() -> void:
 func _dalga(u: float, v: float, r0: float, r1: float, omur: float, renk: Color, harf := "") -> void:
 	_dalgalar.append({"u": u, "v": v, "z0": oyun.zaman, "omur": omur, "r0": r0, "r1": r1, "renk": renk, "harf": harf})
 
-func _yazi_ekle(metin: String, u: float, v: float, renk: Color, omur := 0.7) -> void:
-	_sv_yazilar.append({"metin": metin, "u": u, "v": v, "z0": oyun.zaman, "omur": omur, "renk": renk})
+func _yazi_ekle(metin: String, u: float, v: float, renk: Color, omur := 0.7, boyut := 17, olay := false) -> void:
+	_sv_yazilar.append({"metin": metin, "u": u, "v": v, "z0": oyun.zaman, "omur": omur, "renk": renk,
+			"boyut": boyut, "olay": olay})
 
 func _sv_yazilari_ciz() -> void:
 	var fo: float = oyun.denge.figur_olcegi
 	var kalan := []
+	var bitis: bool = oyun.faz == "son_vurus" or oyun.faz == "sonuc"
 	for y in _sv_yazilar:
 		var k: float = (oyun.zaman - y["z0"]) / y["omur"]
 		if k >= 1.0:
 			continue
 		kalan.append(y)
-		var e := ekran(y["u"], y["v"], 2.5 * fo) + Vector2(0.0, -k * 26.0)
+		if bitis and y.get("olay", false):
+			continue
+		var bt: int = y.get("boyut", 17)
+		var e := ekran(y["u"], y["v"], 2.5 * fo) + Vector2(0.0, -k * (26.0 + (bt - 17) * 1.5))
 		var c: Color = y["renk"]
 		c.a = 1.0 - k * k
-		var en := yazi.get_string_size(y["metin"], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-		draw_rect(Rect2(e + Vector2(-en * 0.5 - 4.0, -16.0), Vector2(en + 8.0, 21.0)), Color(0, 0, 0, 0.65 * c.a))
-		draw_string(yazi, e + Vector2(-en * 0.5, 0.0), y["metin"], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, c)
+		var en := yazi.get_string_size(y["metin"], HORIZONTAL_ALIGNMENT_LEFT, -1, bt).x
+		draw_rect(Rect2(e + Vector2(-en * 0.5 - 4.0, -16.0 - (bt - 17) * 0.9), Vector2(en + 8.0, 21.0 + (bt - 17) * 1.2)),
+				Color(0, 0, 0, 0.65 * c.a))
+		draw_string(yazi, e + Vector2(-en * 0.5, 0.0), y["metin"], HORIZONTAL_ALIGNMENT_LEFT, -1, bt, c)
 	_sv_yazilar = kalan
 
 # Bag dolu: sovalye ile ruhu baglayan parlak harf cizgisi (ruh yakinsa parlak ve kesintisiz, uzaksa soluk ve kesik)
@@ -930,6 +1550,31 @@ func _bag_cizgisi_savas(t: int) -> void:
 	if yakin:
 		_halka(s.u, s.v, 0.03, 0.75 + 0.08 * nabiz, tr.lerp(Color.WHITE, 0.5 * nabiz), "@")
 
+# Bag hamlesinin 0,3 sn'lik hazirliginda ruh ile sovalye arasinda parlak, kalin, dogrudan harf cizgisi.
+# yer tutucu - Kaan'a haber
+func _bag_hamle_cizgisi(t: int) -> void:
+	var s: SavasSovalye = oyun.sovalyeler[t]
+	if s.olu or s.saldiri_tur != "bag" or s.saldiri != "hazirlik":
+		return
+	var r: SavasRuh = oyun.ruhlar[t]
+	var fo: float = oyun.denge.figur_olcegi
+	var a := ekran(s.u, s.v, 1.2 * fo)
+	var b := ekran(r.u, r.v, r.z + 0.3)
+	var tr: Color = Figur.TAKIM_RENGI[t]
+	var n := maxi(2, int(a.distance_to(b) / (HUCRE.x * 0.8)))
+	var nabiz := 0.5 + 0.5 * sin(oyun.zaman * 40.0)
+	var harfler := ["@", "=", "*", "="]
+	var cizildi := {}
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / float(n))
+		for oy in [0, -1]:
+			var h := Vector2i(floori(p.x / HUCRE.x), floori(p.y / HUCRE.y) + oy)
+			if cizildi.has(h):
+				continue
+			cizildi[h] = true
+			var c := tr.lerp(Color.WHITE, 0.45 + 0.35 * nabiz) if oy == 0 else tr.lerp(Color.WHITE, 0.2)
+			_harf(Vector2(h) * HUCRE, harfler[(i + int(oyun.zaman * 30.0)) % 4], c, Color(tr.r * 0.4, tr.g * 0.4, tr.b * 0.4, 0.95))
+
 func _bag_cubugu(s: SavasSovalye, t: int) -> void:
 	if s.olu:
 		return
@@ -950,6 +1595,7 @@ func _bag_cubugu(s: SavasSovalye, t: int) -> void:
 			harf = "@" if hazir else "="
 		_harf(bas + Vector2(i, 0) * HUCRE, harf, c, Color(0, 0, 0, 0.85))
 	if hazir:
+		_aktar()
 		var metin := "BAG HAZIR" if oyun.ruh_yakin(t) else "RUH UZAKTA"
 		var cc := tr.lerp(Color.WHITE, 0.5) if oyun.ruh_yakin(t) else Color("#b0a8b8")
 		var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
@@ -965,6 +1611,14 @@ func _sovalye_efektleri(s: SavasSovalye) -> void:
 		_halka(s.u, s.v, 0.03, 0.8, tri.lerp(Color.WHITE, 0.5), "o")
 		_halka(s.u, s.v, 1.0 * fo, 0.55, tri.lerp(Color.WHITE, 0.3), ".")
 	# dondurma: govdeye yapisan buz hucreleri (yerleri sabit desen, titremez)
+	# bag hamlesi (temanin merkezi): donus yaricapi takim renginde parlak harf halkasi, hazirlikta ve savurmada
+	# gorunur (3,2 m'lik alan onceden okunur). yer tutucu - Kaan'a haber
+	if s.saldiri_tur == "bag" and (s.saldiri == "hazirlik" or s.saldiri == "etkin"):
+		var trb: Color = Figur.TAKIM_RENGI[s.takim]
+		var nb := 0.5 + 0.5 * sin(oyun.zaman * 30.0)
+		_halka(s.u, s.v, 0.03, oyun.denge.bag_yaricap, trb.lerp(Color.WHITE, 0.3 + 0.3 * nb), "@")
+		_halka(s.u, s.v, 0.03, oyun.denge.bag_yaricap - 0.14, trb, "@")
+		_halka(s.u, s.v, 0.03, oyun.denge.bag_yaricap - 0.28, trb.lerp(Color.WHITE, 0.15), "O")
 	if s.donma_kalan > 0.0:
 		var kok := ekran(s.u, s.v, 0.0)
 		var ust := ekran(s.u, s.v, 1.8 * fo)
@@ -988,6 +1642,7 @@ func _sovalye_efektleri(s: SavasSovalye) -> void:
 				_harf(_hucre(e), "-", c, Color(0.2, 0.25, 0.05, c.a * 0.8))
 	# mukemmel parry bonusu: kilic elinde parlayan isaret
 	if s.bonus_kalan > 0.0:
+		_aktar()
 		var e2 := ekran(s.u, s.v, 2.1 * fo)
 		var metin := "+%50"
 		var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
@@ -1028,7 +1683,7 @@ func _sarkac_ciz(n: ArenaNesnesi) -> void:
 			continue
 		cizildi[hc] = true
 		if i % 4 == 0:
-			draw_char(yazi, Vector2(hc) * HUCRE + Vector2(0.2, _taban), "-", BOY, renk.darkened(0.25))
+			_ch(Vector2(hc) * HUCRE, "-", renk.darkened(0.25))
 	# zincir ve tapinak cani
 	var w := n.agirlik()
 	var titre := Vector2.ZERO
@@ -1037,9 +1692,15 @@ func _sarkac_ciz(n: ArenaNesnesi) -> void:
 	var tepe := ekran(w.x, w.y, h)
 	var alt := ekran(w.x, w.y, 1.75)
 	var zn := int(absf(alt.y - tepe.y) / HUCRE.y)
+	# halat (Denetim #01): beklemede (hazir) noktali ve soluk (2 hucrede 1, halat_bekleme_opakligi);
+	# yalniz uyarida ve gecis (etkin) sirasinda tam parlak ve kesintisiz. yer tutucu - Kaan'a haber
+	var halat_bekle: bool = n.durum == "hazir" and not eski_cizim
+	var halat_a: float = d.halat_bekleme_opakligi if halat_bekle else 1.0
 	for i in zn:
+		if halat_bekle and i % 2 == 1:
+			continue
 		var p2 := tepe.lerp(alt, float(i) / maxf(zn, 1.0)) + titre
-		_harf(_hucre(p2), "8" if i % 2 == 0 else "|", Color("#a0a0b0"), Color(0.1, 0.1, 0.12, 1.0))
+		_harf(_hucre(p2), "8" if i % 2 == 0 else "|", Color(0.627, 0.627, 0.69, halat_a), Color(0.1, 0.1, 0.12, halat_a))
 	var govde := Color("#c8a050")
 	var rf := func(ch: String) -> Color:
 		if ch == "@":
@@ -1253,7 +1914,7 @@ func _kaya_ciz(o: DagOlaylari.Olay) -> void:
 # Dag ruzgari: teras uzerinde ruzgar yonunde akan beyaz cizgiler (uyarida seyrek ve soluk, eserken
 # yogun). Yerleri sabit tohumdan, zamanla akar (kare basina rastgele degil).
 func _ruzgar_cizgileri() -> void:
-	if oyun.olaylar == null or not (oyun.faz == "duello" or oyun.faz == "son_vurus"):
+	if oyun.olaylar == null or oyun.faz != "duello":
 		return
 	for o: DagOlaylari.Olay in oyun.olaylar.olaylar:
 		if o.tur != "ruzgar":
@@ -1285,7 +1946,7 @@ func _ruzgar_cizgileri() -> void:
 
 # Yildirim: dustugu anda gokten inen zikzak hucre cizgisi (bulaniklik yok), 0,25 sn.
 func _yildirim_ciz() -> void:
-	if oyun.olaylar == null or not (oyun.faz == "duello" or oyun.faz == "son_vurus"):
+	if oyun.olaylar == null or oyun.faz != "duello":
 		return
 	for o: DagOlaylari.Olay in oyun.olaylar.etkin_olaylar("yildirim"):
 		if o.t > 0.25:
@@ -1312,6 +1973,7 @@ func _yildirim_ciz() -> void:
 			onceki = p
 
 func _nesne_etiketi(n: ArenaNesnesi) -> void:
+	_aktar()
 	var d: SavasDenge = oyun.denge
 	var z := 1.6
 	match n.tur:
