@@ -40,7 +40,8 @@ func _draw() -> void:
 		var n := int(ceil(oyun.geri_sayim))
 		for t in 2:
 			_roller(t)
-			_orta("%d" % maxi(1, n), Vector2(480.0 + 960.0 * t, 560.0), 110, Color("#e8f0ff"))
+			# rakam kapinin ve kosucunun ustunu kapatmasin: ustte, ruhun ve ipucu panelinin arasinda
+			_orta("%d" % maxi(1, n), Vector2(480.0 + 960.0 * t, 250.0), 110, Color("#e8f0ff"))
 	elif oyun.faz == "yaris" and oyun.zaman < 0.8:
 		var c := Color("#9cf0c8")
 		c.a = 1.0 - oyun.zaman / 0.8

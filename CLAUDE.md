@@ -720,13 +720,14 @@ Dosyalar: sahne `sahneler/hayat_kosusu.tscn` (ana sahne degil; `Godot --path . r
 ## H1. Ozet
 - Cadi dort oyuncuyu OLULER DIYARINA goturur; roller tersine doner (takim karari): ruh kadinlarin AYAKLARI vardir ve KOSARLAR; sovalyeler HAYALETTIR (ici bos yari saydam zirh, parlayan gozler, belden asagisi duman, ucar) ve TUZAKCIDIR.
 - Iki dag arasinda dipsiz bir ucurumun ustunde yuzen kayalardan iki kopru; soguk, tekinsiz renkler (takim karari). Iki kopru birebir ayni.
-- Kendi kadini bitis dagina ilk varan takim kazanir; puan sureye gore (H8).
+- Kendi kadini bitis dagina ilk varan takim kazanir; puan 5/2 (H8).
+- Hedef tur suresi 60-90 sn (12 Aralik Ali karari); ilk taslakta botlarla 100-150+ sn surdu, tuzakci zayiflatilir (uyari, menzil, hayalet hizi; degerler olcumle).
 
 ## H2. Capraz eslesme ve BOLUNMUS EKRAN (takim karari, 12 Aralik)
 - Serit / kopru 0'da mavi kadin kosar, kirmizi sovalye ona tuzak kurar; kopru 1'de kirmizi kadin kosar, mavi sovalye ona tuzak kurar. Sovalye yalnizca RAKIP kadinin koprusundeki dugmelere basar; kendi esinin koprusunde yalnizca YARDIM eder (H6).
 - Kollar: cihaz 0 = mavi sovalye, 1 = mavi kadin, 2 = kirmizi sovalye, 3 = kirmizi kadin.
 - Ekran dikey ikiye bolunur: SOL yari (960x1080) 1. kopru (mavi kadin + kirmizi sovalye ruhu), SAG yari 2. kopru (kirmizi kadin + mavi sovalye ruhu). Ortada ince ayirici cizgi.
-- Olcek SABIT 72 px/m (varsayim; eskiden 80 -> 22 degisiyordu). Her yarinin kamerasi kendi kosucusunu yumusakca izler, 5 m ileriye bakar (varsayim), kosucu yarinin sol-alt tarafinda (~225, 727) durur; kamera her karede TAM PIKSELE yuvarlanir. Kosucu guvenli alandan cikmasin diye kamera gerekirse itilir. Olum / dogmada kamera sicramaz, en cok 1500 px/sn kayar (varsayim).
+- Olcek SABIT 72 px/m (varsayim; eskiden 80 -> 22 degisiyordu). Her yarinin kamerasi kendi kosucusunu yumusakca izler, 5 m ileriye bakar (varsayim), kosucu yarinin sol-alt tarafinda (~225, 727) durur; kamera her karede TAM PIKSELE yuvarlanir. Kosucu guvenli alandan cikmasin diye kamera gerekirse itilir. Olum / dogmada kamera sicramaz, en cok 3000 px/sn kayar (varsayim).
 - Sovalye ruhu bulundugu yarida gorunur ve o yarinin gorunen alanindan (kenara 46 px, ustte 70 px HUD payi; varsayim) cikamaz. Yarinin IC kenarina (ekranin ortasi) dogru ucarken kenara varirsa obur kopruye / yariya gecer; gectigi yerde iki yarida da kisa kenar isareti (takim renginde serit ve oklar) belirir. Dis kenardan cikamaz.
 - Rakibin nerede oldugu ust ortadaki ilerleme cubugundan okunur.
 - Izometrik izdusum ve ASCII kurallari Alev Diyari 0. bolum ile ayni; izgara dunyaya civili.
@@ -741,9 +742,9 @@ Dosyalar: sahne `sahneler/hayat_kosusu.tscn` (ana sahne degil; `Godot --path . r
 - His (yer tutucu): kosuda one egilme ve toz, ziplamada uzama, iniste basilma, atilmada silik iz, kenarda dururken denge pozu.
 
 ## H4. Tuzakci (sovalye ruhu)
-- Sol analog: serbest ucus ~14 m/sn, aninda hizlanir (12 Aralik, eski 10; varsayim). Koprunun disina en cok 9 m. Bosluktan etkilenmez.
+- Sol analog: serbest ucus ~10 m/sn, aninda hizlanir (12 Aralik Ali karari). Koprunun disina en cok 9 m. Bosluktan etkilenmez.
 - Baslangic (takim karari): her ruh RAKIP koprunun ILK tuzak dugmesinin 1 m yaninda baslar (o yarida). Geri sayimda her yarida "N. KOPRU / X KADIN KOSAR / Y SOVALYE RUHU TUZAK KURAR" yazar.
-- Carpi: rakip koprudeyken menzildeki (3,5 m, eski 2; varsayim) EN YAKIN dugmenin tuzagini tetikler. Menzildeki dugme beyaz dis halka ve cizilmis Carpi simgesiyle isaretlenir.
+- Carpi: rakip koprudeyken menzildeki (3 m (12 Aralik Ali karari)) EN YAKIN dugmenin tuzagini tetikler. Menzildeki dugme beyaz dis halka ve cizilmis Carpi simgesiyle isaretlenir.
 - Kare: rakip koprude RUH HAMLESI (takim karari): cubuk yonune (cubuk yoksa baktigi yone) ~6 m kisa isinlanma (0,1 sn), 1,2 sn bekleme (varsayim degerler). Esinin koprusunde Kare = YARDIM (H6).
 - Basinca once UYARI, sonra ETKI, sonra BEKLEME (4 sn, etki bitince baslar). Beklemedeki tuzak calismaz.
 - Bosa giden tuzak: ruh omuz duser pozu ("bosa") ve "BOSA GITTI" yazisi; tuzakciya hafif titresim.
@@ -751,30 +752,31 @@ Dosyalar: sahne `sahneler/hayat_kosusu.tscn` (ana sahne degil; `Godot --path . r
 ## H5. Tuzaklar (yalnizca bu dort tuzak var, takim karari)
 | Tuzak | Uyari | Etki | Asilir |
 |---|---|---|---|
-| Dusen kaya | ~0,5 sn (kaya titrer, isaret yanip soner) | Kaya 0,5 sn'de ucuruma coker, ~3 sn sonra geri yukselir | Uyarida kayadan atla / atil |
-| Kutuk (sarkac) | ~0,45 sn | Kayanin ustunu bir yandan obur yana super (0,8 sn); degen kosucuyu yana iter (ucurum) | Ziplayarak ustunden ya da arkasinda bekleyerek |
-| Ruh alevi | ~0,5 sn | Kayanin ustu ~1 sn yanar (1,7 m boy: ziplayarak asilmaz, varsayim) | Kayadan cikarak |
-| Ruzgar | ~0,35 sn | 0,25 sn icinde kayadaki kosucuyu yana ve yukari firlatir | Havada olmak ya da kayadan cikmak |
+| Dusen kaya | ~0,75 sn (kaya titrer, isaret yanip soner) | Kaya 0,5 sn'de ucuruma coker, ~3 sn sonra geri yukselir | Uyarida kayadan atla / atil |
+| Kutuk (sarkac) | ~0,68 sn | Kayanin ustunu bir yandan obur yana super (0,8 sn); degen kosucuyu yana iter (ucurum) | Ziplayarak ustunden ya da arkasinda bekleyerek |
+| Ruh alevi | ~0,75 sn | Kayanin ustu ~1 sn yanar (1,7 m boy: ziplayarak asilmaz, varsayim) | Kayadan cikarak |
+| Ruzgar | ~0,9 sn (12 Aralik Ali karari) | 0,25 sn icinde kayadaki kosucuyu yana ve yukari firlatir | Havada olmak ya da kayadan cikmak |
 Dokunulmazken kutuk, alev ve ruzgar etkilemez; dusen kaya yine coker (zemin gider).
 - Dugmeler ASCII degil, `_draw` sekli (acilista bir kez dokuya pisirilir): tur basina simge ve renk (dusen kaya mor, kutuk pembe, ruh alevi yesil, ruzgar buz beyazi), halka tuzagi kuracak ruhun takim renginde. Durumlar: hazir, menzilde (buyur, beyaz dis halka, X), uyari (beyaz, daralan halka), etkin (dolu, titrer), bekleme (soluk, dolan daire sayaci), kilitli (esin renginde asma kilit ve kalan sure). Dugmeden tuzagin kayasina ince cizgi.
 - Isabet: 0,08 sn kisa duraksama (iki yari birlikte durur, adil), yalnizca o yarida sarsinti, kosucu beyaz parlar ve ruh zerrelerine dagilir (varsayim).
 - KIL PAYI: kosucu tuzak calismadan en cok 0,3 sn once kayadan ayrildiysa (ya da kutuk 1 m'den az farkla iskaladiysa) yalnizca gorsel agir cekim hissi (silik izler), kivilcim ve "KIL PAYI!" yazisi; oyun saati bozulmaz.
 
 ## H6. Yardim (esinin sovalyesi, Kare)
-- Kendi esinin koprusunde (yariya gecmis olmali), 10 sn ortak bekleme (tarif):
+- Kendi esinin koprusunde (yariya gecmis olmali), 6 sn ortak bekleme (12 Aralik Ali karari):
   1) Dusen esini yakala: es dusus halindeyken 3 m icindeyse (varsayim) onu 0,35 sn'de son guvenli kayaya tasir.
-  2) Kilit: yakindaki (2,5 m) tuzagi 3 sn kilitler (tarif); kilitli tuzaga basilamaz.
+  2) Kilit: yakindaki (2,5 m) tuzagi 4 sn kilitler (12 Aralik Ali karari); kilitli tuzaga basilamaz.
 - Ikisi de yoksa bos "puf" (titresim), bekleme harcanmaz.
 
 ## H7. Catal yol, genis bosluk ve parkur
 - Catal yol: parkurda 4 yerde iki kol (sol / sag); iki kolun dugmeleri yan yana, ORTAK bekleme (tarif).
 - Genis bosluk (takim karari, 12 Aralik): 4,8 m (varsayim; yalniz ziplama ~3,4 m, zipla + havada atilma ~6,4 m). Ilki 1. bolumde tuzaksiz (ogretir), sonraki uc tanesi tuzakli kayalarla. Diger bosluklar en cok 2 m. Iki kopru ayni.
-- Parkur 238,2 m: baslangic dagi (olulerin kapisi), 4 checkpoint (+ baslangic), bitis dagi (HAYATA DONUS kapisi, oyundaki tek sicak renk: altin isik). Serit basina 28 tuzak (dusen 10, kutuk 5, alev 8, ruzgar 5).
+- Parkur 238,2 m: baslangic dagi (olulerin kapisi), 4 checkpoint (+ baslangic), bitis dagi (HAYATA DONUS kapisi, oyundaki tek sicak renk: altin isik). Serit basina 14 tuzak (dusen 5, kutuk 2, alev 5, ruzgar 2; bolum basina 2/3/3/3/3) (12 Aralik Ali karari); 1. bolum dusen ve alevi ogretir, kutuk ilk kez 2. bolum genis bosluk inis kayasinda, ruzgar 3. bolumde. Catal turleri sirayla dusen, alev, dusen, alev. Uyarilar x1,5 (Ali karari bandi, deger olcumle).
 - Tuzaksiz bot 40,5 sn (tarif 35-40; genis bosluklar ~2 sn ekledi). Tur siniri 150 sn.
 
 ## H8. Kazanma ve puan
 - Kendi kadini bitise ilk varan takim kazanir. Ikinci takim da bitirene ya da sure dolana kadar tur surer.
 - Esit sure: daha az olen kazanir; o da esitse berabere. Sure dolarsa: daha ileride olan kazanir (esitse olume gore).
+- Puan (12 Aralik Ali karari): `puan_kipi` 1, kazanan 5, kaybeden 2, berabere 5-5. Asagidaki sureye gore kip (0) kullanilmaz.
 - Puan (varsayim sayilar, `puan_kipi` 0): ilk bitiren 5; ikinci bitiren her baslayan 10 sn fark icin 1 kaybeder (en az 1); bitiremeyen parkurun yarisini gectiyse 1, yoksa 0; ikisi de bitiremezse onde olan 2; berabere 5-5. Basit secenek (`puan_kipi` 1): kazanan 5 / kaybeden 2.
 - Akis: 3 sn geri sayim -> yaris -> sonuc. Options (herhangi bir kol) duraklatir; tur basinda bagli olan bir kol koparsa oyun durur. Sonuc ekraninda Carpi (0,8 sn sonra) turu yeniden baslatir.
 
@@ -782,7 +784,7 @@ Dokunulmazken kutuk, alev ve ruzgar etkilemez; dusen kaya yine coker (zemin gide
 | Tus | Kosucu (kadin) | Tuzakci (sovalye ruhu) |
 |---|---|---|
 | Sol analog | Kosu | Ucus (ic kenardan obur yariya gecer) |
-| Carpi | Ziplama | En yakin dugmeye bas (rakip kopru, 3,5 m) |
+| Carpi | Ziplama | En yakin dugmeye bas (rakip kopru, 3 m) |
 | Kare | Atilma (yerde kenarda durur) | Rakip koprude: ruh hamlesi. Esinin koprusunde: yardim (yakala / kilitle) |
 | Options | Duraklat | Duraklat |
 
@@ -792,18 +794,18 @@ Hepsi tek kaynakta; koda gomulu deger yok. Takim oynayip ayarlar.
 | Deger | Baslangic |
 |---|---|
 | Kosucu | 6 m/sn; ziplama 1,3 m / 3,4 m; atilma 3 m, 0,18 sn, 1,5 sn bekleme, havada 1; kenar payi 0,06 m; dusus 0,8 sn; olum 1 sn; dokunulmazlik 1 sn |
-| Tuzakci | 14 m/sn (aninda); basma menzili 3,5 m; kopru disina 9 m; ekran payi 46 px, ust pay 70 px; ilk dugmeye 1 m |
+| Tuzakci | 10 m/sn (aninda); basma menzili 3 m (Ali karari); kopru disina 9 m; ekran payi 46 px, ust pay 70 px; ilk dugmeye 1 m |
 | Ruh hamlesi | 6 m, 0,1 sn, 1,2 sn bekleme |
-| Yardim | kilit 2,5 m / 3 sn; yakalama 3 m / 0,35 sn; 10 sn ortak bekleme |
-| Dusen kaya | uyari 0,5; etki 3 sn (cokme 0,5, yukselme 0,7, derinlik 9 m) |
-| Kutuk | uyari 0,45; etki 0,8; kol 4,2 m; itme 8 m/sn yana + 3 m/sn yukari; itilme 0,3 sn |
-| Ruh alevi | uyari 0,5; etki 1 sn; boy 1,7 m |
-| Ruzgar | uyari 0,35; etki 0,25; firlatma 8,5 m/sn yana + 5,5 m/sn yukari |
+| Yardim | kilit 2,5 m / 4 sn; yakalama 3 m / 0,35 sn; 6 sn ortak bekleme (12 Aralik Ali karari) |
+| Dusen kaya | uyari 0,75; etki 3 sn (cokme 0,5, yukselme 0,7, derinlik 9 m) |
+| Kutuk | uyari 0,68; etki 0,8; kol 4,2 m; itme 8 m/sn yana + 3 m/sn yukari; itilme 0,3 sn |
+| Ruh alevi | uyari 0,75; etki 1 sn; boy 1,7 m |
+| Ruzgar | uyari 0,9 (Ali karari); etki 0,25; firlatma 8,5 m/sn yana + 5,5 m/sn yukari |
 | Tuzak beklemesi | 4 sn (etki bitince; catalda ortak) |
-| Parkur | 238,2 m, genis bosluk 4,8 m (4 tane), serit aralik 10 m, 4 checkpoint, 4 catal |
+| Parkur | 238,2 m, genis bosluk 4,8 m (4 tane), serit aralik 10 m, 4 checkpoint, 4 catal; serit basina 14 tuzak (5/2/5/2) |
 | Tur | geri sayim 3; sinir 150 sn; ipucu 5 sn |
-| Puan | 5 taban, 10 sn'de 1, en az 1; bitiremeyen 0/1; sure dolunca onde olan 2; berabere 5 |
-| Kamera | SABIT 72 px/m; ileri 5 m; yumusatma 5/sn, en hizli 1500 px/sn; yan takip %70 |
+| Puan | 5 / 2, berabere 5-5 (`puan_kipi` 1, Ali karari) |
+| Kamera | SABIT 72 px/m; ileri 5 m; yumusatma 5/sn, en hizli 3000 px/sn; yan takip %70 |
 | His | duraksama 0,08 sn; kil payi penceresi 0,3 sn; sarsinti kaya 7, kutuk 9, olum 6, isabet 8 px; kosucu olcegi 1,15, ruh 1,2 |
 | Titresim | olum, tuzak yakini (4 m), checkpoint, ziplama, kil payi, kenarda durma; basma, isabet, bosa gitme, yardim, hamle, yari degistirme (siddetler varsayim) |
 
@@ -822,7 +824,7 @@ Yer tutucu ekranlar (`betikler/kosu_arayuz.gd`): ortada ayirici cizgi, ust ortad
 
 ## H13. Varsayimlar ve acik noktalar (takim karar verecek)
 1. Parkur 238 m; tuzaksiz bot 40,5 sn (tarif 35-40 sn hedefinin biraz ustu; genis bosluklar ekledi).
-2. Denge olculmedi. Bot denemelerinde (12 Aralik, yeni degerlerle) akilli kosucu bot, akilli tuzakci bota karsi 6 denemenin 4'unde 150 sn'de bitiremedi (8-15 olum); surekli basan tuzakciya karsi ~63 sn'de bitirdi. Ruhun 3,5 m menzili, 14 m/sn hizi ve ilk dugmede baslamasi tuzakciyi guclendirdi; bot kosucu insan kadar iyi kacmiyor. Ilk ayar adaylari: menzil (3 m), ruh hizi, alev ve dusen kaya uyarisi.
+2. Denge (12 Aralik, Revizyon #1, insan benzeri tepkili bot, 192 kosu): tur ortancasi 76,4 sn (hamleli 80,8), bitmeyen 0; tuzak basina isabet %24-33 (hedef %30-40'in alt ucu); bolum basina olum 1,09 / 1,16 / 0,46 / 0,32 / 0,45 (zorluk sona dogru dusuyor, B4 sonu - B5 basi ~7,7 sn tuzaksiz). Gercek kolla dogrulanmadi.
 3. Ruzgar havadaki kosucuyu etkilemez ama etki penceresi inisine denk gelirse firlatir.
 4. Klavye testi icin Esc duraklatir (planda yok; kolda Options).
 5. Kutuk zemin izgarasinda (6x10) cizilir, figurler ince hucrede.

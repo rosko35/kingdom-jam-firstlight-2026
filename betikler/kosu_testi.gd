@@ -172,8 +172,39 @@ func _t_seritler() -> void:
 	_dogrula("dort tuzak turu da parkurda", turler.min() > 0, "dusen %d, kutuk %d, alev %d, ruzgar %d" % turler)
 	_dogrula("checkpoint sayisi 4 (+ baslangic)", p.cpler.size() == 5, "%d" % (p.cpler.size() - 1))
 	_dogrula("catal sayisi >= 3", p.catallar.size() >= 3, "%d" % p.catallar.size())
-	_dogrula("parkur uzunlugu", p.bitis_v > 100.0, "%.1f m" % p.bitis_v)
+	_dogrula("parkur uzunlugu 238,2 m (Ali karari 10: tuzaksiz ekstra kaya yok)", absf(p.bitis_v - 238.2) < 0.15, "%.2f m" % p.bitis_v)
+	# Ali karari 8: serit basina ~14 tuzak (12-16), dort cesit, oran yaklasik 10/5/8/5'in yarisi
+	var toplam: int = p.tuzaklar[0].size()
+	_dogrula("serit basina tuzak 12-16 (Ali karari: ~14)", toplam >= 12 and toplam <= 16, "%d" % toplam)
+	_dogrula("tuzak dagilimi dusen 4-6, kutuk 2-3, alev 3-5, ruzgar 2-3 (28'in yarisi civari)",
+			turler[0] >= 4 and turler[0] <= 6 and turler[1] >= 2 and turler[1] <= 3 and turler[2] >= 3 and turler[2] <= 5
+			and turler[3] >= 2 and turler[3] <= 3, "dusen %d, kutuk %d, alev %d, ruzgar %d" % turler)
+	var bolum_tuzak := [0, 0, 0, 0, 0]
+	for tz: KosuTuzak in p.tuzaklar[0]:
+		var kv: float = (float(p.kayalar[tz.kaya]["v0"]) + float(p.kayalar[tz.kaya]["v1"])) * 0.5
+		var bi := 0
+		while bi < p.bolum_sinirlari.size() and kv > float(p.bolum_sinirlari[bi]):
+			bi += 1
+		bolum_tuzak[mini(bi, 4)] += 1
+	var bolum_tuzak_ok := true
+	for bt in bolum_tuzak:
+		if bt < 1:
+			bolum_tuzak_ok = false
+	_dogrula("her bolumde en az 1 tuzak; 1. bolum ogretici (en cok 3, bolum 2'den fazla degil)",
+			bolum_tuzak_ok and bolum_tuzak[0] <= 3 and bolum_tuzak[0] <= bolum_tuzak[1], str(bolum_tuzak))
+	_dogrula("her catalda iki dugme, ayni tur, ortak grup", _catal_tutarli(p))
 	_bitir(o)
+
+# Her catal grubunda tam iki dugme, ayni tur, farkli kol (parkur esitligi: iki kopru ayni zaten ayrica kontrol ediliyor)
+func _catal_tutarli(p: KosuParkur) -> bool:
+	for c in p.catallar:
+		var uyeler := []
+		for tz: KosuTuzak in p.tuzaklar[0]:
+			if tz.grup == int(c["grup"]):
+				uyeler.append(tz)
+		if uyeler.size() != 2 or uyeler[0].tur != uyeler[1].tur or uyeler[0].kol == uyeler[1].kol:
+			return false
+	return true
 
 # --- 2. kosu, ziplama, atilma ---
 func _t_hareket() -> void:
@@ -287,7 +318,7 @@ func _t_olum() -> void:
 	var tz: KosuTuzak = p.tuzaklar[0][ai]
 	var c := p.kaya_merkez(0, tz.kaya, o.zaman)
 	_koy(o, 0, c.x, c.y)
-	k.dokunulmaz_kalan = 1.0
+	k.dokunulmaz_kalan = d.alev_uyari + d.alev_etki + 0.5     # uyari + etki boyunca dokunulmaz (uyari denge degerinden)
 	tz.bas(0)
 	var olum := k.olum_sayisi
 	_kos(o, d.alev_uyari + 0.4)
@@ -428,7 +459,7 @@ func _t_tuzakci() -> void:
 	_g(o, 2)._y = KosuKosucu.cubuk(Vector2(0.0, 1.0))
 	_kos(o, 0.5)
 	_g(o, 2)._y = Vector2.ZERO
-	_dogrula("tuzakci ucus hizi ~14 m/sn, aninda", absf(Vector2(tc.u, tc.v).distance_to(u0) / 0.5 - d.ucus_hizi) < 0.6,
+	_dogrula("tuzakci ucus hizi (denge: %.0f m/sn), aninda" % d.ucus_hizi, absf(Vector2(tc.u, tc.v).distance_to(u0) / 0.5 - d.ucus_hizi) < 0.6,
 			"%.1f m/sn" % (Vector2(tc.u, tc.v).distance_to(u0) / 0.5))
 	# oyunda tuzakci kadrajdan cikamaz
 	o.tuzakci_kadraj = true
@@ -498,7 +529,7 @@ func _t_yardim() -> void:
 	o.tuzakcilar[0].v = c.y
 	_g(o, 0).bas("b")
 	o._process(DT)
-	_dogrula("kilit (3 sn)", tz.kilitli() and absf(tz.kilit_kalan - d.kilit_suresi) < 0.05 and _kayitlar("yardim_kilit").size() == 1)
+	_dogrula("kilit (%.0f sn, denge)" % d.kilit_suresi, tz.kilitli() and absf(tz.kilit_kalan - d.kilit_suresi) < 0.05 and _kayitlar("yardim_kilit").size() == 1)
 	var dy := p.dugme_yeri(0, ti)
 	o.tuzakcilar[1].u = dy.x - 0.4
 	o.tuzakcilar[1].v = dy.y
@@ -528,7 +559,7 @@ func _t_yardim() -> void:
 	o.tuzakcilar[0].v = c4.y
 	_g(o, 0).bas("b")
 	o._process(DT)
-	_dogrula("yardim beklemesinde (10 sn) ikinci yardim yok", not p.tuzaklar[0][ti3].kilitli())
+	_dogrula("yardim beklemesinde (%.0f sn) ikinci yardim yok" % d.yardim_beklemesi, not p.tuzaklar[0][ti3].kilitli())
 	_bitir(o)
 	# yakalama
 	o = _oyun()
@@ -551,7 +582,7 @@ func _t_yardim() -> void:
 	_kos(o, d.yakalama_suresi + 0.1)
 	_dogrula("yakalanan kosucu kayaya doner, olmez", k.yerde and k.olum_sayisi == 0 and k.kaya >= 0 and k.canli(),
 			"kaya %d, z %.2f" % [k.kaya, k.z])
-	_dogrula("yardim beklemesi 10 sn", absf(o.tuzakcilar[0].yardim_bekleme - (d.yardim_beklemesi - d.yakalama_suresi - 0.1 - DT)) < 0.05,
+	_dogrula("yardim beklemesi %.0f sn (denge)" % d.yardim_beklemesi, absf(o.tuzakcilar[0].yardim_bekleme - (d.yardim_beklemesi - d.yakalama_suresi - 0.1 - DT)) < 0.05,
 			"%.2f" % o.tuzakcilar[0].yardim_bekleme)
 	# menzil disinda yakalayamaz
 	o.tuzakcilar[0].yardim_bekleme = 0.0
@@ -724,7 +755,7 @@ func _t_ruh() -> void:
 	for t in 2:
 		var tc2: KosuTuzakci = o.tuzakcilar[t]
 		_dogrula("ruh %d baslangicta yarisinda gorunur" % t, o.ekranda(tc2.oda, tc2.u, tc2.v, tc2.z, 0.0))
-	_dogrula("basma menzili ~3,5 m", absf(d.basma_menzili - 3.5) < 0.01)
+	_dogrula("basma menzili 2-3,5 m araliginda (Ali karari: 3 m)", d.basma_menzili >= 2.0 and d.basma_menzili <= 3.5, "%.1f m" % d.basma_menzili)
 	# catalda iki dugme yan yana: en yakini secilir
 	var cat: Dictionary = p.catallar[0]
 	var ds := p.dugme_yeri(0, p.tuzagi(0, cat["sol"]).sira)
@@ -806,8 +837,11 @@ func _t_ruh() -> void:
 	var kv1: float = p.kayalar[tz.kaya]["v1"]
 	var sonraki: int = p.sonraki_kaya(kv1 - 0.01)
 	var cz := p.kaya_merkez(0, tz.kaya, o.zaman)
-	_koy(o, 0, cz.x, kv1 - d.kosu_hizi * (d.dusen_uyari - 0.1) + 0.2)
+	# kayanin icinde kalan en uzak baslangic; uyari uzunsa tuzak calismadan ~0,1 sn once kenardan ayrilmak icin bekler
+	var kil_mesafe := minf(d.kosu_hizi * (d.dusen_uyari - 0.1), 3.5)
+	_koy(o, 0, cz.x, kv1 - kil_mesafe + 0.2)
 	_bas_ile(o, tid)
+	_kos(o, maxf(0.0, (d.dusen_uyari - 0.1) - (kil_mesafe - 0.2) / d.kosu_hizi - 0.02))
 	var sc := p.kaya_merkez(0, sonraki, o.zaman)
 	_g(o, 1)._y = KosuKosucu.cubuk(Vector2(clampf(sc.x - k.u, -0.4, 0.4), 1.0).normalized())
 	_kos(o, 1.0, func(): return k.v > kv1 - 0.3)
@@ -850,6 +884,7 @@ func _yaris(kosucu: String, tuzakci: String, tohum := 1, catal := "", hata_s := 
 	s["bas"] = _kayitlar("tuzak_uyari").size()
 	s["yakala"] = _kayitlar("yardim_yakaladi").size()
 	s["kilit"] = _kayitlar("yardim_kilit").size()
+	s["son"] = o.zaman
 	_bitir(o)
 	return s
 
@@ -862,14 +897,19 @@ func _t_botlar() -> void:
 	_dogrula("tuzaksiz sure ~35-40 sn", sureler[0] >= 33.0 and sureler[0] <= 42.0, "%.1f sn" % sureler[0])
 	_dogrula("iki kopru ayni: tuzaksiz sureler esit", absf(sureler[0] - sureler[1]) < 0.02)
 	_dogrula("kamera: iki kosucu her karede kendi yarisinda", s["kadraj_hata"] == 0, "%d kare disarda, en kucuk olcek %.1f" % [s["kadraj_hata"], s["olcek"]])
+	var tur_sonlari := []
 	for tohum in [1, 2, 3]:
 		for hata_s in [0.6, 0.3]:
 			var s2 := _yaris("akilli", "akilli", tohum, "sol" if tohum == 2 else "", hata_s)
-			print("  [bilgi] akilli kosucu vs akilli tuzakci (tohum %d, basma sapmasi +-%.1f sn): bitirdi %s, sureler %s, olum %s, basma %d, isabet %d, yakalama %d, puan %s" % [
-					tohum, hata_s, str(s2["bitirdi"]), str(s2["sureler"]), str(s2["olumler"]), s2["bas"], s2["isabet"], s2["yakala"], str(s2["puanlar"])])
+			tur_sonlari.append(s2["son"])
+			print("  [bilgi] akilli kosucu vs akilli tuzakci (tohum %d, basma sapmasi +-%.1f sn): tur sonu %.1f sn, bitirdi %s, sureler %s, olum %s, basma %d, isabet %d, yakalama %d, puan %s" % [
+					tohum, hata_s, s2["son"], str(s2["bitirdi"]), str(s2["sureler"]), str(s2["olumler"]), s2["bas"], s2["isabet"], s2["yakala"], str(s2["puanlar"])])
 			_dogrula("tur sonuca ulasir ve kamera iki kosucuyu + tuzakcilari tutar (tohum %d, %.1f)" % [tohum, hata_s],
 					not s2.is_empty() and s2.has("kazanan") and s2["kadraj_hata"] == 0 and s2["tuzakci_disarda"] == 0,
 					"kadraj %d, tuzakci disarda %d, en kucuk olcek %.1f" % [s2["kadraj_hata"], s2["tuzakci_disarda"], s2["olcek"]])
+	tur_sonlari.sort()
+	print("  [bilgi] akilli vs akilli (tepkisiz kusursuz bot, %d tur): tur sonu ortancasi %.1f sn [%.1f..%.1f] (hedef 60-90; insan benzeri olcum: kosu_olcumu.gd)" % [
+			tur_sonlari.size(), tur_sonlari[tur_sonlari.size() / 2], tur_sonlari[0], tur_sonlari[-1]])
 	var s3 := _yaris("akilli", "surekli")
 	_dogrula("surekli basan tuzakciya karsi da bitirilebilir (imkansiz nokta yok)", s3["bitirdi"][0] and s3["bitirdi"][1],
 			"sureler %s, olum %s, basma %d, isabet %d" % [str(s3["sureler"]), str(s3["olumler"]), s3["bas"], s3["isabet"]])
@@ -881,8 +921,17 @@ func _t_puan() -> void:
 	print("-- puan")
 	var o := _oyun()
 	var d: KosuDenge = o.denge
-	var p: Array = o.puan_hesapla(0, [true, true], [40.0, 55.0], [1.0, 1.0])
-	_dogrula("ilk bitiren 5, ikinci 15 sn fark: 3", p == [5, 3], str(p))
+	_dogrula("puan_kipi 1 (Ali karari: 5/2, berabere 5-5)", d.puan_kipi == 1 and d.puan_basit == Vector2i(5, 2) and d.puan_berabere == 5)
+	# varsayilan kip 1 (Ali karari 12 Aralik): kazanan 5, kaybeden 2, berabere 5-5; sureye bakilmaz
+	var p: Array = o.puan_hesapla(0, [true, true], [40.0, 80.0], [1.0, 1.0])
+	_dogrula("puan_kipi 1: ilk bitiren 5, ikinci 2 (sure farki onemsiz)", p == [5, 2], str(p))
+	p = o.puan_hesapla(1, [true, true], [43.0, 40.0], [1.0, 1.0])
+	_dogrula("puan_kipi 1: kirmizi kazanir 2 / 5", p == [2, 5], str(p))
+	p = o.puan_hesapla(2, [true, true], [40.0, 40.0], [1.0, 1.0])
+	_dogrula("puan_kipi 1: BERABERE 5-5", p == [5, 5], str(p))
+	d.puan_kipi = 0
+	p = o.puan_hesapla(0, [true, true], [40.0, 55.0], [1.0, 1.0])
+	_dogrula("kip 0 (sureye gore): ilk bitiren 5, ikinci 15 sn fark: 3", p == [5, 3], str(p))
 	p = o.puan_hesapla(1, [true, true], [43.0, 40.0], [1.0, 1.0])
 	_dogrula("3 sn fark: 5 / 4", p == [4, 5], str(p))
 	p = o.puan_hesapla(0, [true, true], [40.0, 100.0], [1.0, 1.0])
@@ -898,7 +947,7 @@ func _t_puan() -> void:
 	d.puan_kipi = 1
 	p = o.puan_hesapla(0, [true, true], [40.0, 41.0], [1.0, 1.0])
 	_dogrula("basit kip 5/2", p == [5, 2], str(p))
-	d.puan_kipi = 0
+	d.puan_kipi = 0     # asagidaki akis testleri sureye gore kipte (kip 1 ustte kontrol edildi)
 	# ayni surede bitis: az olen kazanir
 	_yarisa(o)
 	var bv: float = o.parkur.bitis_v
@@ -936,6 +985,40 @@ func _t_puan() -> void:
 	_dogrula("biri bitirince yaris surer ve bitiren takimin tuzakcisi tuzak kurar", o.faz == "yaris"
 			and o.parkur.tuzaklar[1][ti].durum == "uyari")
 	_bitir(o)
+	# uctan uca (puan_kipi 1, varsayilan): oyun akisindan sonuca, sonuc / turnuva_puani / tur_bitti
+	var o1 := _oyun()
+	_dogrula("uctan uca: varsayilan puan_kipi 1", o1.denge.puan_kipi == 1)
+	_yarisa(o1)
+	var bv1: float = o1.parkur.bitis_v
+	for t in 2:
+		_koy(o1, t, o1.parkur.serit_u(t), bv1 - 1.0)
+		_ileri(o1, t)
+	o1.kosucular[0].olum_sayisi = 1     # esit surede az olen (kirmizi) kazanir
+	_kos(o1, 3.0, func(): return o1.faz == "sonuc")
+	_dogrula("uctan uca: kazanan kirmizi, turnuva puani [2, 5]", o1.faz == "sonuc" and o1.kazanan == 1 and o1.turnuva_puani == [2, 5],
+			"kazanan %s, puan %s" % [str(o1.kazanan), str(o1.turnuva_puani)])
+	var tb1 := _kayitlar("tur_bitti")
+	_dogrula("uctan uca: tur_bitti sonucu ayni puani tasir", tb1.size() == 1 and (tb1[0][0] as Dictionary).get("puanlar") == [2, 5],
+			str(tb1))
+	_bitir(o1)
+	var o2 := _oyun()
+	_yarisa(o2)
+	for t in 2:
+		_koy(o2, t, o2.parkur.serit_u(t), bv1 - 1.0)
+		_ileri(o2, t)
+	_kos(o2, 3.0, func(): return o2.faz == "sonuc")
+	_dogrula("uctan uca: ayni karede ve esit olumle bitis BERABERE, puan [5, 5]", o2.faz == "sonuc" and o2.kazanan == 2 and o2.turnuva_puani == [5, 5],
+			"kazanan %s, puan %s" % [str(o2.kazanan), str(o2.turnuva_puani)])
+	_bitir(o2)
+	var o3 := _oyun()
+	_yarisa(o3)
+	_koy(o3, 0, o3.parkur.serit_u(0), bv1 - 1.0)
+	_ileri(o3, 0)
+	_koy(o3, 1, o3.parkur.serit_u(1), 60.0)
+	o3.zaman = o3.denge.sure_siniri - 0.5
+	_kos(o3, 1.0)
+	_dogrula("uctan uca: sure dolunca bitiren 5, bitiremeyen 2", o3.faz == "sonuc" and o3.turnuva_puani == [5, 2], str(o3.turnuva_puani))
+	_bitir(o3)
 
 # --- 10. sure siniri, duraklatma, kol kopmasi ---
 func _t_sure_ve_duraklatma() -> void:
