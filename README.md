@@ -69,6 +69,38 @@ Test (kol gerekmez):
 
 Ekran goruntusu (hata ayiklama araci): `Godot --path . res://sahneler/golge_mahzeni.tscn -- --ekran /yol/ekran.png --sahne buyuk_isik --sure 0.7`. Sahneler: `baslangic`, `buyuk_isik`, `vurus`, `rakip`, `yakalanma`, `sonuc`, `en_kotu`. Ek bayraklar: `--aydinlik` (tum oda aydinlik, yalnizca hata ayiklama), `--fps-olc`, `--tohum N`, `--kirp /yol.png --kirp-hedef sovalye|golem`.
 
+## Vice City Tatili (3. minigame, puansiz mola)
+Yaris yok, puan yok: dort oyuncu sahil kenarindaki ormanlik aciklikta gun batiminda eslerini mutlu eder. Her takimin iki gorevi var: once Kanzi'nin cicekcisinden esine cicek, sonra Indy'nin tezgahindan esine kolye. Ruh ucar ve altinlara dokunarak toplar (en cok 3), sovalyesine yaklasinca altin ona akar; sovalye tezgahin onunde Carpi ile satin alir ve hediyeyi esinin (kendi ruhunun) yaninda Carpi ile verir. Ekranin ustunde her takimin iki gorev karti var (cicek ve kolye). Kisa bir mola: cicek 3, kolye 3 altin. Iki takim da bitirince "GOREV TAMAM" ve puansiz sonuc. Plan: `CLAUDE.md` > "Oyun 3: Vice City Tatili". Su an TASLAK: gorunumler yer tutucu (maskotlar referanstan cizilmis yer tutucu), ses yok (yalnizca sinyaller).
+
+Ayri sahnedir; ana sahne (Alev Diyari) degismedi. Acmak icin editorde `sahneler/vice_city_tatili.tscn` > F6, ya da:
+
+    Godot --path . res://sahneler/vice_city_tatili.tscn
+
+| Tus | Sovalye | Ruh |
+|---|---|---|
+| Sol analog | Yuru | Uc (altina dokun) |
+| Carpi | Tezgah onunde satin al; hediye eldeyken esinin yaninda ver | - |
+| Options | Duraklat | Duraklat |
+
+Kollar: 0 = mavi sovalye, 1 = mavi ruh, 2 = kirmizi sovalye, 3 = kirmizi ruh. Kol yoksa test icin klavye (`betikler/girdi.gd`, Alev Diyari ile ayni):
+
+| | Hareket | Carpi |
+|---|---|---|
+| Mavi sovalye | WASD | Space |
+| Mavi ruh | TFGH | R |
+| Kirmizi sovalye | IJKL | U |
+| Kirmizi ruh | Ok tuslari | Enter |
+
+Klavyede Esc duraklatir. Sonuc ekraninda Carpi (ya da her an `[` ya da Turkce klavyede U-umlaut tusu) turu yeniden baslatir.
+
+Denge ve renk degerleri `betikler/tatil_denge.tres` (alanlar `betikler/tatil_denge.gd`, "VARSAYIM" isaretli; `renk_tonlama` 0 = ham dogal renk).
+
+Test (kol gerekmez):
+
+    Godot --headless --path . --script res://betikler/tatil_testi.gd
+
+Ekran goruntusu (hata ayiklama araci; botlar oynar): `Godot --path . res://sahneler/vice_city_tatili.tscn -- --ekran /yol/ekran.png --sahne dukkan`. Sahneler: `giris`, `kart`, `oyun`, `dukkan`, `yetmedi`, `hediye`, `ikinci_kart`, `tamam`, `sonuc`, `maskot_montaj`. Ek bayraklar: `--renk X` (renk derecelendirme gucu), `--tohum N`, `--kirp /yol.png` (`--odak x,y`).
+
 ## Hayat Kosusu (4. minigame)
 Cadi dort oyuncuyu oluler diyarina goturur ve roller tersine doner: ruh kadinlarin ayaklari vardir ve iki dag arasinda dipsiz ucurumun ustundeki yuzen kayalardan kosarlar; sovalyeler hayalet olur ve tuzak kurar. Ekran dikey ikiye bolunur: sol yari 1. kopru (mavi kadin kosar, kirmizi sovalye ruhu tuzak kurar), sag yari 2. kopru (kirmizi kadin, mavi sovalye ruhu); olcek sabit, kamera tam piksel (harfler titremez). Sovalye ruhu rakip koprude menzildeki (3,5 m) en yakin dugmeye Carpi ile basar, Kare ile ~6 m ruh hamlesi yapar; ekranin ortasindaki cizgiye ucarak esinin koprusune gecer ve orada Kare ile yardim eder (dusen esini yakalar ya da tuzagi 3 sn kilitler). Dort tuzak: dusen kaya, kutuk sarkaci, ruh alevi, ruzgar; hepsi kisa uyarilidir ve calistiktan sonra 4 sn bekler. Catal yollarda iki kolun dugmeleri ortak beklemelidir. Kadinin yerde atilmasi bosluga tasmaz (kenarda durur); genis bosluklar yalniz ziplayip havada atilarak gecilir. Olen kadin ~1 sn sonra son checkpoint'te dogar. Kendi kadini bitise (altin isikli hayata donus kapisi) ilk varan takim kazanir; puan sureye gore. Plan: `CLAUDE.md` > "Oyun 4: Hayat Kosusu". Su an TASLAK: gorunumler yer tutucu, ses yok (yalnizca sinyaller).
 
@@ -103,12 +135,12 @@ Test (kol gerekmez):
 
 Ekran goruntusu (hata ayiklama araci; gerekirse botlar oynar): `Godot --path . res://sahneler/hayat_kosusu.tscn -- --ekran /yol/ekran.png --sahne 6_kutuk`. Sahneler: `0_kok_neden` (goruntu bozulmasi olcumu), `1_baslangic`, `2_kosu`, `fark_0`, `fark_30`, `fark_100`, `kamera_hareket` (ardisik iki kare), `4_dusen_kaya_uyari`, `5_isabet`, `6_kutuk`, `7_ruh_alevi`, `8_ruzgar`, `9_catal_yol`, `10_olum`, `11_yeniden_dogma`, `12_yardim_kilit`, `13_yakalama`, `menzil`, `ruh_hamlesi`, `genis_bosluk`, `kil_payi`, `yari_gecis`, `izleyenler`, `15_bitis`, `16_sonuc`, `poz_montaj`, `dugme_montaj`, `fps`. Ek bayraklar: `--fps-olc --sure N`, `--kirp /yol.png` (sahnenin odak noktasi cevresi, %200).
 
-## Son Dans (5. minigame)
-Ortacag tavernasinin dans pistinde yerel 2v2 ritim oyunu, tek ekran. Karakterler yurumez. Yan nota seritleri yok (12 Aralik takim karari): her oyuncunun notalari kendi karakterinin tam ustunden, yari saydam olarak, karakterin basinin ustundeki takim renkli hedef halkasina duser; nota halkaya geldigi an ayni tusa basilir. Esler farkli notalar alir, iki takimin dizisi ayni. Yalniz dort tus: Carpi, Kare, Daire, Ucgen; notalar cizilmis sekil olarak gelir (ucgen yesil, daire kirmizi, carpi mavi, kare pembe; sutun yok, tusu sekil + renk soyler). Geri bildirim karakterin kendisinde (dogru basista takim renginde parlar, hatada grilesir ve titrer); carpan karakterin yaninda kucuk rozet. 60 sn, 3 asama (tempo 90 -> 126 BPM): 1. asama Carpi / Kare / Daire, 2. asama + Ucgen ve tutma notalari, 3. asama en hizli + seyrek iki tuslu kombolar (yalniz komsu tuslar: Carpi+Kare, Carpi+Daire, Ucgen+Kare, Ucgen+Daire). Hata yalniz o oyuncunun carpanini sifirlar, puan dusmez. Iki es birlikte carpandayken 3'er isabet daha = BAG BONUSU (ikisinin carpani 2 kat). Esli figur notalari, final notasi, seyirci tepkileri. Plan: `CLAUDE.md` > "Oyun 5: Son Dans". Su an TASLAK: gorunumler yer tutucu, ses ve muzik yok (yalnizca sinyaller ve gorsel metronom).
+## Olum Dansi (5. minigame)
+Ortacag tavernasinin dans pistinde yerel 2v2 ritim oyunu, tek ekran. Karakterler yurumez. Yan nota seritleri yok (12 Aralik takim karari): her oyuncunun notalari kendi karakterinin tam ustunden, yari saydam olarak, karakterin basinin ustundeki takim renkli hedef halkasina duser; nota halkaya geldigi an ayni tusa basilir. Esler farkli notalar alir, iki takimin dizisi ayni. Yalniz dort tus: Carpi, Kare, Daire, Ucgen; notalar cizilmis sekil olarak gelir (ucgen yesil, daire kirmizi, carpi mavi, kare pembe; sutun yok, tusu sekil + renk soyler). Geri bildirim karakterin kendisinde (dogru basista takim renginde parlar, hatada grilesir ve titrer); carpan karakterin yaninda kucuk rozet. 60 sn, 3 asama (tempo 90 -> 126 BPM): 1. asama Carpi / Kare / Daire, 2. asama + Ucgen ve tutma notalari, 3. asama en hizli + seyrek iki tuslu kombolar (yalniz komsu tuslar: Carpi+Kare, Carpi+Daire, Ucgen+Kare, Ucgen+Daire). Hata yalniz o oyuncunun carpanini sifirlar, puan dusmez. Iki es birlikte carpandayken 3'er isabet daha = BAG BONUSU (ikisinin carpani 2 kat). Esli figur notalari, final notasi, seyirci tepkileri. Plan: `CLAUDE.md` > "Oyun 5: Olum Dansi". Su an TASLAK: gorunumler yer tutucu, ses ve muzik yok (yalnizca sinyaller ve gorsel metronom).
 
-Ayri sahnedir; ana sahne (Alev Diyari) degismedi. Acmak icin editorde `sahneler/son_dans.tscn` > F6, ya da:
+Ayri sahnedir; ana sahne (Alev Diyari) degismedi. Acmak icin editorde `sahneler/olum_dansi.tscn` > F6, ya da:
 
-    Godot --path . res://sahneler/son_dans.tscn
+    Godot --path . res://sahneler/olum_dansi.tscn
 
 | Tus | Sovalye ve Ruh |
 |---|---|
@@ -135,7 +167,7 @@ Test (kol gerekmez):
 
     Godot --headless --path . --script res://betikler/dans_testi.gd
 
-Ekran goruntusu (hata ayiklama araci; dort oyuncuyu botlar oynar): `Godot --path . res://sahneler/son_dans.tscn -- --ekran /yol/ekran.png --sahne bag_bonusu`. Sahneler: `geri_sayim`, `ipucu`, `asama1`, `isabet_mukemmel`, `kacti_tekleme`, `carpan_x3`, `bag_bonusu`, `esli_gelen`, `esli_figur`, `tutma`, `asama3_kombo`, `final_gelen`, `final_pozu`, `sonuc`, `seyirci`, `en_kotu`, `poz_montaj` (tum pozlar tek resimde). Ek bayraklar: `--sure N`, `--fps-olc`, `--tohum N`, `--kirp /yol.png --kirp-oyuncu 0..3`, `--kirp-alan x,y,en,boy,/yol.png` (bir karakter ve nota hattinin yakin kirpimi).
+Ekran goruntusu (hata ayiklama araci; dort oyuncuyu botlar oynar): `Godot --path . res://sahneler/olum_dansi.tscn -- --ekran /yol/ekran.png --sahne bag_bonusu`. Sahneler: `geri_sayim`, `ipucu`, `asama1`, `isabet_mukemmel`, `kacti_tekleme`, `carpan_x3`, `bag_bonusu`, `esli_gelen`, `esli_figur`, `tutma`, `asama3_kombo`, `final_gelen`, `final_pozu`, `sonuc`, `seyirci`, `en_kotu`, `poz_montaj` (tum pozlar tek resimde). Ek bayraklar: `--sure N`, `--fps-olc`, `--tohum N`, `--kirp /yol.png --kirp-oyuncu 0..3`, `--kirp-alan x,y,en,boy,/yol.png` (bir karakter ve nota hattinin yakin kirpimi).
 
 ## Son Savas (6. minigame)
 Turnuvanin son oyunu: karli bir dag zirvesindeki tapinak terasinda yerel 2v2. Once 40 sn IKSIR fazi (ruh ot toplar, sovalye runlu tas sunakta ritimle muhurler), sonra tek rauntluk kilic DUELLOSU (ruh iksir kullanir; ruzgar borusu, can tokmagi ve buz dikenlerini rakibe karsi tetikler). Terasin kenari ucurumdur: dusen sovalye 25 can kaybeder, ruhu onu ~1,2 sn'de geri getirir (olumcul dususte takim kaybeder). Duellonun 15. sn'sinden sonra 1 sn uyarili dag olaylari gelir: ruzgar, yildirim, kaya, buzlanma (giderek sik). Arena daralmaz, lav yok. Cani biten kaybeder. Plan: `CLAUDE.md` > "Oyun 6: Son Savas". Su an TASLAK: gorunumler yer tutucu, ses yok (yalnizca sinyaller).

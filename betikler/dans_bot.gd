@@ -1,7 +1,7 @@
 class_name DansBot
 extends Girdi
 
-# Son Dans icin sahte oyuncu (yalnizca test ve ekran goruntusu araci; oyunda kullanilmaz).
+# Olum Dansi icin sahte oyuncu (yalnizca test ve ekran goruntusu araci; oyunda kullanilmaz).
 # Notalari zamaninda basar, tutmalari sonuna kadar tutar. kusur: notayi atlama olasiligi,
 # yanlis: yanlis tusa basma olasiligi, sapma: zamanlama kaymasi (sn, + gec).
 # zorla_kacir: bir sonraki notayi kesin atlar (ekran araci: tekleme goruntusu).

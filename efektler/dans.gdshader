@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-// Son Dans golgelendiricisi (tek ekran): ortacag tavernasinin ici ve ortadaki yuvarlak dans pisti.
+// Olum Dansi golgelendiricisi (tek ekran): ortacag tavernasinin ici ve ortadaki yuvarlak dans pisti.
 // Alev Diyari / Golge Mahzeni / Son Savas ile ayni ASCII kurallari: malzeme basina harf takimi ve rampa,
 // once dolgu sonra harf, isik rampada KONUM secer, izgara dunyaya civili, bulaniklik / bloom yok,
 // kare basina gurultu yok (ates ve mesaleler yalnizca zamanla yavasca kipirdar).

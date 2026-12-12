@@ -1,7 +1,7 @@
 class_name DansTitresim
 extends RefCounted
 
-# Son Dans kol titresimi (tek vuruslar; surekli titresim yok). Siddetler denge kaynaginda.
+# Olum Dansi kol titresimi (tek vuruslar; surekli titresim yok). Siddetler denge kaynaginda.
 # isabet (hafif), hata, carpan kademesi, bag bonusu (iki ese), esli figur (iki ese), final (dordune).
 # Oyun disinda (geri sayim, sonuc) ve duraklatmada hicbir kol titremez.
 

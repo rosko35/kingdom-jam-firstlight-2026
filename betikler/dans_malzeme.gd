@@ -1,7 +1,7 @@
 class_name DansMalzeme
 extends RefCounted
 
-# Son Dans ASCII malzeme tablosu (Dokular.MALZEME ile ayni yapi; Dokular.rampa/atlas'a verilir).
+# Olum Dansi ASCII malzeme tablosu (Dokular.MALZEME ile ayni yapi; Dokular.rampa/atlas'a verilir).
 # Sira = malzeme kimligi; efektler/dans.gdshader ayni sayilari kullanir. Renkler yer tutucu (Kaan).
 # Ortacag tavernasi: sicak palet (ahsap kahve, mum sarisi, somine turuncusu); takim renkleri one ciksin
 # diye zemin orta doygunlukta.
