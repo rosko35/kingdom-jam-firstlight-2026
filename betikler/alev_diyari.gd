@@ -57,13 +57,14 @@ func _ready() -> void:
 	for i in 4:
 		girdiler.append(Girdi.new(cihazlar[i], klavyeler[i] if i < klavyeler.size() else -1))
 
-	_zemin = ColorRect.new()
+	# Dugumler sahne dosyasinda duruyor (editorde gorunsun diye), burada yalnizca baglaniyor.
+	_zemin = $Zemin
 	_zemin.size = Vector2(1920, 1080)
-	_zemin.color = Color.BLACK
-	_mat = ShaderMaterial.new()
-	_mat.shader = load("res://efektler/zemin.gdshader")
-	_zemin.material = _mat
-	add_child(_zemin)
+	_mat = _zemin.material as ShaderMaterial
+	if _mat == null:
+		_mat = ShaderMaterial.new()
+		_mat.shader = load("res://efektler/zemin.gdshader")
+		_zemin.material = _mat
 
 	_engel_img = Image.create_empty(3, ENCOK_KUTU, false, Image.FORMAT_RGBAF)
 	_engel_dok = ImageTexture.create_from_image(_engel_img)
@@ -76,18 +77,11 @@ func _ready() -> void:
 	_mat.set_shader_parameter("ayirici_yari", denge.serit_ayirici_genisligi * 0.5)
 	_mat.set_shader_parameter("bitis_v", denge.parkur_uzunlugu)
 
-	_karakterler = Node2D.new()
-	_karakterler.set_script(load("res://betikler/karakter_katmani.gd"))
+	_karakterler = $Karakterler
 	_karakterler.oyun = self
-	add_child(_karakterler)
-
-	var katman := CanvasLayer.new()
-	add_child(katman)
-	_arayuz = Control.new()
-	_arayuz.set_script(load("res://betikler/arayuz.gd"))
+	_arayuz = $Arayuz/Gosterge
 	_arayuz.oyun = self
 	_arayuz.size = Vector2(1920, 1080)
-	katman.add_child(_arayuz)
 
 	_kam_merkez = _izdusum(0.0, 6.0, 0.0)
 	_mat.set_shader_parameter("atlas", await Dokular.atlas(self))

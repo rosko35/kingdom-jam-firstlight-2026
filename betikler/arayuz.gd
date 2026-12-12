@@ -15,6 +15,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _process(_dt: float) -> void:
+	if oyun == null or oyun.parkur == null:
+		return
 	queue_redraw()
 
 func _yaz(metin: String, yer: Vector2, c: Color, boy := BOY) -> void:
@@ -25,6 +27,8 @@ func _orta(metin: String, y: float, c: Color, boy := 10) -> void:
 	_yaz(metin, Vector2(960.0 - en * 0.5, y), c, boy)
 
 func _draw() -> void:
+	if oyun == null or oyun.parkur == null:
+		return
 	if oyun == null or oyun.parkur == null:
 		return
 	_ilerleme()

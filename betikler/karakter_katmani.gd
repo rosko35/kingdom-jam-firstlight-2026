@@ -39,6 +39,8 @@ func ekran(u: float, v: float, z: float) -> Vector2:
 	return izdusum(u, v, z) * oyun.olcek - oyun.kam_px
 
 func _process(dt: float) -> void:
+	if oyun == null or oyun.parkur == null:
+		return
 	_parcacik_guncelle(minf(dt, 1.0 / 20.0))
 	queue_redraw()
 
@@ -99,6 +101,8 @@ func temizle() -> void:
 	_parcalar.clear()
 
 func _draw() -> void:
+	if oyun == null or oyun.parkur == null:
+		return
 	if oyun == null:
 		return
 	_parcaciklari_ciz()
