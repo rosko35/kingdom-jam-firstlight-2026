@@ -44,3 +44,5 @@
 | Ses | enerji_doldu.mp3 | Pixabay | Pixabay Lisansi |
 | Ses | puan_verme.mp3 | Pixabay | Pixabay Lisansi |
 | Ses | duraklat.mp3 | Pixabay | Pixabay Lisansi |
+| Muzik | muzik_ana.ogg | Pixabay | Pixabay Lisansi |
+| Ses | zafer_ezgisi.ogg | Pixabay | Pixabay Lisansi |

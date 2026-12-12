@@ -63,6 +63,9 @@ const SESLER := {
 	&"ruh_suzulme": [preload("res://assets/audio/ruh_suzulme.ogg")],  # dongu
 	&"enerji_yetersiz": [preload("res://assets/audio/enerji_yetersiz.mp3")],
 	&"enerji_doldu": [preload("res://assets/audio/enerji_doldu.mp3")],
+	# Muzik (Muzik bus'i)
+	&"muzik_ana": [preload("res://assets/audio/muzik_ana.ogg")],  # dongu, tur boyu
+	&"zafer_ezgisi": [preload("res://assets/audio/zafer_ezgisi.ogg")],
 	# Tur akisi
 	&"puan_verme": [preload("res://assets/audio/puan_verme.mp3")],
 	&"duraklat": [preload("res://assets/audio/duraklat.mp3")],
@@ -115,6 +118,14 @@ const SES_DB := {
 	&"enerji_doldu": 3.0,
 	&"puan_verme": -3.5,
 	&"duraklat": 3.0,
+	&"muzik_ana": -19.0,  # muzik efektlerin altinda kalmali
+	&"zafer_ezgisi": -6.0,
+}
+
+## Efekt bus'u yerine kendi bus'unda calan sesler (seritten bagimsiz).
+const SES_BUS := {
+	&"muzik_ana": &"Muzik",
+	&"zafer_ezgisi": &"Muzik",
 }
 
 ## Perdesi oynatilmayan seslerin (dongu ve tur akisi sesleri) listesi.
@@ -123,6 +134,7 @@ const SABIT_PERDE := [
 	&"lav_alarmi", &"alev_duvari", &"ates_topu", &"kizgin_zemin",
 	&"gayzer_uyari", &"gayzer_puskurme",
 	&"odun_tutme", &"ruh_suzulme", &"puan_verme", &"duraklat",
+	&"muzik_ana", &"zafer_ezgisi",
 ]
 
 
@@ -134,7 +146,8 @@ static func cal(sahip: Node, ad: StringName, serit := SesCalar.Serit.ORTA,
 	if not SESLER.has(ad):
 		push_warning("SesBankasi: bilinmeyen ses '%s'" % ad)
 		return null
-	var oynatici := SesCalar.cal(sahip, SESLER[ad], serit, ses_db + SES_DB.get(ad, 0.0))
+	var oynatici := SesCalar.cal(sahip, SESLER[ad], serit, ses_db + SES_DB.get(ad, 0.0),
+			SES_BUS.get(ad, &""))
 	if oynatici != null and ad in SABIT_PERDE:
 		oynatici.pitch_scale = 1.0
 	return oynatici
