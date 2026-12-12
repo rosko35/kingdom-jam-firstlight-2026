@@ -10,9 +10,18 @@
 - Ayni .tscn dosyasini ayni anda iki kisi duzenlemez. Herkes kendi branch'inde calisir, `main` her zaman acilan bir oyun olmali.
 - Her ozellikten sonra oyunu calistirip dene. Pazar 12.00'den sonra yeni ozellik eklenmez, sadece hata duzeltme ve polish.
 
-## Is bolumu
-- Oyun fikri, mekanikler, gorsel yon, ses ve muzik takima aittir. Claude kodlama, hata ayiklama ve teknik polish (shader, partikul, ekran sallanmasi, denge) icin yardim eder.
-- Fikir belirsizse tahmin etme, takima sor.
+## Is bolumu ve calisma duzeni (12 Aralik, guncel)
+Oyun birden cok minigame'den olusur. Her minigame su sirayla ilerler:
+1. **Emre + Claude: taslak.** Emre oyunun ana mekaniklerini ve henuz olmayan gorsel tasarimlari Claude ile uretir (kod, yer tutucu gorunumler, game feel taslaklari: kamera, sarsinti, duraksama, efekt taslagi). Ne yapilacagini Emre soyler; Claude Emre'nin tarifine gore uretir. Cikan sey rotuslanmamis ama oynanabilir bir taslaktir; Emre `main`'e gonderir.
+2. **Ali: test ve rotus.** Taslagi alir; mekanik testlerini, mekanik rotuslarini (denge, his) ve gorsel rotuslari yapar.
+3. **Kaan: cizim.** Claude'un urettigi ve takimda olmayan butun gorunumlerin ustunden gecer; Aseprite'ta yeniden cizer ve iyilestirir. Claude'un gorselleri yer tutucudur, son sanat Kaan'indir.
+4. **Emirhan: akis, ses, arayuz.** Oyunun bastan sona hangi sahneleri barindiracagini belirler; ara sahneleri (cutscene; Gemini ile), sesleri ve HUD/ekranlari (ana menu, olum ekrani vb.) hazirlar.
+
+Claude icin kurallar:
+- Oyun fikri ve hangi minigame'in yapilacagi takima aittir. Siradaki oyun bu dosyada tanimli degilse UYDURMA, Emre'ye sor.
+- Emre'nin tarif ettigi mekanigin ayrintisi belirsizse makul bir secim yap, "varsayim" diye isaretle ve Emre'ye bildir; oynanisi degistiren buyuk kararlarda once sor.
+- Baskasinin asamasina ait isi (Ali'nin rotusu, Kaan'in cizimi, Emirhan'in sahne/ses/HUD isi) o kisi ya da Emre acikca istemeden yapma. Yer tutucu gerekiyorsa "yer tutucu" diye isaretle.
+- Jam kurali: AI, oyunun sanat diline ve eglence konseptine baskin olmamali. Claude'un urettigi her gorsel ve mekanik `AI_USAGE.md`'ye dogru yazilir; son sanatin ve kararlarin takima ait oldugu boyle belgelenir.
 
 ## Commit
 - Kisa ve aciklayici commit mesajlari. Commit mesajlarina `Co-Authored-By` satiri ekleme (takim karari).
@@ -30,8 +39,8 @@ Kaynak: takimin "Alev Diyari - Yapim Plani" belgesi (The Bond, 1. minigame, yere
 
 ## Plana baglilik (Claude icin kural)
 - Bu bolum oyunun tek kaynagidir. Mekanik, deger, engel, kontrol, sahne yapisi ve kapsam buradan alinir.
-- Burada yazmayan bir mekanik, engel, yetenek, ekran, mod ya da ozellik EKLEME. "Iyi olur" diye kendiliginden bir sey onerip kodlama.
-- Burada yazan bir degeri ya da davranisi kendiliginden degistirme. Denge degisikligi takim oynayip karar verince yapilir.
+- Burada yazmayan bir mekanik, engel, yetenek, ekran, mod ya da ozellik KENDILIGINDEN ekleme. Emre (taslak) ya da Ali (rotus) acikca isterse eklenir ve bu dosyaya islenir.
+- Burada yazan bir degeri ya da davranisi kendiliginden degistirme. Denge ve his degisikligi Ali test edip karar verince (ya da Emre taslakta isteyince) yapilir.
 - Plan bir seyi acik birakiyorsa ya da iki yer celisiyorsa tahmin etme, takima sor. Bilinen celiskiler en altta "Acik noktalar" basliginda.
 - "Sure kalirsa" basligindaki isler, sart isler bitmeden ve takim acikca istemeden yapilmaz.
 - Takim plani degistirirse once bu dosya guncellenir, sonra kod.
@@ -171,22 +180,21 @@ guvenilir sekilde isitan tek engel alev duvari ve kizgin zemindi, ikisi de seyre
 - Serit ortasindan dumduz kosanin isisiz kalacagi aralik 3 sn'yi gecmemeli.
 - Sunaga sicak varilmali (sunak isiyi sifirlar); bolum araliklari bos birakilmaz.
 
-## 3. Ekip gorev dagilimi
-| Kisi | Kim | Rol | Isler |
-|---|---|---|---|
-| A | Emre | Programci: oyuncular | Kol girisi (4 kol), sovalye hareketi, odun isi sistemi, ruh hareketi ve yetenekleri, titresim. |
-| B | Emre | Programci: dunya ve akis | Tek ekran kamerasi, engeller, lav, sunaklar, tur akisi (geri sayim, bitis, puan), denge dosyasi. |
-| C | Kaan | Modeller ve animasyon | Sovalye, ruh, odun, zemin ve engel modelleri; tum animasyonlar; Godot'ya aktarim ve AnimationTree kurulumu. |
-| D | Emir | Efekt, ses, arayuz, parkur | Parcacik efektleri, lav golgelendiricisi, ses efektleri ve muzik, oyun ici gostergeler, parkurun dizilmesi. |
+## 3. Ekip gorev dagilimi (12 Aralik, guncel)
+| Kim | Rol | Isler |
+|---|---|---|
+| Emre | Taslak: mekanik ve gorsel tasarim (Claude ile) | Her minigame'in ana mekanikleri, olmayan gorsellerin yer tutucu tasarimi, game feel taslaklari; taslagi `main`'e gonderir. |
+| Ali | Test ve rotus | Mekanik testleri, mekanik rotuslari (denge, his), gorsel rotuslar. |
+| Kaan | Cizim (Aseprite) | Uretilen ve takimda olmayan butun gorunumleri yeniden cizer ve iyilestirir. |
+| Emirhan (Emir) | Akis, ara sahneler, ses, arayuz | Oyunun sahne listesi (bastan sona), cutscene'ler (Gemini ile), ses ve muzik, HUD ve ekranlar (ana menu, olum ekrani vb.). |
 
 Kendini tanitma kurali (Claude icin):
-- Biri oturumda kendini tanittiginda (or. "ben Kaan") yukaridaki tablodan rolunu bul ve gorevlerini ata: o rolun islerini ve "Adim adim yapim" bolumunde o harfle isaretli maddeleri, bulunulan asamadan baslayarak sirala.
-- Emre hem A hem B'dir; ikisinin islerini birlikte ata.
-- Ali'nin A/B/C/D rolu yok; sadece kontrol eder (gozden gecirme, takip). Ali kendini tanittiginda yapim isi atama.
+- Biri oturumda kendini tanittiginda (or. "ben Kaan") yukaridaki tablodan rolunu bul ve o role gore yardim et.
 - Kisi kendini tanitmadiysa is atamadan once kim oldugunu sor. Tabloda olmayan biri gelirse rol uydurma, sor.
-- Baskasinin rolune ait isi, o kisi ya da takim acikca istemeden yapma.
+- Baskasinin rolune ait isi, o kisi ya da Emre acikca istemeden yapma.
+- Asagidaki "Adim adim yapim" bolumundeki (A)(B)(C)(D) harfleri Alev Diyari'nin ilk planindan kalmadir; guncel is bolumu bu tablodur.
 
-Ortak kural: herkes kendi sahne dosyasinda calisir (`sovalye.tscn`, `ruh.tscn`, `alev_duvari.tscn`...). Ana sahneye (`alev_diyari.tscn`) sadece B dokunur.
+Ortak kural: ayni sahne dosyasini ayni anda iki kisi duzenlemez; kim neye dokunuyorsa takima haber verir.
 
 ## 4. Adim adim yapim
 Sureler toplam yaklasik 20 saatlik calismaya gore; jam suresi farkliysa oranlar korunur. Her asamanin sonunda oyun calisir durumda olmali.

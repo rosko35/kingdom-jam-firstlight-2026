@@ -13,10 +13,10 @@ Takim oyunu. Godot 4.7.2, GDScript, WebGL.
 ## Takim
 | Kisi | Rol |
 |---|---|
-| Emre | A + B: oyuncular, dunya ve akis (programlama) |
-| Kaan | C: modeller ve animasyon |
-| Emir | D: efekt, ses, arayuz, parkur |
-| Ali | kontrol ve gozden gecirme |
+| Emre | Taslak: ana mekanikler ve yer tutucu gorsel tasarim (Claude ile) |
+| Kaan | Cizim (Aseprite): uretilen gorunumleri yeniden cizer |
+| Emir | Sahne akisi, ara sahneler, ses, HUD ve ekranlar |
+| Ali | Mekanik testi, mekanik ve gorsel rotus |
 
 ## Alev Diyari (1. minigame)
 Gorsel yon ASCII; kurallar `GORSEL_YON.md`, oyun plani `CLAUDE.md`.
