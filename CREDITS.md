@@ -61,6 +61,24 @@
 | Ses | kivilcim_dongu.ogg | Pixabay | Pixabay Lisansi |
 | Ses | perde_gecis.mp3 | Pixabay | Pixabay Lisansi |
 | Ses | sersem.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_hafif_isabet.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_agir_isabet.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_yukleniyor.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_mukemmel_parry.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_parry_kirildi.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_dusus.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_geri_getirme.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_son_vurus.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_duello_basladi.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_ruzgar_borusu.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_can_tokmagi.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_buz_dikeni.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_olay_uyari.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_ruzgar.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_yildirim.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_kaya.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_buzlanma.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | savas_bag_hamlesi.mp3 | Pixabay | Pixabay Lisansi |
 | | | | |
 
 Not: ASCII harf atlasi su an sistem yazi tipinden uretiliyor (SF Mono / Menlo / Consolas).

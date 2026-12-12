@@ -94,6 +94,25 @@ const SESLER := {
 	&"kivilcim_dongu": [preload("res://sesler/kivilcim_dongu.ogg")],  # dongu
 	&"perde_gecis": [preload("res://sesler/perde_gecis.mp3")],
 	&"sersem": [preload("res://sesler/sersem.mp3")],
+	# Son Savas
+	&"savas_hafif_isabet": [preload("res://sesler/savas_hafif_isabet.mp3")],
+	&"savas_agir_isabet": [preload("res://sesler/savas_agir_isabet.mp3")],
+	&"savas_yukleniyor": [preload("res://sesler/savas_yukleniyor.mp3")],
+	&"savas_mukemmel_parry": [preload("res://sesler/savas_mukemmel_parry.mp3")],
+	&"savas_parry_kirildi": [preload("res://sesler/savas_parry_kirildi.mp3")],
+	&"savas_dusus": [preload("res://sesler/savas_dusus.mp3")],
+	&"savas_geri_getirme": [preload("res://sesler/savas_geri_getirme.mp3")],
+	&"savas_son_vurus": [preload("res://sesler/savas_son_vurus.mp3")],
+	&"savas_duello_basladi": [preload("res://sesler/savas_duello_basladi.mp3")],
+	&"savas_ruzgar_borusu": [preload("res://sesler/savas_ruzgar_borusu.mp3")],
+	&"savas_can_tokmagi": [preload("res://sesler/savas_can_tokmagi.mp3")],
+	&"savas_buz_dikeni": [preload("res://sesler/savas_buz_dikeni.mp3")],
+	&"savas_olay_uyari": [preload("res://sesler/savas_olay_uyari.mp3")],
+	&"savas_ruzgar": [preload("res://sesler/savas_ruzgar.mp3")],
+	&"savas_yildirim": [preload("res://sesler/savas_yildirim.mp3")],
+	&"savas_kaya": [preload("res://sesler/savas_kaya.mp3")],
+	&"savas_buzlanma": [preload("res://sesler/savas_buzlanma.mp3")],
+	&"savas_bag_hamlesi": [preload("res://sesler/savas_bag_hamlesi.mp3")],
 }
 
 ## Ses basina duzey ayari (dB). Dosyalar degistirilmeden sesleri dengelemek icin.
@@ -158,6 +177,24 @@ const SES_DB := {
 	&"kivilcim_dongu": -17.0,
 	&"perde_gecis": -5.5,
 	&"sersem": -4.5,
+	&"savas_hafif_isabet": -1.0,
+	&"savas_agir_isabet": -0.5,
+	&"savas_yukleniyor": -10.0,
+	&"savas_mukemmel_parry": -2.0,
+	&"savas_parry_kirildi": -5.5,
+	&"savas_dusus": -4.5,
+	&"savas_geri_getirme": -6.0,
+	&"savas_son_vurus": -3.0,
+	&"savas_duello_basladi": -4.5,
+	&"savas_ruzgar_borusu": -6.0,
+	&"savas_can_tokmagi": -5.5,
+	&"savas_buz_dikeni": -2.0,
+	&"savas_olay_uyari": -6.0,
+	&"savas_ruzgar": -8.0,
+	&"savas_yildirim": -2.0,
+	&"savas_kaya": -8.5,
+	&"savas_buzlanma": -0.5,
+	&"savas_bag_hamlesi": -5.5,
 }
 
 ## Efekt bus'u yerine kendi bus'unda calan sesler (seritten bagimsiz).
@@ -175,6 +212,7 @@ const SABIT_PERDE := [
 	&"odun_tutme", &"ruh_suzulme", &"puan_verme", &"duraklat",
 	&"muzik_ana", &"zafer_ezgisi", &"yenilgi_ezgisi",
 	&"golem_adim", &"isik_buyume", &"kivilcim_dongu", &"sersem", &"golem_kukreme",
+	&"savas_yukleniyor", &"savas_duello_basladi", &"savas_son_vurus", &"savas_olay_uyari",
 ]
 
 
