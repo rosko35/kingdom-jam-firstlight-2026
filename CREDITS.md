@@ -84,3 +84,4 @@
 Not: ASCII harf atlasi su an sistem yazi tipinden uretiliyor (SF Mono / Menlo / Consolas).
 Tarayici disa aktariminda bunlar yoktur; tek aralikli bir yazi tipi depoya eklenip lisansiyla
 bu tabloya yazilmali. Baska harici varlik kullanilmadi.
+| Yazi tipi | GrenzeGotisch-Bold.ttf (Grenze Gotisch, Renata Polastri / Omnibus-Type; degisken fonttan 700 kalinlik kesiti, arayuz/yazi/) | https://github.com/Omnibus-Type/Grenze-Gotisch | SIL Open Font License 1.1 (arayuz/yazi/GrenzeGotisch_OFL.txt) |

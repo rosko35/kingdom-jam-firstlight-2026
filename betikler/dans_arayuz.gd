@@ -19,6 +19,8 @@ extends Control
 # - Ust orta: kalan sure + asama (kucuk). Ust koseler: takim puanlari (kucuk). Ilk 5 sn: her karakterin ustunde
 #   "kol N" + rol etiketi ve alt ortada tek satir tus ipucu. Asama yazisi kucuk ve kisa.
 
+const Stil = preload("res://betikler/arayuz_stil.gd")
+
 var oyun: Node = null
 var yazi: SystemFont
 var yazi_ince: SystemFont
@@ -328,12 +330,12 @@ func _ciz() -> void:
 	match oyun.faz:
 		"geri_sayim":
 			var n := int(ceil(oyun.geri_sayim))
-			_golgeli(str(n) if n > 0 else "DANS!", 960.0, 330.0, Color("#ffd9a0"), 92, 8)
+			Stil.gotik_orta(self, str(n) if n > 0 else "DANS!", 960.0, 338.0, Color("#ffd9a0"), 112, 12)
 			_golgeli("cadi ciftleri piste cagiriyor", 960.0, 372.0, Color("#e0d0c0"), 16, 4)
 		"dans":
 			if oyun.muzik_t < 0.8:
 				var a: float = 1.0 - oyun.muzik_t / 0.8
-				_golgeli("DANS!", 960.0, 330.0, Color(1.0, 0.85, 0.5, a), 72, 8)
+				Stil.gotik_orta(self, "DANS!", 960.0, 338.0, Color(1.0, 0.85, 0.5, a), 96, 12)
 			_asama_afisi()
 		"sonuc":
 			_sonuc()
@@ -342,8 +344,8 @@ func _ciz() -> void:
 	if oyun.montaj_etiket != "":
 		_yaz(oyun.montaj_etiket, oyun.montaj_yer, Color("#ffd9a0"), 20)
 	if oyun.duraklatildi:
-		draw_rect(Rect2(660.0, 450.0, 600.0, 130.0), Color(0, 0, 0, 0.8))
-		_orta_x("DURAKLATILDI", 960.0, 510.0, Color("#ffd9a0"), 48)
+		Stil.panel(self, Rect2(660.0, 450.0, 600.0, 130.0), Stil.ALTIN.darkened(0.2), 18, Color(0, 0, 0, 0.85))
+		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 518.0, Color("#ffd9a0"), 56, 0)
 		_orta_x("Options ile devam", 960.0, 560.0, Color("#9a8fa8"), 18)
 
 # Hat icin cok silik ince kilavuz (takim renginde, yukarida kaybolur)
@@ -589,22 +591,21 @@ func rozet_yeri(oi: int) -> Vector2:
 func _takim_puani(t: int) -> void:
 	var kutu := _kose_kutu(t)
 	var tr: Color = Figur.TAKIM_RENGI[t]
-	draw_rect(kutu, Color(0, 0, 0, 0.55))
-	draw_rect(Rect2(kutu.position.x, kutu.position.y, 4.0, kutu.size.y) if t == 0 else
-			Rect2(kutu.end.x - 4.0, kutu.position.y, 4.0, kutu.size.y), tr)
+	Stil.panel(self, kutu, tr.darkened(0.15), 16, Color(0, 0, 0, 0.6))
 	var ad := "%s CIFT" % oyun._ad(t)
 	var puan := str(oyun.takim_puani(t))
+	var ac := tr.lerp(Color.WHITE, 0.2)
 	if t == 0:
-		_yaz(ad, Vector2(kutu.position.x + 14.0, kutu.position.y + 20.0), tr.lerp(Color.WHITE, 0.2), 14)
-		_yaz(puan, Vector2(kutu.position.x + 14.0, kutu.position.y + 50.0), Color.WHITE, 28)
+		Stil.gotik_yaz(self, ad, Vector2(kutu.position.x + 14.0, kutu.position.y + 25.0), ac, 22, 3)
+		_yaz(puan, Vector2(kutu.position.x + 14.0, kutu.position.y + 52.0), Color.WHITE, 26)
 	else:
-		_yaz(ad, Vector2(kutu.end.x - 14.0 - _en(ad, 14), kutu.position.y + 20.0), tr.lerp(Color.WHITE, 0.2), 14)
-		_yaz(puan, Vector2(kutu.end.x - 14.0 - _en(puan, 28), kutu.position.y + 50.0), Color.WHITE, 28)
+		Stil.gotik_yaz(self, ad, Vector2(kutu.end.x - 14.0 - Stil.gotik_en(ad, 22), kutu.position.y + 25.0), ac, 22, 3)
+		_yaz(puan, Vector2(kutu.end.x - 14.0 - _en(puan, 26), kutu.position.y + 52.0), Color.WHITE, 26)
 
 # Ust orta: kalan sure + asama (kucuk)
 func _orta_ust() -> void:
 	var kutu := _orta_kutu()
-	draw_rect(kutu, Color(0, 0, 0, 0.55))
+	Stil.panel(self, kutu, Color("#b08454"), 14, Color(0, 0, 0, 0.6))
 	var kalan: float = oyun.kalan_sure() if oyun.faz != "geri_sayim" else oyun.dizi.final_t
 	if oyun.faz == "final" or oyun.faz == "sonuc":
 		kalan = 0.0
@@ -650,15 +651,17 @@ func _sonuc() -> void:
 	if s.is_empty():
 		return
 	var kaz: int = s["kazanan"]
-	draw_rect(Rect2(560.0, 110.0, 800.0, 460.0), Color(0, 0, 0, 0.86))
 	var cc := Color("#ffd9a0") if kaz == 2 else (Figur.TAKIM_RENGI[kaz] as Color).lerp(Color.WHITE, 0.2)
-	draw_rect(Rect2(560.0, 110.0, 800.0, 460.0), cc, false, 3.0)
-	_golgeli(s["metin"], 960.0, 180.0, cc, 46)
+	var sr := Rect2(560.0, 110.0, 800.0, 460.0)
+	Stil.panel(self, sr, cc.darkened(0.15), 18, Color(0, 0, 0, 0.86))
+	Stil.ust_susleme(self, sr, cc, 18, "†")
+	Stil.gotik_orta(self, s["metin"], 960.0, 178.0, cc, 54, 0)
+	Stil.susleme(self, 960.0, 204.0, Color(Stil.ALTIN, 0.7), 8, 14)
 	var basliklar := ["SKOR", "EN UZUN SERI", "ISABET", "TURNUVA PUANI"]
 	for t in 2:
 		var x := 760.0 if t == 0 else 1160.0
 		var tr: Color = Figur.TAKIM_RENGI[t]
-		_orta_x(oyun._ad(t), x, 240.0, tr, 26)
+		Stil.gotik_orta(self, oyun._ad(t), x, 246.0, tr, 34, 0)
 		var degerler := [str(s["skor"][t]), str(s["en_uzun_seri"][t]), "%%%d" % roundi(s["isabet_yuzdesi"][t]),
 			"+%d" % s["puanlar"][t]]
 		for i in 4:
