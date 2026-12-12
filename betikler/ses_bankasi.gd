@@ -13,9 +13,15 @@ extends RefCounted
 
 const SESLER := {
 	# Sovalye
-	&"adim": [
-		preload("res://sesler/adim_1.ogg"),
-		preload("res://sesler/adim_2.ogg"),
+	&"adim": [  # zirhli sovalye adimlari (8 cesit)
+		preload("res://sesler/adim_zirh_1.mp3"),
+		preload("res://sesler/adim_zirh_2.mp3"),
+		preload("res://sesler/adim_zirh_3.mp3"),
+		preload("res://sesler/adim_zirh_4.mp3"),
+		preload("res://sesler/adim_zirh_5.mp3"),
+		preload("res://sesler/adim_zirh_6.mp3"),
+		preload("res://sesler/adim_zirh_7.mp3"),
+		preload("res://sesler/adim_zirh_8.mp3"),
 	],
 	# Ruh
 	&"sondurme": [preload("res://sesler/sondurme_1.mp3")],
@@ -80,7 +86,7 @@ const SESLER := {
 ## Plan: tutusma en belirgin uyari olmali, lav gurlemesi arka planda kalmali.
 ## Artis veren sesler dosyanin tepe payini (0 dBFS'e kadar) asmaz.
 const SES_DB := {
-	&"adim": -2.5,
+	&"adim": 1.5,
 	&"sondurme": -1.0,
 	&"tutusma": -2.0,
 	&"odun_yanma_sayaci": -7.5,
