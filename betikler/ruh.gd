@@ -21,16 +21,14 @@ var hedef: Engel = null   # o an nisan alinan engel (arayuz isaretler)
 var odun_hedefte := false # sovalyenin tutusan odunu menzilde mi
 var patlama := false      # bu kare buhar patlamasi oldu mu
 var patlama_yeri := Vector2.ZERO
-# Plan 12: sondurulen alev "toplanir", R2 ile rakip seride birakilir.
-var tasiyor := false
-var tasima_kalan := 0.0
-var birakti := false
-var birakma_yeri := Vector2.ZERO
 # Bu karenin olaylari (alev_diyari ses sinyallerine cevirir); her kare sifirlanir.
 var kurtardi := false
 var sondurdu := false
-var enerji_yetmedi := false
+var enerji_yetmedi := false      # yalnizca Carpi'ye basildi ve enerji < sondurme_enerjisi
+var ruzgar_hazir_degil := false  # Kare'ye basildi ama enerji dolu degil
 var ruzgar_verdi := false
+var _kurtarma_etki := 0.0        # kurtarma pozu suresi
+var _sunak_sayisi := 0           # yanan sunak sayisi (artinca enerji dolar, plan 2.6)
 
 func _init(p_takim: int, p_u: float) -> void:
 	takim = p_takim
@@ -41,16 +39,22 @@ func guncelle(dt: float, g: Girdi, s: Sovalye, p: Parkur, d: Denge, oyun: bool) 
 	faz += dt
 	z = d.ruh_yuksekligi + sin(faz * 1.8) * 0.12
 	_etki = maxf(0.0, _etki - dt)
+	_kurtarma_etki = maxf(0.0, _kurtarma_etki - dt)
 	if kurtarma_bekleme > 0.0:
 		kurtarma_bekleme -= dt
 	enerji = minf(d.enerji_ust_siniri, enerji + d.enerji_dolumu * dt)
 	# bayraklar oyun durmus olsa da sifirlanir (yoksa duraklatmada patlama tekrarlanir)
 	patlama = false
-	birakti = false
 	kurtardi = false
 	sondurdu = false
 	enerji_yetmedi = false
+	ruzgar_hazir_degil = false
 	ruzgar_verdi = false
+	# sunak ruhun enerjisini doldurur (plan 2.6); kendi seridinin sunaklarina bakar
+	var n: int = p.sunak_yandi[takim].count(true)
+	if n > _sunak_sayisi:
+		enerji = d.enerji_ust_siniri
+		_sunak_sayisi = n
 	if not oyun:
 		return
 
@@ -78,10 +82,6 @@ func guncelle(dt: float, g: Girdi, s: Sovalye, p: Parkur, d: Denge, oyun: bool) 
 		v = s.v + fark.y
 
 	# --- nisan: once tutusan odun, sonra menzildeki en yakin alev ---
-	if tasiyor:
-		tasima_kalan -= dt
-		if tasima_kalan <= 0.0:
-			tasiyor = false
 	odun_hedefte = s.tutustu and kurtarma_bekleme <= 0.0 and fark.length() <= d.sondurme_menzili
 	hedef = null
 	if not odun_hedefte:
@@ -96,9 +96,9 @@ func guncelle(dt: float, g: Girdi, s: Sovalye, p: Parkur, d: Denge, oyun: bool) 
 			kurtardi = true
 			kurtarma_bekleme = d.kurtarma_beklemesi
 			_etki = 0.4
+			_kurtarma_etki = 0.4
 			patlama = true
 			patlama_yeri = Vector2(s.u, s.v)
-			g.titret(0.4, 0.7, 0.25)
 		else:
 			var e: Engel = hedef
 			if e != null and enerji >= d.sondurme_enerjisi:
@@ -110,37 +110,26 @@ func guncelle(dt: float, g: Girdi, s: Sovalye, p: Parkur, d: Denge, oyun: bool) 
 				patlama = true
 				patlama_yeri = yer
 				hedef = null
-				if not tasiyor:              # sonen alevin koru ruhun eline kalir
-					tasiyor = true
-					tasima_kalan = d.tasima_omru
 				g.titret(0.25, 0.4, 0.1)     # kisa, tek vurus
 			else:
 				enerji_yetmedi = enerji < d.sondurme_enerjisi
 				g.titret(0.05, 0.0, 0.06)    # kisik, bos "puf"
 
-	# --- R2: tasinan alevi RAKIP seride birak (plan 12) ---
-	if g.yeni_basildi("r2"):
-		var karsi := 1 - takim
-		if tasiyor and absf(u - p.serit_u[karsi]) <= d.serit_genisligi * 0.5:
-			p.alev_birak(karsi, u - p.serit_u[karsi], v)
-			tasiyor = false
-			tasima_kalan = 0.0
-			birakti = true
-			birakma_yeri = Vector2(u, v)
-			_etki = 0.4
-			g.titret(0.5, 0.8, 0.3)
-		else:
-			g.titret(0.05, 0.0, 0.06)        # tasimiyor ya da kendi seridinde: bos "puf"
-
 	# --- Kare: ruh ruzgari (enerji tam doluyken) ---
-	if g.yeni_basildi("b") and enerji >= d.enerji_ust_siniri:
-		s.ruzgar_kalan = d.ruzgar_suresi
-		ruzgar_verdi = true
-		enerji = 0.0
-		_etki = 0.5
-		g.titret(0.3, 0.5, 0.3)
+	if g.yeni_basildi("b"):
+		if enerji >= d.enerji_ust_siniri:
+			s.ruzgar_kalan = d.ruzgar_suresi
+			ruzgar_verdi = true
+			enerji = 0.0
+			_etki = 0.5
+			g.titret(0.3, 0.5, 0.3)
+		else:
+			ruzgar_hazir_degil = true        # plan 9.3: enerji dolu degilken Kare'ye basinca kisik "puf"
+			g.titret(0.05, 0.0, 0.06)
 
-	if _etki > 0.0:
+	if _kurtarma_etki > 0.0:
+		durum = "kurtarma"
+	elif _etki > 0.0:
 		durum = "sondurme"
 
 func sondurme_etkisi() -> float:
