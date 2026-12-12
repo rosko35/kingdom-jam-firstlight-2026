@@ -3,6 +3,50 @@
 | Tur | Ad | Kaynak (link) | Lisans |
 |---|---|---|---|
 | Motor | Godot 4.7.2 | https://godotengine.org | MIT |
+| Ses | adim_zirh_1.mp3 ... adim_zirh_8.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | sondurme_1.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | tutusma_1.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | odun_yanma_sayaci.ogg | Pixabay | Pixabay Lisansi |
+| Ses | odun_kurtarildi.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | odun_yandi.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | geri_sayim.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | basla.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | lav_gurleme.ogg | Pixabay | Pixabay Lisansi |
+| Ses | sunak_yandi.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | bitise_varis.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | alev_duvari.ogg | Pixabay | Pixabay Lisansi |
+| Ses | alev_yeniden_yandi.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | gayzer_uyari.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | gayzer_puskurme.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | ates_topu.ogg | Pixabay | Pixabay Lisansi |
+| Ses | kopru_catirtisi.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | kopru_cokusu.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | kor_dususu.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | kor_carpmasi.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | kizgin_zemin.ogg | Pixabay | Pixabay Lisansi |
+| Ses | lav_kabarcigi.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | lav_alarmi.ogg | Pixabay | Pixabay Lisansi |
+| Ses | sicrama.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | inis.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | atilma.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | odunu_sarma.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | odunu_acma.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | aci_1.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | aci_2.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | lavda_olum.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | adim_tahta_1.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | adim_tahta_2.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | adim_tahta_3.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | odun_tutme.ogg | Pixabay | Pixabay Lisansi |
+| Ses | yeni_odun.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | ruh_suzulme.ogg | Pixabay | Pixabay Lisansi |
+| Ses | enerji_yetersiz.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | enerji_doldu.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | puan_verme.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | duraklat.mp3 | Pixabay | Pixabay Lisansi |
+| Muzik | muzik_ana.ogg | Pixabay | Pixabay Lisansi |
+| Ses | zafer_ezgisi.ogg | Pixabay | Pixabay Lisansi |
+| Ses | yenilgi_ezgisi.ogg | Pixabay | Pixabay Lisansi |
 | | | | |
 
 Not: ASCII harf atlasi su an sistem yazi tipinden uretiliyor (SF Mono / Menlo / Consolas).

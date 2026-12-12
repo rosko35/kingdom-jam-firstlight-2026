@@ -10,9 +10,18 @@
 - Ayni .tscn dosyasini ayni anda iki kisi duzenlemez. Herkes kendi branch'inde calisir, `main` her zaman acilan bir oyun olmali.
 - Her ozellikten sonra oyunu calistirip dene. Pazar 12.00'den sonra yeni ozellik eklenmez, sadece hata duzeltme ve polish.
 
-## Is bolumu
-- Oyun fikri, mekanikler, gorsel yon, ses ve muzik takima aittir. Claude kodlama, hata ayiklama ve teknik polish (shader, partikul, ekran sallanmasi, denge) icin yardim eder.
-- Fikir belirsizse tahmin etme, takima sor.
+## Is bolumu ve calisma duzeni (12 Aralik, guncel)
+Oyun birden cok minigame'den olusur. Her minigame su sirayla ilerler:
+1. **Emre + Claude: taslak.** Emre oyunun ana mekaniklerini ve henuz olmayan gorsel tasarimlari Claude ile uretir (kod, yer tutucu gorunumler, game feel taslaklari: kamera, sarsinti, duraksama, efekt taslagi). Ne yapilacagini Emre soyler; Claude Emre'nin tarifine gore uretir. Cikan sey rotuslanmamis ama oynanabilir bir taslaktir; Emre `main`'e gonderir.
+2. **Ali: test ve rotus.** Taslagi alir; mekanik testlerini, mekanik rotuslarini (denge, his) ve gorsel rotuslari yapar.
+3. **Kaan: cizim.** Claude'un urettigi ve takimda olmayan butun gorunumlerin ustunden gecer; Aseprite'ta yeniden cizer ve iyilestirir. Claude'un gorselleri yer tutucudur, son sanat Kaan'indir.
+4. **Emirhan: akis, ses, arayuz.** Oyunun bastan sona hangi sahneleri barindiracagini belirler; ara sahneleri (cutscene; Gemini ile), sesleri ve HUD/ekranlari (ana menu, olum ekrani vb.) hazirlar.
+
+Claude icin kurallar:
+- Oyun fikri ve hangi minigame'in yapilacagi takima aittir. Siradaki oyun bu dosyada tanimli degilse UYDURMA, Emre'ye sor.
+- Emre'nin tarif ettigi mekanigin ayrintisi belirsizse makul bir secim yap, "varsayim" diye isaretle ve Emre'ye bildir; oynanisi degistiren buyuk kararlarda once sor.
+- Baskasinin asamasina ait isi (Ali'nin rotusu, Kaan'in cizimi, Emirhan'in sahne/ses/HUD isi) o kisi ya da Emre acikca istemeden yapma. Yer tutucu gerekiyorsa "yer tutucu" diye isaretle.
+- Jam kurali: AI, oyunun sanat diline ve eglence konseptine baskin olmamali. Claude'un urettigi her gorsel ve mekanik `AI_USAGE.md`'ye dogru yazilir; son sanatin ve kararlarin takima ait oldugu boyle belgelenir.
 
 ## Commit
 - Kisa ve aciklayici commit mesajlari. Commit mesajlarina `Co-Authored-By` satiri ekleme (takim karari).
@@ -30,8 +39,8 @@ Kaynak: takimin "Alev Diyari - Yapim Plani" belgesi (The Bond, 1. minigame, yere
 
 ## Plana baglilik (Claude icin kural)
 - Bu bolum oyunun tek kaynagidir. Mekanik, deger, engel, kontrol, sahne yapisi ve kapsam buradan alinir.
-- Burada yazmayan bir mekanik, engel, yetenek, ekran, mod ya da ozellik EKLEME. "Iyi olur" diye kendiliginden bir sey onerip kodlama.
-- Burada yazan bir degeri ya da davranisi kendiliginden degistirme. Denge degisikligi takim oynayip karar verince yapilir.
+- Burada yazmayan bir mekanik, engel, yetenek, ekran, mod ya da ozellik KENDILIGINDEN ekleme. Emre (taslak) ya da Ali (rotus) acikca isterse eklenir ve bu dosyaya islenir.
+- Burada yazan bir degeri ya da davranisi kendiliginden degistirme. Denge ve his degisikligi Ali test edip karar verince (ya da Emre taslakta isteyince) yapilir.
 - Plan bir seyi acik birakiyorsa ya da iki yer celisiyorsa tahmin etme, takima sor. Bilinen celiskiler en altta "Acik noktalar" basliginda.
 - "Sure kalirsa" basligindaki isler, sart isler bitmeden ve takim acikca istemeden yapilmaz.
 - Takim plani degistirirse once bu dosya guncellenir, sonra kod.
@@ -178,22 +187,21 @@ guvenilir sekilde isitan tek engel alev duvari ve kizgin zemindi, ikisi de seyre
 - Serit ortasindan dumduz kosanin isisiz kalacagi aralik 3 sn'yi gecmemeli.
 - Sunaga sicak varilmali (sunak isiyi sifirlar); bolum araliklari bos birakilmaz.
 
-## 3. Ekip gorev dagilimi
-| Kisi | Kim | Rol | Isler |
-|---|---|---|---|
-| A | Emre | Programci: oyuncular | Kol girisi (4 kol), sovalye hareketi, odun isi sistemi, ruh hareketi ve yetenekleri, titresim. |
-| B | Emre | Programci: dunya ve akis | Tek ekran kamerasi, engeller, lav, sunaklar, tur akisi (geri sayim, bitis, puan), denge dosyasi. |
-| C | Kaan | Modeller ve animasyon | Sovalye, ruh, odun, zemin ve engel modelleri; tum animasyonlar; Godot'ya aktarim ve AnimationTree kurulumu. |
-| D | Emir | Efekt, ses, arayuz, parkur | Parcacik efektleri, lav golgelendiricisi, ses efektleri ve muzik, oyun ici gostergeler, parkurun dizilmesi. |
+## 3. Ekip gorev dagilimi (12 Aralik, guncel)
+| Kim | Rol | Isler |
+|---|---|---|
+| Emre | Taslak: mekanik ve gorsel tasarim (Claude ile) | Her minigame'in ana mekanikleri, olmayan gorsellerin yer tutucu tasarimi, game feel taslaklari; taslagi `main`'e gonderir. |
+| Ali | Test ve rotus | Mekanik testleri, mekanik rotuslari (denge, his), gorsel rotuslar. |
+| Kaan | Cizim (Aseprite) | Uretilen ve takimda olmayan butun gorunumleri yeniden cizer ve iyilestirir. |
+| Emirhan (Emir) | Akis, ara sahneler, ses, arayuz | Oyunun sahne listesi (bastan sona), cutscene'ler (Gemini ile), ses ve muzik, HUD ve ekranlar (ana menu, olum ekrani vb.). |
 
 Kendini tanitma kurali (Claude icin):
-- Biri oturumda kendini tanittiginda (or. "ben Kaan") yukaridaki tablodan rolunu bul ve gorevlerini ata: o rolun islerini ve "Adim adim yapim" bolumunde o harfle isaretli maddeleri, bulunulan asamadan baslayarak sirala.
-- Emre hem A hem B'dir; ikisinin islerini birlikte ata.
-- Ali'nin A/B/C/D rolu yok; sadece kontrol eder (gozden gecirme, takip). Ali kendini tanittiginda yapim isi atama.
+- Biri oturumda kendini tanittiginda (or. "ben Kaan") yukaridaki tablodan rolunu bul ve o role gore yardim et.
 - Kisi kendini tanitmadiysa is atamadan once kim oldugunu sor. Tabloda olmayan biri gelirse rol uydurma, sor.
-- Baskasinin rolune ait isi, o kisi ya da takim acikca istemeden yapma.
+- Baskasinin rolune ait isi, o kisi ya da Emre acikca istemeden yapma.
+- Asagidaki "Adim adim yapim" bolumundeki (A)(B)(C)(D) harfleri Alev Diyari'nin ilk planindan kalmadir; guncel is bolumu bu tablodur.
 
-Ortak kural: herkes kendi sahne dosyasinda calisir (`sovalye.tscn`, `ruh.tscn`, `alev_duvari.tscn`...). Ana sahneye (`alev_diyari.tscn`) sadece B dokunur.
+Ortak kural: ayni sahne dosyasini ayni anda iki kisi duzenlemez; kim neye dokunuyorsa takima haber verir.
 
 ## 4. Adim adim yapim
 Sureler toplam yaklasik 20 saatlik calismaya gore; jam suresi farkliysa oranlar korunur. Her asamanin sonunda oyun calisir durumda olmali.
@@ -499,3 +507,109 @@ Hazir varlik kullanilacaksa once paketin lisansi ve jam kurallarinin izin verip 
 5. Korun sovalyeye carpmasinin sonucu planda yazmiyor. Simdilik oduna tek seferlik isi bindiriyor (`denge.tres` > `kor_carpma_isisi`, varsayilan 30).
 6. Serit ayiricinin genisligi planda yok; simdilik 4 m.
 7. Web disa aktarimda yazi tipi: ASCII atlasi simdilik sistem yazi tipinden (`SF Mono`/`Menlo`) uretiliyor. Tarayicida bu yoktur; tek aralikli bir yazi tipi depoya eklenip `CREDITS.md`'ye yazilmali.
+
+---
+
+# Oyun 2: Golge Mahzeni - Yapim Plani
+
+Kaynak: Emre'nin tarifi (12 Aralik). Su anki hali oynanabilir TASLAK: gorunumler yer tutucu (Kaan yeniden cizer), ses yok (sinyaller var, Emirhan baglar). Alev Diyari plani (yukarisi) bu bolumden etkilenmez. "Takim karari" yazanlar kesin; "varsayim" yazanlar takim oynayip degistirebilir. Burada yazmayan mekanik eklenmez (Alev Diyari'daki "plana baglilik" kurallari burada da gecerli).
+
+Dosyalar: sahne `sahneler/golge_mahzeni.tscn` (ana sahne degil; `Godot --path . res://sahneler/golge_mahzeni.tscn`), betikler `betikler/golge_mahzeni.gd` (tur akisi), `mahzen.gd` (odalar, carpisma, yol bulma, muhur yerlesimi), `mahzen_sovalye.gd`, `mahzen_ruh.gd`, `golem.gd`, `muhur.gd`, `mahzen_titresim.gd`, `mahzen_katmani.gd` (karakter cizimi), `mahzen_arayuz.gd` (yer tutucu HUD), `mahzen_malzeme.gd`, golgelendirici `efektler/mahzen.gdshader`, denge `betikler/mahzen_denge.tres`, test `betikler/mahzen_testi.gd`.
+
+## G1. Ozet
+- Zifiri karanlik bir mahzende yerel 2v2 (4 kol: cihaz 0 = sovalye 1, 1 = ruh 1, 2 = sovalye 2, 3 = ruh 2; mavi / kirmizi).
+- Ruh takimin tek isik kaynagidir. Sovalye, kendi odasina gizlenmis 3 muhru isikta bulup kilicla kirar.
+- Kendi 3 muhrunu ilk kiran takim kazanir. Takim karari.
+- Her odada bir golem var: oldurulemez, sagir, isiga duyarli. Takim karari: her odanin AYRI golemi var.
+
+## G2. Ekran ve odalar
+- Ekran dikey ikiye bolunur: sol yari (960x1080) mavi oda, sag yari kirmizi oda. Her yari YALNIZCA kendi odasini gosterir; komsu oda hic gorunmez.
+- Iki oda dunyada yan yana, ortak bir duvarla bitisik; yerlesimleri birebir ayni (sutunlar, muhur yerleri, golem devriyesi, baslangiclar).
+- Takim karari: sovalyeler kendi odasindan cikamaz; yalnizca ruhlar duvarlardan gecip rakip odaya girer ve o yarida gorunur. Ruh iki odanin toplam alanindan cikamaz.
+- Ortak duvar iki odada da okunur bir "perde / gecit" duvari olarak cizilir (mor, yavas dalgalanan; karanlikta da hafif seziliyor - varsayim).
+- Oda 16 x 16 m, ortak duvar 1 m, 4 sutun (2x2) - varsayim. Kamera yari basina: olcek 72 px/birim (yakin) ile 48 (tum oda) arasi, golem 7 m'den yakinsa kadraja alinir, oda disina tasmaz - varsayim.
+- Ortam (ASCII): tas doseme, yuksekligi olan duvarlar (arka duvarlar yuksek, on duvarlar alcak), sutunlar, sonuk mesale yuvalari, moloz ve kemik, muhurler (gizliyken gorunmez, isikta parlar, kirilinca catlak ve sonuk), golem.
+
+## G3. Isik
+- Isik disi zifiri karanlik. Isik alani keskin hucrelidir; merkezden kenara kademe kademe kararir (6 kademe - varsayim). Bulaniklik / parlama / kare basina gurultu yok.
+- Isik kaynaklari: ruhlar (bulunduklari odayi aydinlatir, rakip oda dahil) ve sahte kivilcimlar.
+- Sovalyenin isigi yok; karanlikta takim halkasi ve silik siluetiyle bulunur (varsayim). Golem karanlikta yalnizca iki parlayan goz; isikta tamamen gorunur.
+- R2 basili tutuldukca isik buyur: en az 1,8 m, en cok 7 m; buyume 4 m/sn, kuculme 6 m/sn.
+- Muhurler yalnizca bir isik alanindayken gorunur ve kirilabilir.
+
+## G4. Golem (her odada bir tane)
+- Devriye 1,4 m/sn (sabit dongu). Odasindaki bir isigin yaricapi 2,4 m'yi asinca ona kosar.
+- Kosu hizi isikla artar: esikte 2 m/sn, en buyuk isikta 6,2 m/sn (sovalyeden hizli). Birden cok isik varsa en buyuge gider; sahte kivilcim her zaman en guclu sayilir.
+- Isik esigin altina inince son gordugu yere gider, 1,5 sn bekler, devriyeye doner.
+- Takim karari: sovalyeye degerse (~1,1 m) sovalye 2,5 sn sersemler ve o takimin EN SON kirdigi muhur yeniden kapanir; golem 2 sn yerinde kukrer. Kisa duraksama 0,1 sn ve o yarida sarsinti.
+- Ruhlara zarar veremez. Sutun ve duvarlardan gecemez; yol bulma ile dolasir, takilmaz.
+
+## G5. Sovalye
+- Sol analog: 8 yonlu kosu, 5 m/sn, ekrana gore.
+- Carpi: kilic. 1,3 m icindeki, ISIKTA gorunen kendi muhruna vurur; 3 vurusta kirilir; vuruslar arasi 0,35 sn. Bos savurma da animasyon oynatir.
+- Kare: kalkan darbesi. Onundeki 2,6 m icindeki golemi 2,5 sn %35 hiza dusurur; 5 sn bekleme.
+- Kilic ve kalkan yalnizca bu oyundaki sovalye figurunde var (Alev Diyari'da yok). Rakip sovalyeyi itmek YOK.
+
+## G6. Ruh
+- Sol analog: serbest ucus 9 m/sn, ekrana gore; bag siniri yok.
+- R2: isigi buyutur (G3).
+- Carpi: sahte kivilcim, yalnizca RAKIP odada (kendi odasinda bos "puf"). 4 sn yasar, 7 m'lik isik gibi davranir, golemi en yuksek hizla ceker, gercekten aydinlatir; 9 sn bekleme.
+- Bedeli: ruh rakip odadayken kendi odasi karanliktadir.
+
+## G7. Tur akisi ve puan
+- 3 sn geri sayim -> oyun -> sonuc. Muhur yerleri her tur rastgele ama iki odada AYNI (aynalanmis degil); sutun ve golem baslangicina dusmez, birbirine en az 5 m.
+- Kendi 3 muhrunu ilk kiran kazanir. Sure siniri 120 sn: dolunca daha cok muhur kiran kazanir, esitse berabere.
+- Puan: kazanan 5, kaybeden 2, berabere 2-2 (varsayim).
+- Options (herhangi bir kol) duraklatir / devam ettirir. Tur basinda bagli olan bir kol koparsa oyun durur (Alev Diyari ile ayni). Sonuc ekraninda Carpi turu yeniden baslatir.
+
+## G8. Kontroller (PS5 DualSense)
+| Tus | Sovalye | Ruh |
+|---|---|---|
+| Sol analog | Kosu | Ucus |
+| Carpi | Kilic (isiktaki kendi muhru) | Sahte kivilcim (rakip odada) |
+| Kare | Kalkan darbesi | - |
+| R2 (basili) | - | Isigi buyut |
+| Options | Duraklat | Duraklat |
+
+## G9. Denge degerleri (`betikler/mahzen_denge.tres`)
+Hepsi tek kaynakta; koda gomulu deger yok. Takim oynayip ayarlar.
+
+| Deger | Baslangic |
+|---|---|
+| Oda | 16 x 16 m, ortak duvar 1 m, 4 sutun 1,2 m (varsayim) |
+| Isik | 1,8 - 7 m; +4 / -6 m/sn; 6 kademe (kademe varsayim) |
+| Golem | devriye 1,4; fark esigi 2,4 m; 2 -> 6,2 m/sn; arama 2 m/sn, 1,5 sn bekleme; kukreme 2 sn; yaricap 0,6 m (varsayim) |
+| Sovalye | 5 m/sn; yaricap 0,5 m (varsayim); kilic 1,3 m, 3 vurus, 0,35 sn |
+| Kalkan | 2,6 m, onde 70 derece (varsayim), 2,5 sn %35 hiz, 5 sn bekleme |
+| Yakalanma | sersem 2,5 sn, son muhur kapanir, sonrasinda 1 sn koruma (varsayim), duraksama 0,1 sn |
+| Ruh | 9 m/sn; kivilcim 4 sn, 7 m, 9 sn bekleme |
+| Muhur | 3 adet; aralari >= 5 m; duvara >= 2 m, sutuna >= 1 m, golem ve sovalye baslangicina >= 3 m (paylar varsayim) |
+| Tur | geri sayim 3 sn; 120 sn; puan 5 / 2 / berabere 2 |
+| Kamera | 72 - 48 px/birim (varsayim) |
+| Titresim | golem 8 m'den yaklasinca artan dusuk ugultu; yakalanma guclu 0,5 sn; muhur vurusu kisa; muhur kirilmasi orta; kivilcim birakma kisa (siddetler varsayim) |
+
+## G10. Kaan'in yeniden cizecegi gorunumler (simdi yer tutucu ASCII)
+- Sovalye: kilic ve kalkanli hal; kilic savurma, kalkan darbesi, sersem (bas ustunde donen yildizlar) pozlari.
+- Ruh (Alev Diyari ile ayni figur), isik alaninin kenari.
+- Golem: devriye yurumesi, kosu (one egik), kukreme (kollar havada), kalkanla yavaslamis (kambur); karanlikta iki goz.
+- Muhur: gizli, aydinlikta parlayan, vuruldukca catlayan (1-2 vurus), kirik, yeniden kapanan hal.
+- Sahte kivilcim (4 sn, son 0,6 sn soner).
+- Oda: tas doseme karolari, arka duvar tuglalari, sonuk mesale yuvalari, sutunlar, moloz, kemik, ortak perde duvari.
+- Parcaciklar: muhur vurus kivilcimi, kirilma patlamasi, kapanma (ters akan run), kalkan halkasi, kivilcim alevi, golem adim tozu.
+
+## G11. Emirhan'in baglayacagi sinyaller ve ekranlar
+Sinyaller `GolgeMahzeni` dugumunde (ses calinmaz):
+`geri_sayim_degisti(kalan)`, `tur_basladi`, `isik_degisti(takim, yaricap)` (0,1 m adimla), `golem_fark_etti(oda)`, `golem_devriyeye_dondu(oda)`, `golem_yakaladi(takim)`, `muhur_gorundu(takim, sira)`, `muhur_vuruldu(takim, sira)`, `muhur_kirildi(takim, sira)`, `muhur_kapandi(takim, sira)`, `kilic_savruldu(takim)`, `kalkan_vurdu(takim, isabet)`, `kivilcim_birakildi(takim)`, `kivilcim_bos(takim)`, `ruh_oda_degistirdi(takim, oda)`, `takim_kazandi(takim)`, `tur_bitti(puanlar)`, `duraklatildi_degisti(durum)`.
+
+Yer tutucu ekranlar (`betikler/mahzen_arayuz.gd`): yari basina ust panel (takim adi, muhur sayaci `[x][ ][ ]`, kivilcim ve kalkan bekleme, isik yaricapi, uyarilar "RUHUN RAKIP ODADA" / "RAKIP RUH ODANDA!" / "SERSEM"), ust ortada kalan sure, ortada geri sayim ve sonuc paneli, ilk 5 sn yari basina tus ipuclari, duraklatma yazisi, yarilari ayiran cizgi. Ana menu, sahne gecisleri, ara sahneler ve muzik bu taslakta YOK.
+
+## G12. Varsayimlar ve acik noktalar (takim karar verecek)
+1. Golem devriye rotasi: odanin arka yarisinda 6 noktali dongu (varsayim). Rota, oda boyutu ve sutun dizilimi oynanarak degisebilir.
+2. Sovalyenin karanlikta gorunurlugu: silueti %80 kararir, takim halkasi tam parlak (varsayim). Daha zor isteniyorsa `sovalye_karanlik` artar.
+3. Golem sovalyeyi yakalayinca sovalye 1 sn yeniden yakalanmaz (zincirleme yakalanmayi onlemek icin, tarifte yok - varsayim).
+4. Kalkan "onundeki": bakis yonunun +-70 derecesi (varsayim).
+5. Sure sinirinda esitlik berabere sayiliyor, puan 2-2 (tarifteki gibi; takim baska bir esitlik bozucu isterse soylesin).
+6. Puanin turnuvada nereye aktarilacagi tanimli degil (Alev Diyari acik nokta 3 ile ayni).
+7. Ruh rakip odadayken kendi odasi tamamen karanlik; bu bedelin yeterli olup olmadigi oynanarak gorulmeli.
+8. Golem karanlikta sagir ve kor: yalnizca isiga tepki verir; karanlikta yuruyen sovalyeye ancak devriye yolunda carparsa yakalar (tarife gore).
+9. Gercek kolla oynanis hissi ve tarayici performansi olculmedi (yalnizca masaustunde, pencereli olcum).

@@ -13,10 +13,10 @@ Takim oyunu. Godot 4.7.2, GDScript, WebGL.
 ## Takim
 | Kisi | Rol |
 |---|---|
-| Emre | A + B: oyuncular, dunya ve akis (programlama) |
-| Kaan | C: modeller ve animasyon |
-| Emir | D: efekt, ses, arayuz, parkur |
-| Ali | kontrol ve gozden gecirme |
+| Emre | Taslak: ana mekanikler ve yer tutucu gorsel tasarim (Claude ile) |
+| Kaan | Cizim (Aseprite): uretilen gorunumleri yeniden cizer |
+| Emir | Sahne akisi, ara sahneler, ses, HUD ve ekranlar |
+| Ali | Mekanik testi, mekanik ve gorsel rotus |
 
 ## Alev Diyari (1. minigame)
 Gorsel yon ASCII; kurallar `GORSEL_YON.md`, oyun plani `CLAUDE.md`.
@@ -36,11 +36,38 @@ Kol yoksa test icin klavye (planda yok, `betikler/girdi.gd`):
 | | Yon | Carpi | Kare | R2 |
 |---|---|---|---|---|
 | Sovalye 1 | W A S D | Space | Q | E |
-| Ruh 1 | T F G H | R | Y | - |
+| Ruh 1 | T F G H | R | Y | 5 |
 | Sovalye 2 | I J K L | U | O | P |
-| Ruh 2 | ok tuslari | Enter | Shift | - |
+| Ruh 2 | ok tuslari | Enter | Shift | Ctrl |
 
 Denge degerleri `betikler/denge.tres` icinde; koda gomulu deger yok.
+
+## Golge Mahzeni (2. minigame)
+Karanlik zindanda yerel 2v2. Ruh takiminin tek isigidir; sovalye kendi odasindaki 3 gizli muhru isikta kilicla kirar. Kendi 3 muhrunu ilk kiran kazanir. Her odada isiga kosan, oldurulemeyen bir golem var. Plan: `CLAUDE.md` > "Oyun 2: Golge Mahzeni". Su an TASLAK: gorunumler yer tutucu, ses yok (yalnizca sinyaller).
+
+Ayri sahnedir; ana sahne (Alev Diyari) degismedi. Acmak icin editorde `sahneler/golge_mahzeni.tscn` > F6, ya da:
+
+    Godot --path . res://sahneler/golge_mahzeni.tscn
+
+Ekran dikey ikiye bolunur: sol yari mavi oda, sag yari kirmizi oda; her yari yalnizca kendi odasini gosterir.
+
+| Tus | Sovalye | Ruh |
+|---|---|---|
+| Sol analog | Kosu (8 yon) | Ucus (duvarlardan gecer, rakip odaya girebilir) |
+| Carpi | Kilic: isikta gorunen kendi muhruna vurur (3 vurus) | Sahte kivilcim (yalnizca rakip odada) |
+| Kare | Kalkan darbesi: ondeki golemi yavaslatir | - |
+| R2 (basili) | - | Isigi buyutur (golemi ceker) |
+| Options | Duraklat | Duraklat |
+
+Klavye, Alev Diyari ile ayni duzen (`betikler/girdi.gd`). Sonuc ekraninda Carpi (ya da her an `[` ya da Turkce klavyede U-umlaut tusu) turu yeniden baslatir.
+
+Denge degerleri `betikler/mahzen_denge.tres` (alanlar `betikler/mahzen_denge.gd`, "VARSAYIM" isaretli).
+
+Test (kol gerekmez):
+
+    Godot --headless --path . --script res://betikler/mahzen_testi.gd
+
+Ekran goruntusu (hata ayiklama araci): `Godot --path . res://sahneler/golge_mahzeni.tscn -- --ekran /yol/ekran.png --sahne buyuk_isik --sure 0.7`. Sahneler: `baslangic`, `buyuk_isik`, `vurus`, `rakip`, `yakalanma`, `sonuc`, `en_kotu`. Ek bayraklar: `--aydinlik` (tum oda aydinlik, yalnizca hata ayiklama), `--fps-olc`, `--tohum N`, `--kirp /yol.png --kirp-hedef sovalye|golem`.
 
 ## Test
 Oynanis dumani testi (kol gerekmez):

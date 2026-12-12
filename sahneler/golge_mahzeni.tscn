@@ -1,0 +1,88 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://betikler/golge_mahzeni.gd" id="1"]
+[ext_resource type="Resource" path="res://betikler/mahzen_denge.tres" id="2"]
+[ext_resource type="Shader" path="res://efektler/mahzen.gdshader" id="3"]
+[ext_resource type="Script" path="res://betikler/mahzen_katmani.gd" id="4"]
+[ext_resource type="Script" path="res://betikler/mahzen_arayuz.gd" id="5"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_zemin0"]
+shader = ExtResource("3")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_zemin1"]
+shader = ExtResource("3")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ust0"]
+shader = ExtResource("3")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ust1"]
+shader = ExtResource("3")
+
+[node name="GolgeMahzeni" type="Node2D"]
+script = ExtResource("1")
+denge = ExtResource("2")
+
+[node name="Zemin0" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_zemin0")
+offset_right = 960.0
+offset_bottom = 1080.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Zemin1" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_zemin1")
+offset_left = 960.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Yari0" type="Control" parent="."]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 0
+offset_right = 960.0
+offset_bottom = 1080.0
+mouse_filter = 2
+
+[node name="Karakterler" type="Node2D" parent="Yari0"]
+script = ExtResource("4")
+
+[node name="Yari1" type="Control" parent="."]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = 960.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+
+[node name="Karakterler" type="Node2D" parent="Yari1"]
+script = ExtResource("4")
+
+[node name="Ust0" type="ColorRect" parent="."]
+z_index = 20
+material = SubResource("ShaderMaterial_ust0")
+offset_right = 960.0
+offset_bottom = 1080.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Ust1" type="ColorRect" parent="."]
+z_index = 20
+material = SubResource("ShaderMaterial_ust1")
+offset_left = 960.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Arayuz" type="CanvasLayer" parent="."]
+
+[node name="Gosterge" type="Control" parent="Arayuz"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+script = ExtResource("5")

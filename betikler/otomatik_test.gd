@@ -223,23 +223,16 @@ func _initialize() -> void:
 
 	print("")
 
-	print("10) Sag tetik tusu yok (karar 17): girdide, okumada, ruhta")
-	var tetik_var := false
-	for duzen in Girdi.DUZEN:
-		if duzen.has("r" + "2"):
-			tetik_var = true
-	var g10 := Girdi.new(0, 0)
-	g10.guncelle()
-	_dogrula("Girdi.DUZEN'de sag tetik tusu yok", not tetik_var)
-	_dogrula("Girdi tus tablosunda sag tetik tusu yok", not g10._basili.has("r" + "2"))
-	var yasak := "JOY_AXIS_" + "TRIGGER_RIGHT"
+	print("10) Alev Diyari sag tetik tusunu okumaz (karar 17; Girdi'deki tus Golge Mahzeni icin)")
 	var bulunan := ""
-	var dizin := DirAccess.open("res://betikler")
-	if dizin != null:
-		for f in dizin.get_files():
-			if f.ends_with(".gd") and FileAccess.get_file_as_string("res://betikler/" + f).contains(yasak):
-				bulunan += f + " "
-	_dogrula("sag tetik ekseni hic okunmuyor", dizin != null and bulunan == "", bulunan)
+	for f in ["sovalye.gd", "ruh.gd", "alev_diyari.gd", "arayuz.gd", "karakter_katmani.gd", "parkur.gd", "engel.gd"]:
+		var kod := FileAccess.get_file_as_string("res://betikler/" + f)
+		if kod.contains('"r' + '2"') or kod.contains("TRIGGER_" + "RIGHT"):
+			bulunan += f + " "
+	_dogrula("Alev Diyari betikleri sag tetigi okumuyor", bulunan == "", bulunan)
+	var s10 := Sovalye.new(0, 0.0)
+	_dogrula("sovalyede sarma durumu yok", not ("sarili" in s10))
+	_dogrula("ruhta alev tasima yok", not ("tasiyor" in Ruh.new(0, 0.0)))
 
 	print("11) Sondurme yeni engel uretmez (sondurme sonrasi engel sayisi ayni)")
 	var p11 := Parkur.new(d)
