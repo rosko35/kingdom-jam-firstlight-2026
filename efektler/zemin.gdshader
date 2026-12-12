@@ -24,6 +24,9 @@ uniform float serit0_u = -6.0;
 uniform float serit1_u = 6.0;
 uniform float ayirici_yari = 2.0;
 uniform float zaman = 0.0;
+// serit kenari seridi (plan 10): figur.gd TAKIM_RENGI ile ayni; alev_diyari.gd baglayabilir
+uniform vec3 takim0_renk = vec3(0.2902, 0.6588, 1.0);
+uniform vec3 takim1_renk = vec3(1.0, 0.3529, 0.2902);
 
 const float IX = 0.70710678;
 const float IY = 0.35355339;
@@ -90,6 +93,7 @@ void fragment() {
 	float em = 0.0;
 	float isik = 0.0;
 	vec3 vurgu = vec3(0.0);
+	vec3 kenar_renk = vec3(0.0);
 
 	bool serit0 = abs(u - serit0_u) < serit_yari;
 	bool serit1 = abs(u - serit1_u) < serit_yari;
@@ -107,7 +111,11 @@ void fragment() {
 		if (derz > 0.90) { s *= 0.5; }
 		m = (vn(vec2(u, v) * 0.22 + vec2(31.0, 7.0)) > 0.70) ? CATLAK : BAZALT;
 		float kenar = min(abs(abs(u - serit0_u) - serit_yari), abs(abs(u - serit1_u) - serit_yari));
-		if (kenar < 0.35) { m = OBSIDYEN; s = 0.55 + 0.3 * n; }
+		if (kenar < 0.35) {
+			m = OBSIDYEN;
+			s = 0.55 + 0.3 * n;
+			kenar_renk = serit0 ? takim0_renk : takim1_renk;
+		}
 	} else if (abs(u) < ayirici_yari) {
 		m = OBSIDYEN;
 		s = 0.2 + 0.5 * vn(vec2(u, v) * 0.8) + 0.2 * n;
@@ -159,9 +167,16 @@ void fragment() {
 		} else if (tur == 3) {                 // yanan kopru
 			if (ic) {
 				if (durum > 0.25) {
-					m = KOPRU;
-					s = 0.3 + 0.55 * hash1(floor(vec2(u * 2.0, v * 0.9)));
-					if (durum < 0.75) { s *= 0.6 + 0.4 * sin(zaman * 40.0); }
+					// kalaslar 1 m, aralarinda 0,2 m'lik dar yarik: koyu bosluk (karar 12);
+					// obsidyen rampasinin alt ucu, isiksiz (lav gibi okunmasin)
+					if (fract(v - kutu.y) > 0.80) {
+						m = OBSIDYEN;
+						s = 0.05 + 0.10 * n;
+					} else {
+						m = KOPRU;
+						s = 0.3 + 0.55 * hash1(floor(vec2(u * 2.0, v * 0.9)));
+						if (durum < 0.75) { s *= 0.6 + 0.4 * sin(zaman * 40.0); }
+					}
 				} else {
 					m = LAV;
 					s = 0.3 + 0.5 * fbm(vec2(u, v) * 1.5 - vec2(0.0, zaman * 0.4));
@@ -175,7 +190,10 @@ void fragment() {
 			float dr = length(vec2(u - mrk.x, v - mrk.y));
 			if (durum < 0.75) {
 				float halka = rr * (1.0 - 0.55 * durum);
-				if (abs(dr - halka) < 0.3) { ust = KOR; ust_s = 0.8; ust_t = 0.0; }
+				if (abs(dr - halka) < 0.3) {
+					// takim halkasindan ayrim: daralan halka, x/o harfleri, ~6 Hz yanip sonme (zaman ile)
+					ust = KOR; ust_s = (fract(zaman * 6.0) < 0.5) ? 0.9 : 0.35; ust_t = 0.0;
+				}
 				isik += 0.3 * exp(-dr * 0.8);
 			}
 		} else if (tur == 5) {                 // kizgin zemin
@@ -188,7 +206,7 @@ void fragment() {
 		} else if (tur == 6) {                 // sunak kaidesi
 			if (ic) { m = SUNAK; s = 0.3 + 0.5 * n; }
 			isik += (0.3 + 1.8 * durum) * exp(-d * 0.85);
-		} else if (tur == 7) {                 // tasinan isik
+		} else if (tur == 7) {                 // odun isigi / hedef isareti / sondurme parlamasi
 			isik += durum * exp(-d * 0.75);
 		}
 
@@ -304,6 +322,9 @@ void fragment() {
 		vec3 lton = l / max(lum, 0.0001);
 		vec3 c = texelFetch(rampa, ivec2(int(round(sp * 15.0)), m), 0).rgb
 				* mix(vec3(1.0), lton, 0.72) * (0.50 + 0.72 * min(lum, 1.25));
+		if (m == OBSIDYEN && ust == 0 && kenar_renk.r + kenar_renk.g + kenar_renk.b > 0.0) {
+			c = mix(c, kenar_renk * (0.55 + 0.6 * min(lum, 1.25)), 0.65);
+		}
 		if (vurgu.r + vurgu.g + vurgu.b > 0.0) { c = vurgu; }
 
 		vec3 hr = c * 1.25 + vec3(8.0, 8.0, 6.0) / 255.0;

@@ -60,7 +60,7 @@ var _gecis_kaynak := [[], []]
 var _gecis_bas := [-9.0, -9.0]
 var _son_poz := ["", ""]
 var _dalgalar: Array = []        # {u, v, z0 (oyun zamani), omur, r0, r1, renk, harf}
-var _yazilar: Array = []         # {metin, u, v, z, z0, omur, renk}
+var _sv_yazilar: Array = []         # {metin, u, v, z, z0, omur, renk}
 
 func _process(dt: float) -> void:
 	if oyun == null or oyun.arena == null:
@@ -83,7 +83,7 @@ func temizle() -> void:
 	_gecis_kaynak = [[], []]
 	_son_poz = ["", ""]
 	_dalgalar.clear()
-	_yazilar.clear()
+	_sv_yazilar.clear()
 
 # --- parcaciklar ---
 
@@ -516,7 +516,7 @@ func _ciz() -> void:
 	if oyun.faz == "duello":
 		for n in oyun.arena.nesneler:
 			_nesne_etiketi(n)
-	_yazilari_ciz()
+	_sv_yazilari_ciz()
 
 func _hucre(e: Vector2) -> Vector2:
 	return Vector2(floori(e.x / HUCRE.x), floori(e.y / HUCRE.y)) * HUCRE
@@ -880,12 +880,12 @@ func _dalga(u: float, v: float, r0: float, r1: float, omur: float, renk: Color, 
 	_dalgalar.append({"u": u, "v": v, "z0": oyun.zaman, "omur": omur, "r0": r0, "r1": r1, "renk": renk, "harf": harf})
 
 func _yazi_ekle(metin: String, u: float, v: float, renk: Color, omur := 0.7) -> void:
-	_yazilar.append({"metin": metin, "u": u, "v": v, "z0": oyun.zaman, "omur": omur, "renk": renk})
+	_sv_yazilar.append({"metin": metin, "u": u, "v": v, "z0": oyun.zaman, "omur": omur, "renk": renk})
 
-func _yazilari_ciz() -> void:
+func _sv_yazilari_ciz() -> void:
 	var fo: float = oyun.denge.figur_olcegi
 	var kalan := []
-	for y in _yazilar:
+	for y in _sv_yazilar:
 		var k: float = (oyun.zaman - y["z0"]) / y["omur"]
 		if k >= 1.0:
 			continue
@@ -896,7 +896,7 @@ func _yazilari_ciz() -> void:
 		var en := yazi.get_string_size(y["metin"], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		draw_rect(Rect2(e + Vector2(-en * 0.5 - 4.0, -16.0), Vector2(en + 8.0, 21.0)), Color(0, 0, 0, 0.65 * c.a))
 		draw_string(yazi, e + Vector2(-en * 0.5, 0.0), y["metin"], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, c)
-	_yazilar = kalan
+	_sv_yazilar = kalan
 
 # Bag dolu: sovalye ile ruhu baglayan parlak harf cizgisi (ruh yakinsa parlak ve kesintisiz, uzaksa soluk ve kesik)
 func _bag_cizgisi_savas(t: int) -> void:

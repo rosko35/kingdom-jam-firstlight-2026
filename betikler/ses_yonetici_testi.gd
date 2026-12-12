@@ -58,7 +58,7 @@ func _dongu_var(anahtar: String) -> bool:
 func _engel(tur: int, sira := 0) -> Engel:
 	var n := 0
 	for e in o.parkur.engeller:
-		if e.tur == tur and e.sadece_serit < 0:
+		if e.tur == tur:
 			if n == sira:
 				return e
 			n += 1
@@ -108,7 +108,7 @@ func _calistir() -> void:
 	_dogrula("ruh suzulme iki takim", _dongu_var("ruh_suzulme_0") and _dongu_var("ruh_suzulme_1"))
 	_dogrula("cadi_acilis dosyasi yok -> eksik sayildi", y.eksik.get(&"cadi_acilis", 0) == 1)
 
-	print("2) Adimlar, sicrama, atilma, sarma")
+	print("2) Adimlar, sicrama, atilma")
 	_yerles(0, 1.0)
 	o.girdiler[0]._yon = Vector2(0.0, -1.0)
 	_kos(2.0)
@@ -124,10 +124,8 @@ func _calistir() -> void:
 	_dogrula("atilma", _say(&"atilma", 0) == 1)
 	o.girdiler[0]._bas["r2"] = true
 	_kos(0.1)
-	_dogrula("odunu sarma", _say(&"odunu_sarma", 0) == 1)
+	_dogrula("R2 Alev Diyari'da sarma sesi calmaz (R2 kaldirildi)", _say(&"odunu_sarma", 0) == 0)
 	o.girdiler[0]._bas["r2"] = false
-	_kos(0.1)
-	_dogrula("odunu acma", _say(&"odunu_acma", 0) == 1)
 	o.girdiler[0]._yon = Vector2.ZERO
 
 	print("3) Odun isisi, tutusma, kurtarma")

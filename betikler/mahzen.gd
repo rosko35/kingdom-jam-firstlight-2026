@@ -83,7 +83,7 @@ func _yol_izgarasi_kur() -> void:
 	_astar.cell_size = Vector2(h, h)
 	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_astar.update()
-	var r := d.golem_yaricapi + 0.05
+	var r := d.golem_yaricapi + d.yol_izgara_payi
 	for x in nx:
 		for y in ny:
 			var m := Vector2((x + 0.5) * h, (y + 0.5) * h)
@@ -176,12 +176,13 @@ func kirik_sayisi(t: int) -> int:
 			n += 1
 	return n
 
-# Sovalyenin kilic menzilindeki en yakin kirilmamis muhur (aydinlik olsun olmasin); yoksa null.
+# Sovalyenin kilic menzilindeki en yakin kirilmamis VE aydinlik muhur; yoksa null.
+# Karanlik muhur hedef alinmaz (K1/A1).
 func menzildeki_muhur(t: int, p: Vector2, menzil: float) -> Muhur:
 	var en: Muhur = null
 	var en_d := INF
 	for m in muhurler[t]:
-		if m.kirik:
+		if m.kirik or not m.aydinlik:
 			continue
 		var dd := p.distance_to(Vector2(m.u, m.v))
 		if dd <= menzil and dd < en_d:

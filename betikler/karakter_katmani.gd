@@ -9,19 +9,24 @@ const IX := 0.70710678
 const IY := 0.35355339
 
 var oyun: Node = null
-# Bolunmus ekran: hangi yarinin kamerasiyla cizilir (-1 = tek ekran).
+# Golge Mahzeni bolunmus ekrani icin: hangi yarinin kamerasiyla cizilir (-1 = tek ekran, Alev Diyari).
 var yari := -1
-# Bolunmus ekranin ikinci katmani parcaciklari kendisi hesaplamaz, bundan okur.
+# Golge Mahzeni: ikinci yari parcaciklari birinci katmandan okur.
 var kaynak: Node = null
 var _ol := 48.0
 var _kp := Vector2.ZERO
 var yazi: SystemFont
 var _taban := 0.0
+var _taban_b := 0.0         # tetik efekti parcaciklari 6x10 zemin izgarasinda, 10 px harfle cizilir
+var _olay_modu := false
 var _parcalar: Array = []     # ASCII parcaciklar: duman, buhar, kivilcim
 var _rng := RandomNumberGenerator.new()
 var cizim_ms := 0.0           # _draw suresi (kayan ortalama), FPS olcumu icin
 
-enum P { DUMAN, BUHAR, KIVILCIM, TOZ, PUF, RUN }
+enum P { DUMAN, BUHAR, KIVILCIM, TOZ, PUF, HALKA, RUN }
+
+# Parcacik tavani (K9): asilinca en eski silinir. tepe_parcacik olculen en yuksek sayidir.
+const UST_PARCACIK := 400
 
 # Alt siniflar (Golge Mahzeni) icin: 0 = normal, 1 = tamamen karanlik (yalniz koyu siluet).
 var figur_karanlik := 0.0
@@ -37,6 +42,7 @@ const P_HARF := {
 	P.KIVILCIM: [".", "'", "+", "*", "#"],
 	P.TOZ: ["%", "*", "~", ":", "."],       # plan 8 "Toz": atilma izi, yasladikca incelir
 	P.PUF: ["o", "o", "o", "."],            # sicrama kalkisi: kucuk beyaz puf halkasi
+	P.HALKA: ["o"],                         # kurtarma / sondurme / sunak halkasi (harf ve renk parcacikta)
 }
 const P_RENK := {
 	P.RUN: [Color("#3a1a6a"), Color("#a070ff"), Color("#f0e0ff")],
@@ -45,12 +51,19 @@ const P_RENK := {
 	P.KIVILCIM: [Color("#ff4a12"), Color("#ffb13c"), Color("#fff0b4")],
 	P.TOZ: [Color("#4a3a30"), Color("#9a8470"), Color("#e8d8c0")],
 	P.PUF: [Color("#9aa4b0"), Color("#dfe6ee"), Color("#ffffff")],
+	P.HALKA: [Color("#ffffff"), Color("#ffffff"), Color("#ffffff")],
 }
+const TETIK_YAZI_RENGI := Color("#ffe27a")
 var _onceki_z := [0.0, 0.0]   # sicrama kalkisini yakalamak icin
+var _enerji_flas := [0.0, 0.0]  # enerji_yetmedi: halka kirmizi yanip soner (yalnizca bu olayda kirmizi)
+var _enerji_beyaz := [0.0, 0.0] # ruzgar_hazir_degil: halka 0,15 sn beyaz yanip soner
+var _yazilar := [null, null]    # takim basina tek kisa yazi yuvasi: {metin, t, omur, renk, kip, z}
+var tepe_parcacik := 0          # olculen en yuksek parcacik sayisi
 
 func _ready() -> void:
 	yazi = Dokular.yazi_tipi(700)
 	_taban = (HUCRE.y - yazi.get_height(BOY)) / 2.0 + yazi.get_ascent(BOY)
+	_taban_b = (10.0 - yazi.get_height(10)) / 2.0 + yazi.get_ascent(10)
 	z_index = 10
 
 func izdusum(u: float, v: float, z: float) -> Vector2:
@@ -66,11 +79,107 @@ func _process(dt: float) -> void:
 		_parcacik_guncelle(minf(dt, 1.0 / 20.0))
 	queue_redraw()
 
-func _parcacik_ek(tur: int, u: float, v: float, z: float, hiz: Vector3, omur: float) -> void:
-	if _parcalar.size() > 420:
-		return
-	_parcalar.append({"tur": tur, "u": u, "v": v, "z": z,
-			"h": hiz, "t": 0.0, "omur": omur})
+func _parcacik_ek(tur: int, u: float, v: float, z: float, hiz: Vector3, omur: float,
+		renk := Color(0, 0, 0, 0), harf := "") -> void:
+	if _parcalar.size() >= UST_PARCACIK:
+		_parcalar.pop_front()      # en eski silinir
+	var q := {"tur": tur, "u": u, "v": v, "z": z, "h": hiz, "t": 0.0, "omur": omur}
+	if renk.a > 0.0:
+		q["c"] = renk              # takim rengi gibi sabit renk (parcacik turunun rampasini ezer)
+	if harf != "":
+		q["g"] = harf
+	if _olay_modu:
+		q["b"] = true              # tetik efekti: 6x10 izgarada, 10 px harf
+	_parcalar.append(q)
+	tepe_parcacik = maxi(tepe_parcacik, _parcalar.size())
+
+# Yatay genisleyen halka (kurtarma, sondurme, sunak): n parcacik, merkezden disa hiz.
+func _halka_ek(u: float, v: float, z: float, n: int, hiz: float, omur: float, renk: Color, harf: String) -> void:
+	for i in n:
+		var ac := TAU * (float(i) + _rng.randf() * 0.3) / float(n)
+		_parcacik_ek(P.HALKA, u, v, z, Vector3(cos(ac) * hiz, sin(ac) * hiz, 0.0), omur, renk, harf)
+
+func _yazi_ver(t: int, metin: String, omur: float, renk: Color, kip: String, z: float) -> void:
+	_yazilar[t] = {"metin": metin, "t": 0.0, "omur": omur, "renk": renk, "kip": kip, "z": z}
+
+func _kivilcim_patlat(u: float, v: float, z: float, n: int, yatay: float, dikey: float, omur: float,
+		renk := Color(0, 0, 0, 0)) -> void:
+	for i in n:
+		_parcacik_ek(P.KIVILCIM, u, v, z,
+				Vector3(_rng.randfn(0.0, yatay), _rng.randfn(0.0, yatay), dikey * (0.6 + 0.6 * _rng.randf())),
+				omur * (0.7 + 0.5 * _rng.randf()), renk)
+
+# Bu karenin tetik olaylari (alev_diyari.kare_olaylari): her olay kendine ait sekil, renk ve yazi
+# alir, hicbiri digeriyle karismaz (plan 2.8.1). Yalnizca simule edilen karede dolu gelir.
+func _olaylari_isle() -> void:
+	_olay_modu = true
+	_olaylari_isle2()
+	_olay_modu = false
+
+func _olaylari_isle2() -> void:
+	for o in oyun.kare_olaylari:
+		var t: int = o["takim"]
+		var u: float = o["u"]
+		var v: float = o["v"]
+		var z: float = o["z"]
+		var tc: Color = Figur.TAKIM_RENGI[t]
+		match o["ad"]:
+			"tutustu":
+				_kivilcim_patlat(u, v, z + 0.3, 24, 1.3, 3.4, 0.8)
+				_yazi_ver(t, "!", 0.7, Color("#ff5a2a"), "yanip", 2.9)
+			"yandi_odun":
+				for i in 14:
+					_parcacik_ek(P.DUMAN, u + _rng.randfn(0.0, 0.2), v + _rng.randfn(0.0, 0.2), z,
+							Vector3(_rng.randfn(0.0, 0.3), _rng.randfn(0.0, 0.3), 1.2 + _rng.randf() * 0.8), 1.4)
+				_kivilcim_patlat(u, v, z, 6, 0.8, 1.6, 0.5, Color("#7a3a22"))
+				_yazi_ver(t, "SERSEMLEDI", 1.0, Color("#fff0a0"), "sabit", 3.3)
+			"kurtardi":
+				# tutusma kivilcimi ayni karede kesilir
+				_parcalar = _parcalar.filter(func(q: Dictionary) -> bool:
+						return not (q["tur"] == P.KIVILCIM and absf(q["u"] - u) < 2.0 and absf(q["v"] - v) < 2.0))
+				_buhar_patlat(u, v, z, 30, 0.8)
+				_halka_ek(u, v, z, 24, 3.0, 0.7, tc.lerp(Color.WHITE, 0.35), "o")
+				_yazi_ver(t, "KURTARDI!", 0.8, tc.lerp(Color.WHITE, 0.25), "yuksel", z + 0.5)
+			"sondurdu":
+				# beyaz buhar bulutu + yerden yayilan gri halka; yazi yok, takim rengi yok
+				_buhar_patlat(u, v, z, 30, 0.8)
+				_halka_ek(u, v, 0.1, 20, 3.4, 0.7, Color("#cfd8e0"), "~")
+			"enerji_yetmedi":
+				_enerji_flas[t] = 0.5
+				for i in 3:
+					_parcacik_ek(P.DUMAN, u + _rng.randfn(0.0, 0.25), v + _rng.randfn(0.0, 0.25), z,
+							Vector3(_rng.randfn(0.0, 0.2), _rng.randfn(0.0, 0.2), 0.7), 0.7,
+							Color("#8a8f98"), ".")
+			"ruzgar_hazir_degil":
+				_enerji_beyaz[t] = 0.15
+			"sunak":
+				_kivilcim_patlat(u, v, 0.2, 16, 0.35, 5.0, 1.0, Color("#ffb13c"))
+				_halka_ek(u, v, 0.05, 16, 2.4, 0.6, tc, "=")
+			"bitis":
+				_kivilcim_patlat(u, v, 0.8, 28, 1.8, 5.0, 1.1, tc.lerp(Color.WHITE, 0.3))
+				_yazi_ver(t, "BITTI", 1.2, tc.lerp(Color.WHITE, 0.3), "yuksel", 2.8)
+			"lavda_yandi":
+				_kivilcim_patlat(u, v, 0.3, 30, 2.0, 5.5, 0.9, Color("#ff8a1a"))
+				for i in 10:
+					_parcacik_ek(P.DUMAN, u + _rng.randfn(0.0, 0.3), v + _rng.randfn(0.0, 0.3), 0.6,
+							Vector3(_rng.randfn(0.0, 0.3), _rng.randfn(0.0, 0.3), 1.6 + _rng.randf()), 1.6)
+			"kopru_coktu":
+				for i in 12:
+					_parcacik_ek(P.TOZ, u + _rng.randfn(0.0, 1.2), v + _rng.randfn(0.0, 1.2), 0.5 + _rng.randf() * 0.4,
+							Vector3(_rng.randfn(0.0, 0.3), _rng.randfn(0.0, 0.3), -1.5), 0.6,
+							Color("#8a6a48"))
+			"gayzer":
+				_kivilcim_patlat(u, v, 0.2, 8, 0.4, 7.6, 1.0, Color("#fff6c8"))
+
+func _buhar_patlat(u: float, v: float, z: float, n: int, omur: float) -> void:
+	for i in n:
+		var ac := TAU * float(i) / float(n)
+		var hiz := 2.4 + _rng.randf() * 2.2
+		var vz := 1.6 + _rng.randf()
+		if i % 4 == 0:
+			vz = 2.5 + _rng.randf()      # her dorduncu parca yukari bulut olur
+			hiz *= 0.4
+		_parcacik_ek(P.BUHAR, u, v, z, Vector3(cos(ac) * hiz, sin(ac) * hiz, vz), omur)
 
 func _parcacik_guncelle(dt: float) -> void:
 	_parcacik_yaslan(dt)
@@ -98,6 +207,13 @@ func _parcacik_yaslan(dt: float) -> void:
 func _parcacik_uret(dt: float) -> void:
 	if oyun == null or oyun.parkur == null:
 		return
+	_olaylari_isle()
+	for t in 2:
+		var yz = _yazilar[t]
+		if yz != null:
+			yz["t"] += dt
+			if yz["t"] >= yz["omur"]:
+				_yazilar[t] = null
 	# isinan odun tuter (plan 8: isi 60'i gecince ince duman), yanan odun kivilcim sacar
 	for t in 2:
 		var s: Sovalye = oyun.sovalyeler[t]
@@ -137,14 +253,6 @@ func _parcacik_uret(dt: float) -> void:
 					_parcacik_ek(P.PUF, s.u + cos(ac) * 0.25, s.v + sin(ac) * 0.25, 0.04,
 							Vector3(cos(ac) * 1.7, sin(ac) * 1.7, 0.25), 0.32)
 			_onceki_z[t] = s.z
-		# ruhun sondurmesi: beyaz buhar patlamasi (plan 8)
-		var r: Ruh = oyun.ruhlar[t]
-		if r.patlama and oyun.simule_edildi:
-			for i in 16:
-				var ac := TAU * float(i) / 16.0
-				var hiz := 2.4 + _rng.randf() * 2.2
-				_parcacik_ek(P.BUHAR, r.patlama_yeri.x, r.patlama_yeri.y, 0.5,
-						Vector3(cos(ac) * hiz, sin(ac) * hiz, 1.6 + _rng.randf()), 0.55)
 
 func temizle() -> void:
 	_parcalar.clear()
@@ -159,24 +267,20 @@ func _ciz() -> void:
 		return
 	if oyun == null:
 		return
-	if yari >= 0:
-		_ol = oyun.yari_olcek[yari]
-		_kp = oyun.yari_kam_px[yari]
-	else:
-		_ol = oyun.olcek
-		_kp = oyun.kam_px
+	_ol = oyun.olcek
+	_kp = oyun.kam_px
 	_parcaciklari_ciz(false)
 	for t in 2:
 		var s: Sovalye = oyun.sovalyeler[t]
 		var r: Ruh = oyun.ruhlar[t]
-		if not _gorunur(s.u, s.v) and not _gorunur(r.u, r.v):
-			continue
 		_bag_cizgisi(s, r, t)
 		_figur(Figur.ruh(r), r.u, r.v, r.z, r.yon, t, r, false)
 		_figur(Figur.sovalye(s), s.u, s.v, s.z, s.yon, t, s, true)
 		_isi_gostergesi(s, t)
 		_enerji_halkasi(r, t)
 	_parcaciklari_ciz(true)
+	_yazilari_ciz()
+	_ipuclari()
 
 # ust = false: duman, buhar, kivilcim (figurlerin arkasinda); true: toz ve puf (figurlerden sonra:
 # atilma izi ve kalkis pufu sovalyenin kameraya bakan tarafinda kalir, halka/golge ortmesin).
@@ -184,7 +288,7 @@ func _parcaciklari_ciz(ust: bool) -> void:
 	var liste: Array = kaynak._parcalar if kaynak != null else _parcalar
 	for q in liste:
 		var tur: int = q["tur"]
-		if (tur == P.TOZ or tur == P.PUF) != ust:
+		if (tur == P.TOZ or tur == P.PUF or tur == P.HALKA) != ust:
 			continue
 		if not _parcacik_gorunur(q):
 			continue
@@ -206,25 +310,41 @@ func _parcaciklari_ciz(ust: bool) -> void:
 				i = clampi(int(yas * (g.size() - 1)), 0, g.size() - 1)
 				c = renkler[2].lerp(renkler[0], yas)
 				c.a = 0.95 * (1.0 - yas * yas)
+			P.HALKA:
+				c = q["c"]
+				c.a = 0.95 * (1.0 - yas * yas)
 			_:
 				i = clampi(int((1.0 - yas) * (g.size() - 1)), 0, g.size() - 1)
 				c = renkler[2].lerp(renkler[0], yas)
 				c.a = 1.0 - yas * 0.6
+		if q.has("c") and q["tur"] != P.HALKA:
+			# sabit renkli parcacik (takim kivilcimi, toz, gri puf): rampa yerine bu renk, sonerken solar
+			var a2 := c.a
+			c = q["c"]
+			c.a = a2
+		var harf: String = q["g"] if q.has("g") else g[i]
 		var e := ekran(q["u"], q["v"], q["z"])
+		if q.has("b"):
+			# tetik efekti: zemin izgarasi (6x10), 10 px harf; ust katmanda koyu dolguyla
+			var hb := Vector2(floori(e.x / 6.0), floori(e.y / 10.0)) * Vector2(6.0, 10.0)
+			if ust:
+				draw_rect(Rect2(hb, Vector2(6.4, 10.4)), Color(c.r * 0.35, c.g * 0.35, c.b * 0.35, c.a * 0.85))
+			draw_char(yazi, hb + Vector2(0.3, _taban_b), harf, 10, c)
+			continue
 		var h := Vector2(floori(e.x / HUCRE.x), floori(e.y / HUCRE.y)) * HUCRE
 		if ust:
 			# toz ve puf parlak zeminde (alev, kizgin zemin) kaybolmasin: once ayni tonun
 			# koyu dolgusu, ustune harf (GORSEL_YON: hucre once dolgu, sonra harf).
 			# Tek ince hucre 1920'de seçilmiyor: genc parcacik 2x2 hucrelik obek, yaslaninca tek hucre.
 			var d := Color(c.r * 0.4, c.g * 0.4, c.b * 0.4, c.a * 0.85)
-			var obek := 2 if yas < 0.55 else 1
+			var obek := 2 if (yas < 0.55 and tur != P.HALKA) else 1
 			for oy in obek:
 				for ox in obek:
 					var hh := h + Vector2(ox, oy) * HUCRE
 					draw_rect(Rect2(hh, HUCRE + Vector2(0.4, 0.4)), d)
-					draw_char(yazi, hh + Vector2(0.3, _taban), g[i], BOY, c)
+					draw_char(yazi, hh + Vector2(0.3, _taban), harf, BOY, c)
 			continue
-		draw_char(yazi, h + Vector2(0.3, _taban), g[i], BOY, c)
+		draw_char(yazi, h + Vector2(0.3, _taban), harf, BOY, c)
 
 # Alt sinif bir parcacigi bu katmanda gizleyebilir (Golge Mahzeni: baska odadaki parcacik).
 func _parcacik_gorunur(_q: Dictionary) -> bool:
@@ -271,7 +391,7 @@ func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: 
 	sirali.sort_custom(func(x, y): return x["d"] < y["d"])
 
 	# Uzuvlarin ekran geometrisi once hesaplanir: figurun hucre kutusu bilinsin,
-	# hucreler sozluk yerine duz dizilerde tutulsun (bolunmus ekranda figur buyuk, hiz gerekli).
+	# hucreler sozluk yerine duz dizilerde tutulsun (hiz gerekli).
 	var geo := []
 	var kmin := Vector2(INF, INF)
 	var kmax := Vector2(-INF, -INF)
@@ -436,8 +556,14 @@ func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: 
 						var dc := c
 						if kip == 2:
 							# opak koyu ic dolgu: zemin harfleri figurun arkasindan gorunmez (ruh biraz saydam kalir)
-							dc = Color(c.r * 0.3, c.g * 0.3, c.b * 0.3, 1.0 if sovalye_mi else 0.86)
-							c.a = 1.0 if sovalye_mi else 0.95
+							# sovalye opak ve koyu (%30); ruh daha acik ve yari saydam; tutusan/isinan odun ve
+							# run hucreleri turuncu kalsin diye %60 (koyu dolgu rengi bogmaz)
+							var carpan := 0.3 if sovalye_mi else 0.5
+							if (h_tur[ix] == Figur.Tur.ODUN or h_tur[ix] == Figur.Tur.RUN) \
+									and (tutustu or isi > oyun.denge.duman_esigi):
+								carpan = 0.6
+							dc = Color(c.r * carpan, c.g * carpan, c.b * carpan, 1.0 if sovalye_mi else 0.45)
+							c.a = 1.0 if sovalye_mi else 0.80
 						else:
 							dc.a = solgun * 0.42
 							dc *= 0.5
@@ -524,13 +650,6 @@ func _takim_halkasi(wu: float, wv: float, takim: int, yaricap: float) -> void:
 		draw_rect(Rect2(yer, boyut), golge)
 		draw_char(yazi, yer + Vector2(0.2, _taban), harf, BOY, renk)
 
-# Bolunmus ekranda yarinin disinda kalan figur hic cizilmez (kirpma zaten tasmayi keser).
-func _gorunur(u: float, v: float) -> bool:
-	if yari < 0:
-		return true
-	var e := ekran(u, v, 1.0)
-	return Rect2(960.0 * yari - 260.0, -260.0, 960.0 + 520.0, 1080.0 + 520.0).has_point(e)
-
 func _bag_cizgisi(s: Sovalye, r: Ruh, takim: int) -> void:
 	# Plan 8: ince parlak cizgi; gerildikce titrer ve rengi acilir
 	var a := ekran(s.u, s.v, s.z + 1.3)
@@ -553,19 +672,29 @@ func _isi_gostergesi(s: Sovalye, takim: int) -> void:
 	# Plan 10: sovalyenin basinin ustunde dunyaya bagli kucuk cubuk
 	if s.yandi:
 		return
-	var merkez := ekran(s.u, s.v, s.z + 2.45)
-	var genislik := 15
+	if s.diz_kalan > 0.0:
+		# sersemleme (plan 7.1): isi cubugu yerine basin ustunde donen yildiz halkasi
+		_sersemleme(s)
+		return
+	# basin (1,8 m x figur olcegi) 0,45 m ustunde; cubuk ekran pikselinde sabit boyda oldugundan
+	# olcek kuculse de en az ~90x13 px kalir (genislik 22 hucre = 90 px)
+	var merkez := ekran(s.u, s.v, s.z + 1.8 * oyun.denge.figur_olcegi + 0.45)
+	var genislik := 22
 	var oran: float = s.isi / oyun.denge.isi_ust_siniri
 	var dolu := int(round(oran * genislik))
 	var yanip := s.tutustu and fmod(oyun.zaman, 0.22) < 0.11
+	var ruh_b: Ruh = oyun.ruhlar[takim]
+	var kurtarilamaz: bool = s.tutustu and ruh_b.kurtarma_bekleme > s.tutusma_kalan
 	var sol := merkez + Vector2(-genislik * 0.5 * HUCRE.x - 10.0, -4.0)
 	draw_rect(Rect2(sol, Vector2(genislik * HUCRE.x + 20.0, HUCRE.y + 8.0)),
 			Color(0, 0, 0, 0.72 if s.tutustu else 0.5))
 	if s.tutustu:
 		var cc := Color("#ffd27a") if yanip else Color("#ff3a12")
+		if kurtarilamaz:
+			cc = Color("#8a8f98")      # ruhun kurtarma beklemesi tutusma suresinden uzun: gri cerceve
 		draw_rect(Rect2(sol, Vector2(genislik * HUCRE.x + 20.0, HUCRE.y + 8.0)), cc, false, 2.0)
 	for i in genislik:
-		var c: Color = Color("#2a2630")
+		var c: Color = Color("#5a4e58")
 		if i < dolu:
 			c = Color("#4aa8ff").lerp(Color("#ff3a16"), oran)
 		if s.tutustu:
@@ -574,27 +703,132 @@ func _isi_gostergesi(s: Sovalye, takim: int) -> void:
 		draw_char(yazi, yer + Vector2(0.3, _taban), "#" if i < dolu or s.tutustu else "-", BOY, c)
 	if s.tutustu:
 		var sayi := "ODUN YANIYOR  %.1f" % maxf(s.tutusma_kalan, 0.0)
+		if kurtarilamaz:
+			sayi += "  (ruh %.1f sn bekliyor)" % ruh_b.kurtarma_bekleme
 		var en := yazi.get_string_size(sayi, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		draw_rect(Rect2(merkez + Vector2(-en * 0.5 - 3.0, -22.0), Vector2(en + 6.0, 16.0)),
+				Color(0, 0, 0, 0.72))
 		draw_string(yazi, merkez + Vector2(-en * 0.5, -9.0), sayi, HORIZONTAL_ALIGNMENT_LEFT, -1, 13,
 				Color("#fff0b4") if yanip else Color("#ff6a2a"))
 	elif s.isi > oyun.denge.duman_esigi:
 		draw_string(yazi, merkez + Vector2(genislik * 0.5 * HUCRE.x + 2.0, _taban), "!",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#ff9a2a"))
 
+# Sersemleme: bas ustunde yatik elips uzerinde donen 5 yildiz, sari-beyaz, siyah konturlu hucrede.
+# Tutusmayla karismaz: tutusma kirmizi-turuncu, duman ve sayacli; bu sari-beyaz ve doner.
+func _sersemleme(s: Sovalye) -> void:
+	var fo: float = oyun.denge.figur_olcegi
+	var merkez := ekran(s.u, s.v, s.z + 1.8 * fo + 0.30)
+	var rx := maxf(0.42 * fo * _ol, 22.0)
+	var ry := rx * 0.5
+	var yanip := fmod(oyun.zaman, 0.3) < 0.15
+	for i in 5:
+		var a: float = oyun.zaman * 7.5 + float(i) * TAU / 5.0
+		var arka := sin(a) < 0.0                # elipsin ust yari: arkada, soluk
+		var p := merkez + Vector2(cos(a) * rx, sin(a) * ry)
+		var h := Vector2(floori(p.x / HUCRE.x), floori(p.y / HUCRE.y)) * HUCRE
+		var c := Color("#ffe27a") if (i % 2 == 0) != yanip else Color("#fff6c8")
+		if arka:
+			c.a = 0.6
+		var harf := "*" if i % 2 == 0 else "+"
+		draw_rect(Rect2(h - Vector2(1.0, 1.0), Vector2(HUCRE.x * 3.0 + 1.0, HUCRE.y * 3.2)), Color(0, 0, 0, 0.8 if not arka else 0.5))
+		draw_char(yazi, h + Vector2(0.0, HUCRE.y * 2.5), harf, 22, c)
+
+# Takim basina tek yazi yuvasi: ODUN YANIYOR stiliyle siyah zeminli, konturlu kisa yazi.
+func _yazilari_ciz() -> void:
+	for t in 2:
+		var yz = _yazilar[t]
+		if yz == null:
+			continue
+		var s: Sovalye = oyun.sovalyeler[t]
+		var yas: float = yz["t"] / yz["omur"]
+		var c: Color = yz["renk"]
+		var z: float = yz["z"]
+		var boy := 15
+		match yz["kip"]:
+			"yuksel":
+				z += yas * 0.9
+				c.a = 1.0 - yas * yas
+			"yanip":
+				if fmod(yz["t"], 0.2) > 0.1:
+					continue
+				boy = 24
+			_:
+				c.a = 1.0 if yas < 0.8 else (1.0 - yas) / 0.2
+		var p := ekran(s.u, s.v, s.z + z)
+		var en := yazi.get_string_size(yz["metin"], HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
+		var yer := Vector2(p.x - en * 0.5, p.y)
+		draw_rect(Rect2(yer + Vector2(-4.0, -boy), Vector2(en + 8.0, boy + 5.0)), Color(0, 0, 0, 0.65 * c.a))
+		draw_string_outline(yazi, yer, yz["metin"], HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 4, Color(0, 0, 0, c.a))
+		draw_string(yazi, yer, yz["metin"], HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
+
+# Ilk 5 sn tus ipuclari (plan 10): her karakterin ustunde; 5. sn'den sonra 0,5 sn'de solar.
+func _ipuclari() -> void:
+	if oyun.durum != "oyun" or oyun.zaman >= 5.5:
+		return
+	var a := clampf((5.5 - oyun.zaman) / 0.5, 0.0, 1.0)
+	var fo: float = oyun.denge.figur_olcegi
+	for t in 2:
+		var s: Sovalye = oyun.sovalyeler[t]
+		var r: Ruh = oyun.ruhlar[t]
+		if s.yandi:
+			continue
+		if _yazilar[t] != null:
+			continue    # tetik yazisi (SERSEMLEDI / KURTARDI! / BITTI) gorunurken o takimin ipucu etiketleri gizli
+		var tc: Color = Figur.TAKIM_RENGI[t].lerp(Color.WHITE, 0.45)
+		# sovalye: isi cubugunun (ve ODUN YANIYOR yazisinin) ustunde
+		var ps := ekran(s.u, s.v, s.z + 1.8 * fo + 0.45) + Vector2(0.0, -34.0)
+		var rs := _ipucu_yaz("Carpi sicra  Kare atil", ps, tc, a)
+		# ruh: kendi ustunde; sovalyenin 1,5 m dibindeyse 18 px yukari kayar
+		var pr := ekran(r.u, r.v, r.z + 0.9) + Vector2(0.0, -6.0)
+		var kutu := _ipucu_kutu("Carpi sondur  Kare ruzgar", pr)
+		while kutu.intersects(rs) and kutu.position.y > -200.0:
+			pr.y -= 4.0
+			kutu = _ipucu_kutu("Carpi sondur  Kare ruzgar", pr)
+		_ipucu_yaz("Carpi sondur  Kare ruzgar", pr, tc, a)
+
+func _ipucu_kutu(metin: String, p: Vector2) -> Rect2:
+	var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	return Rect2(p.x - en * 0.5 - 4.0, p.y - 14.0, en + 8.0, 19.0)
+
+func _ipucu_yaz(metin: String, p: Vector2, c: Color, a: float) -> Rect2:
+	var boy := 14
+	var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
+	var yer := Vector2(p.x - en * 0.5, p.y)
+	draw_rect(Rect2(yer + Vector2(-4.0, -boy), Vector2(en + 8.0, boy + 5.0)), Color(0, 0, 0, 0.62 * a))
+	c.a = a
+	draw_string(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
+	return _ipucu_kutu(metin, p)
+
 func _enerji_halkasi(r: Ruh, takim: int) -> void:
-	# Plan 10: ruhun cevresinde halka; dolunca parlar
-	var merkez := ekran(r.u, r.v, r.z + 0.25)
+	# Plan 10: ruhun cevresinde halka; dolunca parlar. Halka ruhun altinda, yerdeki izdusumunde durur
+	# ve takim halkasinin (0,36 m x figur olcegi) disinda kalir, yoksa ikisi ust uste biner.
+	var merkez := ekran(r.u, r.v, 0.0)
 	var oran: float = r.enerji / oyun.denge.enerji_ust_siniri
-	var n := 16
-	var yaricap := 13.0
+	var takim_px: float = 0.36 * oyun.denge.figur_olcegi * _ol
+	var yaricap := maxf(22.0 * 1.3, takim_px + 12.0)
 	var dolu: bool = oyun.denge.enerji_ust_siniri - r.enerji < 0.01
+	var n := clampi(int(yaricap * 0.5), 16, 40)
+	var flas: float = _enerji_flas[takim]
+	var beyaz: float = _enerji_beyaz[takim]
+	var kirmizi := flas > 0.0 and fmod(flas, 0.16) > 0.08     # Carpi'ye basildi ama enerji yetmiyor
+	var yanip := kirmizi or beyaz > 0.0 and fmod(beyaz, 0.08) > 0.03   # Kare'ye basildi ama enerji tam degil
+	var dt := get_process_delta_time()
+	_enerji_flas[takim] = maxf(0.0, flas - dt)
+	_enerji_beyaz[takim] = maxf(0.0, beyaz - dt)
 	for i in n:
 		var a := TAU * float(i) / float(n) - PI * 0.5
-		if float(i) / float(n) > oran:
+		if float(i) / float(n) > oran and not yanip:
 			continue
-		var yer := merkez + Vector2(cos(a) * yaricap * 1.3, sin(a) * yaricap * 0.62)
+		var yer := merkez + Vector2(cos(a) * yaricap, sin(a) * yaricap * 0.5)
 		var c: Color = Figur.TAKIM_RENGI[takim]
 		c = c.lerp(Color.WHITE, 0.6 if dolu else 0.15)
 		c.a = 0.95 if dolu else 0.6
+		if yanip:
+			if kirmizi:
+				c = Color("#ff5a3a") if float(i) / float(n) > oran else Color.WHITE
+			else:
+				c = Color.WHITE
+			c.a = 0.95
 		var h := Vector2(floori(yer.x / HUCRE.x), floori(yer.y / HUCRE.y)) * HUCRE
-		draw_char(yazi, h + Vector2(0.3, _taban), "@" if dolu else "*", BOY, c)
+		draw_char(yazi, h + Vector2(0.3, _taban), "@" if dolu or yanip else "*", BOY, c)

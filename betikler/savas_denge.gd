@@ -7,6 +7,8 @@ extends Resource
 # Konumlar arenanin merkezine gore metre: u, v (izometrik zemin), z yukseklik.
 # Ekranda sol = (-u, -v) yonu (mavi), sag = (+u, +v) yonu (kirmizi), yukari = (-u, +v).
 
+# Ortak karakter katmani (karakter_katmani.gd) odun/run hucrelerinde bu esige bakar; Son Savas'ta odun isisi yok, yalniz uyum icin.
+@export var duman_esigi := 60.0
 @export_group("Arena (dag tepesindeki tapinak terasi)")
 # Takim karari (12 Aralik): dag zirvesinde eski tapinak terasi, lav yok, kenar ucurum.
 # Teras siniri merkezden aciya bagli yaricap: sinir(a) = arena_yaricapi + harmonikler + kenar dilimi.

@@ -1,7 +1,7 @@
 extends SceneTree
 
-# Tur akisi, duraklatma, kol kopmasi, titresim, kisa duraksama, ses sinyalleri ve
-# bolunmus ekran kamerasi testi (kolsuz, ana sahne uzerinde). Calistirma:
+# Tur akisi, duraklatma, kol kopmasi, titresim, kisa duraksama, ses sinyalleri,
+# tetik olaylari (plan 2.8.1) ve tek ekran kamerasi testi (kolsuz, ana sahne uzerinde). Calistirma:
 #   Godot --headless --path . --script res://betikler/entegrasyon_testi.gd
 # Not: titresimin koldaki hissi olculemez; burada yalnizca kola giden istekler sayilir.
 
@@ -36,6 +36,7 @@ class KayitliGirdi extends Girdi:
 var hata := 0
 var sayac := {}
 var son_arg := {}
+var tum_arg := {}        # sinyal adi -> her yayilmanin argumanlari
 
 func _dogrula(ad: String, kosul: bool, ek := "") -> void:
 	if kosul:
@@ -44,9 +45,8 @@ func _dogrula(ad: String, kosul: bool, ek := "") -> void:
 		hata += 1
 		print("  [HATA] ", ad, "  ", ek)
 
-func _oyun(bolunmus: bool) -> Node:
+func _oyun() -> Node:
 	var d: Denge = load("res://betikler/denge.tres").duplicate()
-	d.bolunmus_ekran = bolunmus
 	var o: Node = load("res://sahneler/alev_diyari.tscn").instantiate()
 	o.denge = d
 	root.add_child(o)
@@ -57,7 +57,8 @@ func _oyun(bolunmus: bool) -> Node:
 		var ad: String = s["name"]
 		if ad in ["geri_sayim_degisti", "tur_basladi", "odun_isi_degisti", "odun_tutustu",
 				"odun_kurtarildi", "odun_yandi", "yeni_odun", "sondurdu", "enerji_yetersiz",
-				"ruzgar_verdi", "alev_birakti", "sunak_yandi", "sicradi", "indi", "atildi",
+				"ruzgar_verdi", "ruzgar_hazir_degil", "kopru_coktu", "gayzer_puskurdu",
+				"sunak_yandi", "sicradi", "indi", "atildi",
 				"takim_bitirdi", "takim_yandi", "tur_bitti", "duraklatildi_degisti"]:
 			o.connect(ad, _sinyal.bind(ad))
 	return o
@@ -68,6 +69,9 @@ func _sinyal(a = null, b = null, c = null) -> void:
 	var ad: String = args.pop_back()
 	sayac[ad] = sayac.get(ad, 0) + 1
 	son_arg[ad] = args
+	if not tum_arg.has(ad):
+		tum_arg[ad] = []
+	tum_arg[ad].append(args)
 
 func _kos(o: Node, sure: float) -> void:
 	for i in int(round(sure / DT)):
@@ -82,6 +86,7 @@ func _oyuna_gec(o: Node) -> void:
 func _sifirla_sayac() -> void:
 	sayac.clear()
 	son_arg.clear()
+	tum_arg.clear()
 
 func _initialize() -> void:
 	# sahne agaci ilk karede hazir; betik hatasinda asili kalmasin diye zaman asimi
@@ -90,10 +95,261 @@ func _initialize() -> void:
 		print("ZAMAN ASIMI: test yarida kaldi")
 		quit(1))
 
+# Taze oyun: geri sayim bitmis, lav cok geride.
+func _taze() -> Node:
+	var o := _oyun()
+	_oyuna_gec(o)
+	o.lav_v = -60.0
+	_sifirla_sayac()
+	return o
+
+# Sinyal yayilana kadar kare ilerletir; olay o karenin hemen sonunda denetlenir.
+func _olay_bekle(o: Node, sinyal: String, en_cok := 30) -> bool:
+	for i in en_cok:
+		o._process(DT)
+		if sayac.get(sinyal, 0) >= 1:
+			return true
+	return false
+
+func _olay_denetle(o: Node, ad: String, takim: int, sinyal: String, dur: float, sars: float, tam_sars := true) -> void:
+	var eslesen: Array = o.kare_olaylari.filter(func(x): return x["ad"] == ad and x["takim"] == takim)
+	_dogrula("%s: kare_olaylari'nda tam 1 kayit" % ad, eslesen.size() == 1, str(o.kare_olaylari))
+	_dogrula("%s: %s sinyali tam 1" % [ad, sinyal], sayac.get(sinyal, 0) == 1, str(sayac.get(sinyal, 0)))
+	if eslesen.size() == 1:
+		var og: Dictionary = eslesen[0]
+		_dogrula("%s: duraksama alani %.2f" % [ad, dur], absf(og["duraksama"] - dur) < 1e-6, str(og["duraksama"]))
+		if tam_sars:
+			_dogrula("%s: sarsinti alani %.1f" % [ad, sars], absf(og["sarsinti"] - sars) < 1e-6, str(og["sarsinti"]))
+		else:
+			_dogrula("%s: sarsinti %.1f ile %.1f arasinda" % [ad, sars * 0.5, sars],
+					og["sarsinti"] >= sars * 0.5 - 1e-6 and og["sarsinti"] <= sars + 1e-6, str(og["sarsinti"]))
+	if dur > 0.0:
+		_dogrula("%s: oyun duraksadi (>= %.2f)" % [ad, dur], o._duraksama >= dur - 1e-6, str(o._duraksama))
+	else:
+		_dogrula("%s: duraksama yok" % ad, o._duraksama == 0.0, str(o._duraksama))
+
+func _olay_testleri() -> void:
+	var o: Node
+	var d: Denge
+	var s: Sovalye
+	var r: Ruh
+
+	# tutustu
+	o = _taze()
+	d = o.denge
+	s = o.sovalyeler[0]
+	r = o.ruhlar[0]
+	s.v = 5.0
+	r.v = 5.0
+	s.isi = 100.0
+	s.tutustu = true
+	s.tutusma_kalan = d.tutusma_suresi
+	_olay_bekle(o, "odun_tutustu")
+	_olay_denetle(o, "tutustu", 0, "odun_tutustu", d.duraksama_tutusma, d.sarsinti_tutusma)
+
+	# yandi_odun
+	o = _taze()
+	d = o.denge
+	s = o.sovalyeler[0]
+	s.v = 5.0
+	s.isi = 100.0
+	s.tutustu = true
+	s.tutusma_kalan = 0.001
+	o._onceki[0]["tutustu"] = true
+	_olay_bekle(o, "odun_yandi")
+	_olay_denetle(o, "yandi_odun", 0, "odun_yandi", d.duraksama_yanma, d.sarsinti_yanma)
+	_dogrula("yandi_odun: sovalye sersemledi (diz_kalan > 0)", s.diz_kalan > 0.0 and s.durum == "diz", s.durum)
+
+	# kurtardi
+	o = _taze()
+	d = o.denge
+	s = o.sovalyeler[0]
+	r = o.ruhlar[0]
+	s.v = 5.0
+	s.isi = 100.0
+	s.tutustu = true
+	s.tutusma_kalan = d.tutusma_suresi
+	r.v = s.v
+	r.u = s.u
+	r.kurtarma_bekleme = 0.0
+	o._onceki[0]["tutustu"] = true
+	_bas(o, 1, "a")
+	_olay_bekle(o, "odun_kurtarildi")
+	_olay_denetle(o, "kurtardi", 0, "odun_kurtarildi", d.duraksama_kurtarma, d.sarsinti_kurtarma)
+	_dogrula("kurtardi: ruh.durum == kurtarma", r.durum == "kurtarma", r.durum)
+
+	# sondurdu
+	o = _taze()
+	d = o.denge
+	s = o.sovalyeler[0]
+	r = o.ruhlar[0]
+	s.v = 10.0
+	s.u = o.parkur.serit_u[0] + 3.0
+	r.v = 12.0
+	r.u = o.parkur.serit_u[0] - 2.0
+	r.enerji = d.enerji_ust_siniri
+	_bas(o, 1, "a")
+	_olay_bekle(o, "sondurdu")
+	_olay_denetle(o, "sondurdu", 0, "sondurdu", 0.0, d.sarsinti_sondurme)
+	_dogrula("sondurdu: ruh.durum == sondurme", r.durum == "sondurme", r.durum)
+
+	# enerji_yetmedi
+	o = _taze()
+	d = o.denge
+	o.ruhlar[0].enerji = 0.0
+	_bas(o, 1, "a")
+	_olay_bekle(o, "enerji_yetersiz")
+	_olay_denetle(o, "enerji_yetmedi", 0, "enerji_yetersiz", 0.0, 0.0)
+
+	# ruzgar_hazir_degil
+	o = _taze()
+	o.ruhlar[0].enerji = 40.0
+	_bas(o, 1, "b")
+	_olay_bekle(o, "ruzgar_hazir_degil")
+	_olay_denetle(o, "ruzgar_hazir_degil", 0, "ruzgar_hazir_degil", 0.0, 0.0)
+	_dogrula("ruzgar_hazir_degil: enerji_yetersiz sinyali yok", sayac.get("enerji_yetersiz", 0) == 0)
+
+	# sunak
+	o = _taze()
+	d = o.denge
+	s = o.sovalyeler[0]
+	s.v = 79.8
+	s.onceki_v = 79.8
+	s.u = o.parkur.serit_u[0]
+	o.girdiler[0]._yon = Vector2(0.0, -1.0)
+	_olay_bekle(o, "sunak_yandi")
+	_olay_denetle(o, "sunak", 0, "sunak_yandi", 0.0, 0.0)
+
+	# bitis
+	o = _taze()
+	d = o.denge
+	s = o.sovalyeler[0]
+	s.v = 239.8
+	s.onceki_v = 239.8
+	s.u = o.parkur.serit_u[0]
+	o.girdiler[0]._yon = Vector2(0.0, -1.0)
+	_olay_bekle(o, "takim_bitirdi")
+	var bitis_kare: Array = o.kare_olaylari.filter(func(x): return x["ad"] == "bitis")
+	_dogrula("bitis: kare_olaylari'nda tam 1 kayit", bitis_kare.size() == 1, str(o.kare_olaylari))
+	_dogrula("bitis: takim_bitirdi tam 1", sayac.get("takim_bitirdi", 0) == 1)
+	if bitis_kare.size() == 1:
+		_dogrula("bitis: duraksama %.2f sarsinti 0" % d.duraksama_bitis,
+				absf(bitis_kare[0]["duraksama"] - d.duraksama_bitis) < 1e-6 and bitis_kare[0]["sarsinti"] == 0.0)
+	# bitis + son sunak ayni karede: duraksamalar toplanmaz (sunak 0, bitis 0,15 -> 0,15)
+	var sunak_kare: Array = o.kare_olaylari.filter(func(x): return x["ad"] == "sunak")
+	_dogrula("bitis + sunak ayni karede", sunak_kare.size() == 1, str(o.kare_olaylari))
+	_dogrula("ust uste olaylarda duraksama maks (0,15), toplam degil", absf(o._duraksama - d.duraksama_bitis) < 1e-6,
+			str(o._duraksama))
+
+	# lavda_yandi
+	o = _taze()
+	d = o.denge
+	s = o.sovalyeler[0]
+	s.v = 5.0
+	o.sovalyeler[1].v = 20.0           # kirmizi lavin onunde kalsin
+	o.lav_v = s.v + 0.5
+	_olay_bekle(o, "takim_yandi")
+	_olay_denetle(o, "lavda_yandi", 0, "takim_yandi", d.duraksama_lav, d.sarsinti_lav)
+
+	# diz cokmus (sersemlemis) sovalyeyi lav gecerse ayni karede yanar (plan 2.5: degdigi an yanar)
+	o = _taze()
+	d = o.denge
+	s = o.sovalyeler[0]
+	s.v = 5.0
+	s.diz_kalan = 2.0
+	s.durum = "diz"
+	o.sovalyeler[1].v = 20.0
+	o.lav_v = s.v + 0.5
+	o._process(DT)
+	_dogrula("diz sirasinda lav gecince ayni karede yandi=true, durum olum",
+			s.yandi and s.durum == "olum", "%s %s" % [s.yandi, s.durum])
+	_dogrula("diz sirasinda lav: takim_yandi ve 'lavda_yandi' AYNI karede",
+			sayac.get("takim_yandi", 0) == 1
+			and o.kare_olaylari.any(func(x): return x["ad"] == "lavda_yandi" and x["takim"] == 0), str(o.kare_olaylari))
+
+	# tutustu + lav ayni karede: duraksama maks(0.10, 0.10)
+	o = _taze()
+	d = o.denge
+	s = o.sovalyeler[1]
+	s.v = 5.0
+	s.isi = 100.0
+	s.tutustu = true
+	s.tutusma_kalan = d.tutusma_suresi
+	s.v = 20.0
+	o.sovalyeler[0].v = 5.0            # mavi lavda yanar, kirmizi ayni karede tutusur
+	o.lav_v = 5.5
+	o._process(DT)
+	_dogrula("tutustu ve lavda_yandi ayni karede kaydedildi",
+			o.kare_olaylari.any(func(x): return x["ad"] == "tutustu" and x["takim"] == 1)
+			and o.kare_olaylari.any(func(x): return x["ad"] == "lavda_yandi" and x["takim"] == 0), str(o.kare_olaylari))
+	_dogrula("tutustu ve lav ayni karede: duraksama maks = %.2f (toplam degil)" % maxf(d.duraksama_tutusma, d.duraksama_lav),
+			absf(o._duraksama - maxf(d.duraksama_tutusma, d.duraksama_lav)) < 1e-6, str(o._duraksama))
+
+	# kopru_coktu: sovalye 3,5 m otede, mesafeye gore olceklenir
+	o = _taze()
+	d = o.denge
+	s = o.sovalyeler[0]
+	var kopru: Engel = null
+	for e in o.parkur.engeller:
+		if e.tur == Engel.Tur.KOPRU and absf(e.v - 60.0) < 0.1:
+			kopru = e
+	kopru.kopru_sayac[0] = d.kopru_cokme_suresi - DT * 0.5
+	s.v = 63.5
+	s.u = o.parkur.serit_u[0]
+	var kuzak := absf(kopru.v - s.v)
+	var kguc := 1.0 - kuzak / d.tetik_olay_menzili
+	_olay_bekle(o, "kopru_coktu")
+	_olay_denetle(o, "kopru_coktu", 0, "kopru_coktu", 0.0, d.sarsinti_kopru * (0.5 + 0.5 * kguc))
+	_dogrula("kopru_coktu: rakip takima olay gitmedi (uzak)", o.kare_olaylari.filter(func(x): return x["takim"] == 1).is_empty())
+
+	# gayzer: puskurme aninda
+	o = _taze()
+	d = o.denge
+	s = o.sovalyeler[0]
+	var gz: Engel = null
+	for e in o.parkur.engeller:
+		if e.tur == Engel.Tur.GAYZER and absf(e.v - 36.0) < 0.1:
+			gz = e
+	gz.faz = d.gayzer_uyari - DT * 0.5
+	s.v = 33.0
+	s.u = o.parkur.serit_u[0]
+	var gguc := 1.0 - absf(gz.v - s.v) / d.tetik_olay_menzili
+	_olay_bekle(o, "gayzer_puskurdu")
+	_olay_denetle(o, "gayzer", 0, "gayzer_puskurdu", 0.0, d.sarsinti_gayzer * (0.5 + 0.5 * gguc))
+
+	# uzaktaki gayzer spam yapmaz
+	o = _taze()
+	d = o.denge
+	gz = null
+	for e in o.parkur.engeller:
+		if e.tur == Engel.Tur.GAYZER and absf(e.v - 36.0) < 0.1:
+			gz = e
+	gz.faz = d.gayzer_uyari - DT * 0.5
+	o.sovalyeler[0].v = 5.0
+	o.sovalyeler[1].v = 5.0
+	for i in 6:
+		o._process(DT)
+	_dogrula("14 m'den uzaktaki gayzer olay uretmedi", sayac.get("gayzer_puskurdu", 0) == 0)
+
+	# donuk karede olay tekrar etmez
+	o = _taze()
+	d = o.denge
+	s = o.sovalyeler[0]
+	s.v = 5.0
+	s.isi = 100.0
+	s.tutustu = true
+	s.tutusma_kalan = d.tutusma_suresi
+	o._process(DT)
+	var ilk: int = o.kare_olaylari.size()
+	o._process(DT)                       # duraksama: donuk kare
+	_dogrula("tutustu: ilk karede olay var, donuk karede kare_olaylari bos", ilk >= 1 and o.kare_olaylari.is_empty(),
+			"%d / %d" % [ilk, o.kare_olaylari.size()])
+
+
 func _calis() -> void:
 	# ------------------------------------------------------------------
 	print("1) Geri sayim ve tur basi sinyalleri")
-	var o := _oyun(true)
+	var o := _oyun()
 	o.sahte_kollar = [0, 1]          # gelistirici 2 kolla deniyor
 	_kos(o, 3.1)
 	_dogrula("geri_sayim_degisti 3 kez (3,2,1)", sayac.get("geri_sayim_degisti", 0) == 3,
@@ -113,7 +369,7 @@ func _calis() -> void:
 	_kos(o, 0.5)
 	_dogrula("duraklatilmisken zaman ilerlemez", is_equal_approx(o.zaman, z0))
 	o.duraklat(false)
-	var o2 := _oyun(true)
+	var o2 := _oyun()
 	_bas(o2, 3, "options")
 	_kos(o2, DT)
 	_dogrula("geri sayimda Options duraklatmaz", not o2.duraklatildi)
@@ -144,7 +400,7 @@ func _calis() -> void:
 
 	# ------------------------------------------------------------------
 	print("4) Titresim: tutusma kesik kesik, sovalye ve ruh; kurtarinca kesilir")
-	var o3 := _oyun(true)
+	var o3 := _oyun()
 	o3.sahte_kollar = [0, 1, 2, 3]
 	_oyuna_gec(o3)
 	var s: Sovalye = o3.sovalyeler[0]
@@ -186,12 +442,21 @@ func _calis() -> void:
 	_dogrula("sovalye koluna guclu titresim gitti", guclu >= 5, "%d istek" % guclu)
 	_dogrula("ruh koluna guclu titresim gitti", g1.titresimler.filter(func(x): return x[1] >= 0.99).size() >= 5)
 	var durdur_once := g0.durdurma
+	var tit_once := [g0.titresimler.size(), g1.titresimler.size()]
 	_bas(o3, 1, "a")                  # ruh odunu kurtarir
 	_kos(o3, DT * 2)
 	_dogrula("kurtarildi", not s.tutustu and sayac.get("odun_kurtarildi", 0) == 1)
 	_dogrula("kurtarilinca tutusma titresimi kesildi",
 			not o3.titresim.son_istek.has(0) and not o3.titresim.son_istek.has(1),
 			"durdurma %d -> %d" % [durdur_once, g0.durdurma])
+
+	# kurtarma: iki kola cift kisa vurus (0,09 sn), arada ara
+	_kos(o3, 0.3)
+	for kol in [0, 1]:
+		var gk: KayitliGirdi = o3.girdiler[kol]
+		var vurus := gk.titresimler.slice(tit_once[kol]).filter(
+				func(x): return absf(x[0] - 0.5) < 0.001 and absf(x[1] - 0.8) < 0.001 and absf(x[2] - 0.09) < 0.001)
+		_dogrula("kurtarma: kol %d cift vurus (0.5, 0.8, 0.09) x2" % kol, vurus.size() == 2, str(gk.titresimler.slice(-4)))
 
 	print("5) Titresim: lav yakinken sovalye, mesafe azaldikca artar")
 	o3.zaman = maxf(o3.zaman, o3.denge.lav_gecikmesi)
@@ -225,16 +490,27 @@ func _calis() -> void:
 	o3.duraklat(false)
 	_kos(o3, 0.3)
 	_dogrula("devam edince lav titresimi geri geldi", o3.titresim.son_istek.has(0))
+	var ol0: Array = o3.girdiler[0].titresimler.duplicate()
+	var ol1: Array = o3.girdiler[1].titresimler.duplicate()
 	o3.lav_v = s.v + 0.5               # mavi lavda yanar
-	_kos(o3, 0.3)
+	o3._process(DT)
+	var yeni0: Array = o3.girdiler[0].titresimler.slice(ol0.size())
+	var yeni1: Array = o3.girdiler[1].titresimler.slice(ol1.size())
+	_dogrula("lavda yanma: iki kola da (1.0, 1.0, 0.3) olum vurusu gitti",
+			yeni0.any(func(x): return absf(x[0] - 1.0) < 0.001 and absf(x[1] - 1.0) < 0.001 and absf(x[2] - 0.3) < 0.001) \
+			and yeni1.any(func(x): return absf(x[0] - 1.0) < 0.001 and absf(x[1] - 1.0) < 0.001 and absf(x[2] - 0.3) < 0.001), "%s / %s" % [str(yeni0), str(yeni1)])
+	_kos(o3, 0.35)
 	_dogrula("mavi yandi", s.yandi and sayac.get("takim_yandi", 0) == 1)
+	_dogrula("olum vurusu bitince iki kol titresim_acik false ve istek yok",
+			not o3.girdiler[0].titresim_acik and not o3.girdiler[1].titresim_acik
+			and not o3.titresim.son_istek.has(0) and not o3.titresim.son_istek.has(1))
 	_dogrula("yanan takimin iki kolu da kapali",
 			not o3.girdiler[0].titresim_acik and not o3.girdiler[1].titresim_acik)
 	_dogrula("rakip takimin kollari acik", o3.girdiler[2].titresim_acik and o3.girdiler[3].titresim_acik)
 
 	# ------------------------------------------------------------------
 	print("7) Kisa duraksama (hit-stop)")
-	var o4 := _oyun(true)
+	var o4 := _oyun()
 	_oyuna_gec(o4)
 	var s4: Sovalye = o4.sovalyeler[1]
 	s4.v = 5.0
@@ -258,10 +534,10 @@ func _calis() -> void:
 	_dogrula("~0,1 sn surdu (6 kare)", kare >= 5 and kare <= 7, "%d kare" % kare)
 	o4._process(DT)
 	_dogrula("sonra kendiliginden devam etti", o4.zaman > zt)
-	o4.duraksat()
+	o4.duraksat(0.1)
 	o4.duraklat(true)
 	_dogrula("duraklatma duraksamayi iptal eder", not o4.duraksiyor())
-	o4.duraksat()
+	o4.duraksat(0.1)
 	_dogrula("duraklatilmisken duraksama baslamaz", not o4.duraksiyor())
 	o4.duraklat(false)
 	o4.lav_v = o4.sovalyeler[0].v + 0.5
@@ -271,7 +547,7 @@ func _calis() -> void:
 	# ------------------------------------------------------------------
 	print("8) Ses sinyalleri")
 	_sifirla_sayac()
-	var o5 := _oyun(true)
+	var o5 := _oyun()
 	_oyuna_gec(o5)
 	var s5: Sovalye = o5.sovalyeler[0]
 	var r5: Ruh = o5.ruhlar[0]
@@ -298,19 +574,17 @@ func _calis() -> void:
 	r5.enerji = 0.0
 	_bas(o5, 1, "a")
 	_kos(o5, DT)
-	_dogrula("enerji_yetersiz", sayac.get("enerji_yetersiz", 0) == 1)
+	_dogrula("enerji_yetersiz (Carpi, enerji < sondurme)", sayac.get("enerji_yetersiz", 0) == 1)
+	r5.enerji = 50.0
+	_bas(o5, 1, "b")
+	_kos(o5, DT)
+	_dogrula("Kare, enerji 50: ruzgar_hazir_degil 1, enerji_yetersiz hala 1",
+			sayac.get("ruzgar_hazir_degil", 0) == 1 and sayac.get("enerji_yetersiz", 0) == 1,
+			"%d / %d" % [sayac.get("ruzgar_hazir_degil", 0), sayac.get("enerji_yetersiz", 0)])
 	r5.enerji = o5.denge.enerji_ust_siniri
 	_bas(o5, 1, "b")
 	_kos(o5, DT)
 	_dogrula("ruzgar_verdi", sayac.get("ruzgar_verdi", 0) == 1)
-	# ruh tasidigi koru rakip seride birakir
-	r5.tasiyor = true
-	r5.tasima_kalan = 5.0
-	r5.u = o5.parkur.serit_u[1] - 2.0
-	r5.v = s5.v
-	_bas(o5, 1, "r2")
-	_kos(o5, DT)
-	_dogrula("alev_birakti", sayac.get("alev_birakti", 0) == 1)
 	# odun tutusur, kurtarilmaz: yanar, diz coker, yeni odun
 	s5.isi = 100.0
 	s5.tutustu = true
@@ -322,8 +596,8 @@ func _calis() -> void:
 	_dogrula("odun_kurtarildi yok", sayac.get("odun_kurtarildi", 0) == 0)
 	_kos(o5, o5.denge.yeni_odun_beklemesi + 0.2)
 	_dogrula("yeni_odun", sayac.get("yeni_odun", 0) == 1)
-	# sunak ve bitis
-	s5.isi = 0.0
+	# sunak ve bitis (sunaktan once isi 60: gecince 0 olmali; onceden 0 kurulu oldugu icin hicbir sey dogrulamiyordu)
+	s5.isi = 60.0
 	s5.u = o5.parkur.serit_u[0]
 	s5.v = 79.8
 	r5.u = s5.u
@@ -332,6 +606,7 @@ func _calis() -> void:
 	_kos(o5, 0.2)
 	_dogrula("sunak_yandi(0, 0)", sayac.get("sunak_yandi", 0) == 1 and son_arg.get("sunak_yandi", []) == [0, 0],
 			str(son_arg.get("sunak_yandi", [])))
+	_dogrula("sunaktan gecince odun isisi sifirlandi (60 -> 0)", s5.isi == 0.0, "isi=%.1f" % s5.isi)
 	s5.v = 239.8
 	r5.v = s5.v
 	_kos(o5, 0.2)
@@ -342,102 +617,81 @@ func _calis() -> void:
 	_dogrula("takim_yandi(1)", sayac.get("takim_yandi", 0) == 1 and son_arg.get("takim_yandi", []) == [1])
 	_dogrula("tur_bitti(puanlar)", sayac.get("tur_bitti", 0) == 1 and son_arg.get("tur_bitti", [[]])[0] == o5.puan,
 			str(son_arg.get("tur_bitti", [])))
+	_dogrula("puanlar: bitiren 5, yanan 0 (plan 2.7)", o5.puan == [5, 0], str(o5.puan))
 	var sayi_once: int = sayac.get("sondurdu", 0) + sayac.get("odun_isi_degisti", 0)
 	_kos(o5, 0.5)
 	_dogrula("tur bittikten sonra olay sinyali yok",
 			sayac.get("sondurdu", 0) + sayac.get("odun_isi_degisti", 0) == sayi_once)
 
 	# ------------------------------------------------------------------
-	print("9) Bolunmus ekran kamerasi: her yari kendi sovalyesini (ve ruhunu) kadrajda tutar")
-	var o6 := _oyun(true)
-	_oyuna_gec(o6)
-	o6.duraklat(true)                  # simulasyon dursun, kamera calisir
-	var durumlar := [
-		["ayni hiza v=40", 40.0, 40.0, false],
-		["mavi 20 m onde", 60.0, 40.0, false],
-		["kirmizi 32 m onde", 100.0, 132.0, false],
-		["mavi ruh rakip seritte", 30.0, 30.0, true],
-		["basta v=0", 0.0, 0.0, false],
-		["bitiste v=240", 240.0, 236.0, false],
-	]
-	for dd in durumlar:
+	print("8b) Sonuc kenar durumlari (Denetim #01 karar 7: beraberlik 5-5 / 1-1)")
+	_sifirla_sayac()
+	var ok1 := _oyun()
+	_oyuna_gec(ok1)
+	ok1.lav_v = -60.0
+	for t in 2:
+		ok1.sovalyeler[t].v = 239.9
+		ok1.sovalyeler[t].onceki_v = 239.9
+		ok1.sovalyeler[t].u = ok1.parkur.serit_u[t]
+		ok1.ruhlar[t].v = 239.9
+		ok1.ruhlar[t].u = ok1.parkur.serit_u[t]
+		ok1.girdiler[t * 2]._yon = Vector2(0.0, -1.0)
+	_kos(ok1, 0.2)
+	_dogrula("ayni karede bitis: sonuc ekrani acildi", ok1.durum == "sonuc", ok1.durum)
+	_dogrula("ayni karede bitis: puan [5, 5]", ok1.puan == [5, 5], str(ok1.puan))
+	_dogrula("ayni karede bitis: metin", ok1.sonuc_metni == "Iki takim ayni anda vardi", ok1.sonuc_metni)
+	_dogrula("takim_bitirdi iki kez, ikisi de sira 1",
+			sayac.get("takim_bitirdi", 0) == 2 and tum_arg.get("takim_bitirdi", []).has([0, 1])
+			and tum_arg.get("takim_bitirdi", []).has([1, 1]), str(tum_arg.get("takim_bitirdi", [])))
+	# 0,1 sn farkla bitis (0,5 m = 0,1 sn): once biten 5, sonraki 2; takas edilince tersi
+	for once in [0, 1]:
+		var ob := _oyun()
+		_oyuna_gec(ob)
+		ob.lav_v = -60.0
 		for t in 2:
-			o6.sovalyeler[t].v = dd[1 + t]
-			o6.sovalyeler[t].u = o6.parkur.serit_u[t]
-			o6.ruhlar[t].v = dd[1 + t] - 1.5
-			o6.ruhlar[t].u = o6.parkur.serit_u[t]
-		if dd[3]:
-			o6.ruhlar[0].u = o6.parkur.serit_u[1] - 1.0
-			o6.ruhlar[0].v = o6.sovalyeler[0].v + 2.0
-			o6.sovalyeler[0].u = o6.parkur.serit_u[0] + 3.0
-		o6.lav_v = minf(dd[1], dd[2]) - 12.0
-		_kos(o6, 2.0)
-		var ek := ""
-		var iyi := true
+			var v0 := 239.9 if t == once else 239.4
+			ob.sovalyeler[t].v = v0
+			ob.sovalyeler[t].onceki_v = v0
+			ob.sovalyeler[t].u = ob.parkur.serit_u[t]
+			ob.ruhlar[t].v = v0
+			ob.ruhlar[t].u = ob.parkur.serit_u[t]
+			ob.girdiler[t * 2]._yon = Vector2(0.0, -1.0)
+		_kos(ob, 0.4)
+		var beklenen := [5, 2] if once == 0 else [2, 5]
+		_dogrula("%s 0,1 sn once biterse puan %s" % ["mavi" if once == 0 else "kirmizi", str(beklenen)],
+				ob.durum == "sonuc" and ob.puan == beklenen, "%s %s" % [ob.durum, str(ob.puan)])
+	var ok2 := _oyun()
+	_oyuna_gec(ok2)
+	for t in 2:
+		ok2.sovalyeler[t].v = 50.0
+		ok2.sovalyeler[t].onceki_v = 50.0
+		ok2.sovalyeler[t].u = ok2.parkur.serit_u[t]
+	ok2.lav_v = 60.0
+	_kos(ok2, 0.2)
+	_dogrula("ayni yerde yanis: sonuc ekrani acildi", ok2.durum == "sonuc", ok2.durum)
+	_dogrula("ayni yerde yanis: puan [1, 1]", ok2.puan == [1, 1], str(ok2.puan))
+	for once in [0, 1]:
+		var oy := _oyun()
+		_oyuna_gec(oy)
+		oy.sovalyeler[once].v = 52.0
+		oy.sovalyeler[once].onceki_v = 52.0
+		oy.sovalyeler[1 - once].v = 50.0
+		oy.sovalyeler[1 - once].onceki_v = 50.0
 		for t in 2:
-			var ol: float = o6.yari_olcek[t]
-			var kp: Vector2 = o6.yari_kam_px[t]
-			var yari := Rect2(960.0 * t, 0.0, 960.0, 1080.0)
-			for kim in [o6.sovalyeler[t], o6.ruhlar[t]]:
-				var ayak: Vector2 = o6._izdusum(kim.u, kim.v, 0.0) * ol - kp
-				var bas: Vector2 = o6._izdusum(kim.u, kim.v, 2.2) * ol - kp
-				if not (yari.grow(-20.0).has_point(ayak) and yari.grow(-20.0).has_point(bas)):
-					iyi = false
-					ek += " t%d %s disarda %s" % [t, "sovalye" if kim is Sovalye else "ruh", str(ayak)]
-			if kp != kp.round():
-				iyi = false
-				ek += " kam_px tam sayi degil"
-			ek += " olcek%d=%.1f" % [t, ol]
-		_dogrula(dd[0], iyi, ek)
-	# (12 Aralik: tek ekran da yakinlasti; bolunmus ekran artik kendi sinirlarina gore denetlenir)
-	_dogrula("olcek bolunmus ekran sinirlari icinde",
-			o6.yari_olcek[0] >= o6.denge.bolunmus_uzak - 0.01 and o6.yari_olcek[0] <= o6.denge.bolunmus_yakin + 0.01,
-			"%.1f" % o6.yari_olcek[0])
-	# lav yakin: yari uzaklasir, lav kadraja girer
-	o6.zaman = o6.denge.lav_gecikmesi + 1.0
-	o6.sovalyeler[1].v = 100.0
-	o6.ruhlar[1].v = 99.0
-	o6.lav_v = 92.0
-	_kos(o6, 2.0)
-	var lav_px: Vector2 = o6._izdusum(o6.sovalyeler[1].u, o6.lav_v, 0.0) * o6.yari_olcek[1] - o6.yari_kam_px[1]
-	_dogrula("lav 8 m gerideyken kirmizi yarida gorunur", Rect2(960, 0, 960, 1080).has_point(lav_px),
-			"lav %s olcek %.1f" % [str(lav_px), o6.yari_olcek[1]])
-	# yanan takimin yarisi sovalyenin kaldigi yeri gosterir
-	o6.sovalyeler[0].yandi = true
-	o6.sovalyeler[0].v = 50.0
-	o6.ruhlar[0].v = 80.0
-	_kos(o6, 2.0)
-	var yp: Vector2 = o6._izdusum(o6.sovalyeler[0].u, 50.0, 0.0) * o6.yari_olcek[0] - o6.yari_kam_px[0]
-	_dogrula("yanan mavinin yarisi kaldigi yeri gosterir", Rect2(0, 0, 960, 1080).grow(-40.0).has_point(yp), str(yp))
-	# sarsinti yari bazinda
-	o6.sovalyeler[0].yandi = false
-	_kos(o6, 2.0)                      # kadraj yeni yere otursun
-	o6._sars(1, 8.0)
-	var once0: Vector2 = o6.yari_kam_px[0]
-	var once1: Vector2 = o6.yari_kam_px[1]
-	o6.zaman += 0.37
-	o6._kamera(DT)
-	_dogrula("sarsinti yalnizca kendi yarisini oynatir",
-			o6.yari_kam_px[0].distance_to(once0) < 1.5 and o6.yari_kam_px[1].distance_to(once1) >= 1.0,
-			"%s / %s" % [str(o6.yari_kam_px[0] - once0), str(o6.yari_kam_px[1] - once1)])
-	_dogrula("iki zemin dikdortgeni toplam 1920x1080, ayri malzeme",
-			o6._zeminler.size() == 2 and o6._zeminler[0].size + Vector2(o6._zeminler[1].size.x, 0.0) == Vector2(1920, 2160) - Vector2(0, 1080)
-			and o6._malzemeler[0] != o6._malzemeler[1])
-
-	print("10) bolunmus_ekran=false: tek ekran aynen")
-	var o7 := _oyun(false)
-	_oyuna_gec(o7)
-	_kos(o7, 1.0)
-	_dogrula("tek zemin 1920x1080, tek karakter katmani",
-			o7._zeminler.size() == 1 and o7._zeminler[0].size == Vector2(1920, 1080) and o7._katmanlar.size() == 1)
-	_dogrula("tek ekran olcegi kamera_yakin ile sinirli",
-			o7.olcek <= o7.denge.kamera_yakin + 0.01, "%.1f" % o7.olcek)
-	var varsayilan: Denge = load("res://betikler/denge.tres")
-	_dogrula("varsayilan: bolunmus ekran kapali", not varsayilan.bolunmus_ekran)
+			oy.sovalyeler[t].u = oy.parkur.serit_u[t]
+		oy.lav_v = 60.0
+		_kos(oy, 0.2)
+		var bek := [1, 0] if once == 0 else [0, 1]
+		_dogrula("%s 2 m onde yanarsa puan %s" % ["mavi" if once == 0 else "kirmizi", str(bek)],
+				oy.durum == "sonuc" and oy.puan == bek, str(oy.puan))
 
 	# ------------------------------------------------------------------
-	print("11) Tek ekran kamerasi: iki sovalye ve ruhlari kadrajda, olabildigince yakin")
-	var o8 := _oyun(false)
+	print("9) Tetik olaylari (plan 2.8.1): kare_olaylari + sinyal + duraksama + sarsinti")
+	_olay_testleri()
+
+	# ------------------------------------------------------------------
+	print("10) Tek ekran kamerasi: iki sovalye ve ruhlari kadrajda, olabildigince yakin")
+	var o8 := _oyun()
 	_oyuna_gec(o8)
 	o8.duraklat(true)                  # simulasyon dursun, kamera calisir
 	var alan: Rect2 = o8.TEK_ALAN
@@ -505,7 +759,7 @@ func _calis() -> void:
 	var lav_ekran: Vector2 = o8._izdusum(o8.sovalyeler[1].u, o8.lav_v, 0.0) * o8.olcek - o8.kam_px
 	_dogrula("lav 6 m gerideyken kadrajda", ekran.has_point(lav_ekran), "%s olcek %.1f" % [str(lav_ekran.round()), o8.olcek])
 
-	print("12) Tek ekran kamerasi: ani ziplama ve titreme yok")
+	print("11) Tek ekran kamerasi: ani ziplama ve titreme yok")
 	# fark 0'dan 24 m'ye 8 m/sn ile acilir (atilma hizinda), sonra kapanir; her kare olculur
 	o8.zaman = 0.0
 	o8.lav_v = 0.0
@@ -560,7 +814,7 @@ func _calis() -> void:
 		print("TUM TESTLER GECTI")
 	else:
 		print("%d TEST BASARISIZ" % hata)
-	# sahneleri birakip bir kare bekle (yarim kalan atlas cizimleri temizlensin), sonra cik
+	# sahneleri kaldirip bir kare bekle (yarim kalan atlas cizimleri temizlensin), sonra cik
 	for c in root.get_children():
 		c.queue_free()
 	await process_frame

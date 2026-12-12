@@ -76,8 +76,6 @@ func _ready() -> void:
 	_baglan("sondurdu", func(t): _cal(&"sondurme", t))
 	_baglan("enerji_yetersiz", func(t): _cal(&"enerji_yetersiz", t))
 	_baglan("ruzgar_verdi", func(t): _cal(&"ruh_ruzgari", t))
-	# Varsayim: rakip seride birakilan alev, o seritte alevin yeniden yanma sesiyle duyulur.
-	_baglan("alev_birakti", func(t): _cal(&"alev_yeniden_yandi", 1 - t))
 	_baglan("sunak_yandi", func(t, _sira): _cal(&"sunak_yandi", t))
 	_baglan("sicradi", func(t): _cal(&"sicrama", t))
 	_baglan("indi", func(t): _cal(&"inis", t))
@@ -215,14 +213,10 @@ func _oyun_sesleri(dt: float) -> void:
 
 
 func _sovalye(t: int, s, parkur, denge: Denge, dt: float) -> void:
-	# odunu sarma / acma
-	if s.sarili != _sarili[t]:
-		_sarili[t] = s.sarili
-		_cal(&"odunu_sarma" if s.sarili else &"odunu_acma", t)
-
+	# odunu sarma R2 ile birlikte kaldirildi (12 Aralik Ali karari); sesleri bankada duruyor.
 	# adimlar: kopruda tahta, digerinde tas
 	var no := int(floor(s.adim / ADIM_ARALIK))
-	var kosuyor: bool = (s.durum == "kosu" or s.durum == "sarili_kosu") and s.z <= 0.0
+	var kosuyor: bool = s.durum == "kosu" and s.z <= 0.0
 	if kosuyor and no > _adim_no[t]:
 		var koprude := false
 		for e in parkur.engeller:
@@ -237,8 +231,6 @@ func _sovalye(t: int, s, parkur, denge: Denge, dt: float) -> void:
 	var yanik := false
 	var sicak := false
 	for e in parkur.engeller:
-		if e.sadece_serit >= 0 and e.sadece_serit != t:
-			continue
 		if e.isi_orani(t, parkur.serit_u[t], s.u, s.v, s.z, denge) > 0.0:
 			if e.tur == Engel.Tur.KIZGIN_ZEMIN:
 				sicak = true
@@ -279,8 +271,6 @@ func _engeller(t: int, s, parkur, denge: Denge, dongu := true) -> void:
 	var duvar := INF     # sonmemis en yakin alev duvari (m)
 	var top := INF       # sonmemis en yakin ates topu (m)
 	for e in parkur.engeller:
-		if e.sadece_serit >= 0 and e.sadece_serit != t:
-			continue
 		var anahtar: int = e.get_instance_id() * 2 + t
 		var dur: float = e.durum(t, denge)
 		var onceki: float = _engel_onceki.get(anahtar, dur)

@@ -19,7 +19,7 @@ func _init(p_takim: int, p_sira: int, p_u: float, p_v: float) -> void:
 	v = p_v
 
 # Golem yakalayinca: muhur yeniden kapanir, vuruslar sifirlanir.
-func kapat() -> void:
+func kapat(p_parlama: float = 0.6) -> void:
 	kirik = false
 	vurus = 0
-	parlama = 0.6
+	parlama = p_parlama
