@@ -420,8 +420,10 @@ func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: 
 	for uz in uzuvlar:
 		var a: Vector3 = uz["a"]
 		var b: Vector3 = uz["b"]
-		var da := (a.y * f.x + a.x * p.x) - (a.y * f.y + a.x * p.y)
-		var db := (b.y * f.x + b.x * p.x) - (b.y * f.y + b.x * p.y)
+		# 'on': siralamada uzvu kendi ileri yonunde one alir (or. migfer yarigi; arkadan bakinca gizlenir)
+		var on: float = uz.get("on", 0.0)
+		var da := ((a.y + on) * f.x + a.x * p.x) - ((a.y + on) * f.y + a.x * p.y)
+		var db := ((b.y + on) * f.x + b.x * p.x) - ((b.y + on) * f.y + b.x * p.y)
 		sirali.append({"uz": uz, "d": (da + db) * 0.5})
 	sirali.sort_custom(func(x, y): return x["d"] < y["d"])
 
@@ -436,15 +438,16 @@ func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: 
 		var b2: Vector3 = uz["b"]
 		var ea := kok + (ekran(wu + a2.y * f.x + a2.x * p.x, wv + a2.y * f.y + a2.x * p.y, wz + a2.z) - kok) * fo
 		var eb := kok + (ekran(wu + b2.y * f.x + b2.x * p.x, wv + b2.y * f.y + b2.x * p.y, wz + b2.z) - kok) * fo
-		var rpx: float = uz["r"] * _ol * 0.95 * fo
-		if rpx < 0.8:
-			rpx = 0.8
-		var yr := int(ceil(rpx / HUCRE.y)) + 1
-		var xr := int(ceil(rpx / HUCRE.x)) + 1
+		var rpx: float = maxf(uz["r"] * _ol * 0.95 * fo, 0.8)
+		# sivrilen uzuv (Figur._k): b ucunun yaricapi ayri; kutu icin buyugu kullanilir
+		var rpx_b: float = maxf(uz["rb"] * _ol * 0.95 * fo, 0.8) if uz.has("rb") else rpx
+		var rmax := maxf(rpx, rpx_b)
+		var yr := int(ceil(rmax / HUCRE.y)) + 1
+		var xr := int(ceil(rmax / HUCRE.x)) + 1
 		var pay := Vector2((xr + 2) * HUCRE.x, (yr + 2) * HUCRE.y)
 		kmin = kmin.min(ea.min(eb) - pay)
 		kmax = kmax.max(ea.max(eb) + pay)
-		geo.append([ea, eb, rpx, xr, yr, uz])
+		geo.append([ea, eb, rpx, xr, yr, uz, rpx_b])
 	if geo.is_empty():
 		return
 	var alan := cizim_alani
@@ -480,7 +483,10 @@ func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: 
 		var uz: Dictionary = g[5]
 		var tur: int = uz["tur"]
 		var parlak: bool = uz["parlak"] > 0.0
-		var esik := rpx * 0.8
+		var esik_a := rpx * 0.8
+		var esik_bb: float = g[6] * 0.8
+		var sivri := absf(esik_bb - esik_a) > 0.01
+		var esik := maxf(esik_a, esik_bb)
 		var esik2 := esik * esik
 		var esik_b := maxf(esik, 0.001)
 		var ey := esik / oran_y
@@ -502,13 +508,18 @@ func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: 
 				var ddx := px - vx * t
 				var ddy := py - vy * t
 				var m2 := ddx * ddx + ddy * ddy
-				if m2 > esik2:
+				var et := esik
+				if sivri:
+					et = lerpf(esik_a, esik_bb, t)
+					if m2 > et * et:
+						continue
+				elif m2 > esik2:
 					continue
 				var mesafe := sqrt(m2)
 				# koyu kutle + dar parlak kenar; kenarin isigi goren yuzu parlar
 				var md := maxf(mesafe, 0.001)
 				var yuz := maxf(0.0, (ddx * L.x + ddy * L.y) / md)
-				var kenar := mesafe / esik_b
+				var kenar := mesafe / (maxf(et, 0.001) if sivri else esik_b)
 				kenar *= kenar
 				var br := clampf((0.26 + 0.74 * kenar * (0.35 + 0.65 * yuz)) * isik_k, 0.0, 1.0)
 				if parlak:
