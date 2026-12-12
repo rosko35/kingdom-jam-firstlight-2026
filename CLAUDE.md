@@ -688,6 +688,8 @@ Takim karari: mekanikler eski uc nesneyle ayni, gorunusleri dag temasina gore de
 - Kenar uyarisi: sovalye kenara 1,3 m'den yakinsa o kesimde zemin kenari takim renginde parlar ve sovalyenin kolu hafif titrer (varsayim).
 - Dusme: 25 hasar (varsayim). Sovalye 0,45 sn'de ucurumda kaybolur; sonra ruh onu 0,75 sn'de isikla geri tasir ve kendi tarafinda merkezden 1,6 m uzaga indirir (toplam ~1,2 sn). Indikten sonra 1 sn dokunulmaz (yanip sonen halka; varsayim). Dusus sirasinda sovalye vurulamaz, itilemez, iksir alamaz.
 - Dusme hasari cani 0'a indirirse sovalye geri getirilmez, takimi kaybeder.
+- Geri getirme ruhun eylemine baglidir (12 Aralik Ali karari, Denetim #01): sovalye duserken ruh ona 3 m icindeyse ve Carpi'ya basarsa hizli kurtarir (dusme hasari 15, geri getirme kisa); basmazsa ya da uzaksa yukaridaki degerler (25). Uygulama: dususte aninda 15 hasar, 0,45 sn pencere ('[X] YAKALA!'); ruh yetisirse 0,35 sn'de geri getirir, yetisemezse pencere kapaninca +10. Pencerede ruhun Carpi'si nesne tetiklemez. Sayilar varsayim.
+- Inis dokunulmazligi sovalyenin ilk eylemiyle (vurus, parry, atilma, bag) biter (12 Aralik Ali karari, Denetim #01).
 
 ## S8. Dag olaylari (takim karari; degerler VARSAYIM)
 - Duellonun 15. sn'sinde ilk olayin uyarisi gelir. Aralik 9 sn'den baslar, 60 sn icinde dogrusal olarak 4 sn'ye iner. Her olaydan once 1 sn uyari (yerde isaret + kisa yazi + hafif titresim).
@@ -697,18 +699,20 @@ Takim karari: mekanikler eski uc nesneyle ayni, gorunusleri dag temasina gore de
 - Kaya dusmesi: uyarida kayanin gececegi serit isaretlenir ("KAYA!"); sonra 0,8 m yaricapli kaya teras boyunca 13 m/sn yuvarlanir. Carptigi sovalye (takim basina bir kez) 10 hasar ve 2,5 m itme.
 - Buzlanma: merkezden en cok 6 m uzakta 3 m yaricapli buz bolgesi, 8 sn surer, ayni anda en cok 2. Buzda sovalye kayar (hiz istenene yavasca yaklasir) ve itmeler %60 uzar.
 - Atilmanin dokunulmazligi (ilk 0,15 sn) ve inis dokunulmazligi olaylardan korur.
+- Dag olaylari son cani alamaz (12 Aralik Ali karari): olay hasari, olayin itmesiyle dusus ve ruzgar/buz suresince kenardan dusus sovalyeyi en az 1 canda birakir; son darbeyi oyuncular vurur.
 - HUD: ust ortada "SIRADAKI: <OLAY>" ve kalan saniye; olay sirasinda "DAG OLAYI <AD>".
 
 ## S9. Bitis
-- Cani 0'a inen kaybeder (kilic, olay ya da olumcul dusus). Ayni karede ikisi de duserse berabere.
+- Cani 0'a inen kaybeder (kilic ya da olumcul dusus; dag olayi son cani alamaz, S8). Ayni karede ikisi de 0'a inerse ANI OLUM (12 Aralik Ali karari, Denetim #01): ikisi 1 canla kalir, ilk kilic isabeti kazanir (tek raunt istisnasi, yalniz beraberlikte). Ani olumde yalniz kilic isabeti oldurur; olay, nesne ve dusus oldurmez, CAN iksiri kullanilamaz, baslangicta 0,6 sn koruma (varsayim, Ali onayi bekleniyor).
+- Ayni karede iki kilic vurusu birbirine denk gelirse kiliclar seker, hasar yok; ikisi de kisa sendeler (12 Aralik Ali karari, Denetim #01).
 - Son vurus: 0,8 sn agir cekim (zaman %25, varsayim) ve kamera yakinlasmasi; sure gercek zamanla sayilir, oyun asla donmaz. Sonra sonuc ekrani (kazanan, canlar, duello suresi); Carpi yeniden baslatir.
 - Can %30'un altina inince kalp atisi titresimi ve o tarafta ekran kenarinin harf hucreleriyle kizarmasi.
 - Options (herhangi bir kol) duraklatir / devam ettirir; tur basinda bagli bir kol koparsa oyun durur.
 
 ## S10. Guclu kilic
-- Takim karari: onceki minigame'lerin toplam puaninda ONDE olan takimin kilici %15 fazla vurur. Esitse kimse.
+- Takim karari: onceki minigame'lerin toplam puaninda ONDE olan takimin kilici fazla vurur. Esitse kimse. 12 Aralik Ali karari: %15 -> %8-10 (botlarda %15 2'ye 1 kazandiriyordu; deger olcumle secilir, hedef ~%57-60).
 - Disaridan `SonSavas.onceki_puanlar = [mavi, kirmizi]` (export) verilir; turnuva akisi henuz yok, simdilik elle ya da `--guclu 0|1` ile.
-- Gorunus: altin, daha uzun, parlayan kilic; HUD'da "GUCLU KILIC +%15" rozeti.
+- Gorunus: altin, daha uzun, parlayan kilic; HUD'da "GUCLU KILIC +%8" rozeti.
 
 ## S11. Kontroller (PS5 DualSense)
 | Tus | Sovalye (iksir) | Ruh (iksir) | Sovalye (duello) | Ruh (duello) |
@@ -744,7 +748,7 @@ Hepsi tek kaynakta; koda gomulu deger yok. "VARSAYIM" isaretliler tarifte olmaya
 | Ucurum | dusme 25 hasar, dusus 0,45 sn, geri getirme 0,75 sn, inis merkezden 1,6 m, inis dokunulmaz 1 sn, kenar uyarisi 1,3 m (hepsi varsayim) |
 | Dag olaylari | ilk 15. sn; aralik 9 -> 4 sn, 60 sn'de; uyari 1 sn; ruzgar 2,5 sn, 2,2 m/sn, itme +%50; yildirim 1,6 m, 14 hasar, 0,5 sn sersem, sapma 0,9 m, parlama 0,18 sn; kaya 0,8 m, 10 hasar, 2,5 m itme, 13 m/sn, yol sapmasi 4 m; buz 3 m, 8 sn, en cok 2, kavrama 2,4/sn, itme x1,6, merkezden en cok 6 m (hepsi varsayim) |
 | Bitis | agir cekim 0,8 sn, %25 (varsayim), dusuk can %30 |
-| Guclu kilic | +%15 |
+| Guclu kilic | +%8 (carpan 1.08; botlarda bonuslu taraf %58) |
 | Kamera | 80 - 60 px/birim, son vurus 120 (varsayim); sarsinti isabet 5, agir 12, bag 16, yildirim 12, kaya 9, dusme 8, digerleri 11 / 10 / 14 px (varsayim) |
 | Titresim | isabet, parry, mukemmel, muhurleme, iksir, nesne, kalp atisi; atilma, yuk dolu, agir, parry kirildi, bag doldu, bag hamlesi; kenar (surekli, zayif), dusme (guclu), dag olayi isabeti, dag olayi uyarisi (hafif) (siddetler varsayim) |
 | Gorunus (cizim) | sunak boyu 1,3 m, sutunlar, kaya sivrileri, uzak zirveler, bulut derinligi 3,4 m, bayrak direkleri, hafif esinti (varsayim) |
@@ -774,11 +778,11 @@ Yer tutucu ekranlar (`betikler/savas_arayuz.gd`): ustte iki takim paneli (iksir 
 Ara sahne noktasi: sonuc ekrani (`tur_bitti`) turnuvanin sonu. Final / toren ara sahnesi ve sahne gecisi Emirhan'in; bu taslakta YOK.
 
 ## S15. Varsayimlar ve acik noktalar (takim karar verecek)
-1. Puan: Son Savas'in kac puan verdigi ve turnuva sonucunun nasil hesaplandigi tanimli degil. Simdilik yalnizca kazanan (`tur_bitti`) bildiriliyor.
+1. ~~Puan~~ (12 Aralik Ali karari): Son Savas'i kazanan turnuvayi kazanir; onceki puanlar yalnizca guclu kilici (S10, +%8) belirler. Sonuc metni kazanan TAKIMI (sovalye ve ruhu) yazar; son metin Emirhan'in.
 2. `onceki_puanlar` disaridan elle veriliyor; 3. ve 4. minigame ve puan aktarimi tanimli degil (Alev Diyari acik nokta 3).
 3. Iksir fazi bitince islenmekte olan iksir hazir sayiliyor (varsayim).
 4. Ruh ucurumun ustunde de ucabiliyor, cezasi yok (merkezden 10,5 m, varsayim).
-5. Dusme hasari 25, geri getirme ~1,2 sn ve 1 sn inis dokunulmazligi varsayim. Sovalye yuruyerek de kenardan dusebilir (kenar uyarisi var); "yuruyerek dusulmesin, yalnizca itmeyle" istenirse kucuk degisiklik.
+5. Dusme hasari 25, geri getirme ~1,2 sn ve 1 sn inis dokunulmazligi varsayim (yakin ruhla daha az, S7). Sovalye yuruyerek de kenardan dusebilir (Ali 12 Aralik: boyle kalir) (kenar uyarisi var); "yuruyerek dusulmesin, yalnizca itmeyle" istenirse kucuk degisiklik.
 6. Dag olaylarinin butun sayilari varsayim (S8). Olaylar takim tutmaz; yildirim hedefi sirayla iki takima gider.
 7. Can tokmaginin gecis suresi (0,9 sn) ve carpma eni tarifte yok (varsayim). Iki direk ekranda ust uste gorundugu icin halat ekranda dikey bir cizgi gibi duruyor; Kaan cizerken ya da direkler yer degistirerek duzeltilebilir.
 8. Buz dikenleri uyari vermeden hemen cikar (eski diken plakasi gibi); boru ve tokmagin uyarisi var.

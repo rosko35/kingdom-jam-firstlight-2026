@@ -43,6 +43,7 @@ func _draw() -> void:
 		_panel(t)
 	_orta_ust()
 	_mukemmel_flas()
+	_ani_olum_yazisi()
 	match oyun.faz:
 		"geri_sayim":
 			var n := int(ceil(oyun.geri_sayim))
@@ -149,7 +150,8 @@ func _duello_paneli(t: int, sol: float) -> void:
 	var fazla := clampf((s.can - d.can) / (d.can_ust_siniri - d.can), 0.0, 1.0)
 	draw_rect(Rect2(bx, by, en, 28.0), Color("#1e1a22"))
 	var dusuk := s.can < d.can * d.dusuk_can_esigi
-	var cc := tr if not dusuk else Color("#ff3a2a").lerp(Color.WHITE, 0.25 * (1.0 if fposmod(oyun.zaman * 3.0, 1.0) >= 0.5 else 0.0))
+	var nabiz_hizi := 6.0 if oyun.ani_olum else 3.0     # ani olumde kirmizi nabiz hizlanir
+	var cc := tr if not dusuk else Color("#ff3a2a").lerp(Color.WHITE, 0.25 * (1.0 if fposmod(oyun.zaman * nabiz_hizi, 1.0) >= 0.5 else 0.0))
 	draw_rect(Rect2(bx, by, en * oran, 28.0), cc)
 	if fazla > 0.0:
 		draw_rect(Rect2(bx, by + 20.0, en * fazla, 8.0), Color("#ffd23a"))
@@ -206,22 +208,45 @@ func _duello_paneli(t: int, sol: float) -> void:
 			draw_rect(kutu, Color("#0e0c10"))
 			_yaz("-", Vector2(x + 58.0, y), Color("#3a3640"), 17)
 		x += 138.0
-	# etkiler
+	# etkiler. Denetim #01: son vurus ve sonuc karelerinde rozetler gizli (kare temiz kalsin).
 	var etki := ""
-	if s.hiz_kalan > 0.0:
-		etki += "HIZ %.1f  " % s.hiz_kalan
-	if s.donma_kalan > 0.0:
-		etki += "DONMUS %.1f  " % s.donma_kalan
-	if s.dikende:
-		etki += "BUZ DIKENI!  "
-	if s.buzda:
-		etki += "BUZDA  "
-	if s.inis_kalan > 0.0:
-		etki += "KORUNUYOR  "
-	if s.sersem_kalan > 0.0:
-		etki += "SERSEM"
+	var bitti: bool = oyun.faz == "son_vurus" or oyun.faz == "sonuc"
+	if not bitti:
+		# Karar 8: ruh Carpi'ya basip yakaladi (yer tutucu yazi, son metin Emirhan'in; Emirhan'a haber)
+		if s.kurtarma_karari == "ruh" and s.son_dusus_yakin and (s.dusuyor() or s.inis_kalan > 0.0):
+			etki += "RUHUN YETISTI  "
+		elif s.kurtarma_karari == "uzak" and s.dusuyor() and not s.dusus_olumcul:
+			etki += "RUH YETISEMEDI  "
+		if s.hiz_kalan > 0.0:
+			etki += "HIZ %.1f  " % s.hiz_kalan
+		if s.donma_kalan > 0.0:
+			etki += "DONMUS %.1f  " % s.donma_kalan
+		if s.dikende:
+			etki += "BUZ DIKENI!  "
+		if s.buzda:
+			etki += "BUZDA  "
+		if s.inis_kalan > 0.0:
+			etki += "KORUNUYOR  "
+		if s.sersem_kalan > 0.0:
+			etki += "SERSEM"
 	if etki != "":
-		_yaz(etki, Vector2(sol + 420.0, y), Color("#ffe08a"), 15)
+		var ec := Color("#ffe08a")
+		if etki.begins_with("RUHUN YETISTI"):
+			ec = tr.lerp(Color.WHITE, 0.55)
+		_yaz(etki, Vector2(sol + 420.0, y), ec, 17 if etki.begins_with("RUHUN YETISTI") else 15)
+	# Karar 8: kurtarma penceresi acikken ruh oyuncusuna tus ipucu + kalan pencere cubugu (yer tutucu, Emirhan'a haber)
+	var kd: Dictionary = oyun.kurtarma_durumu(t)
+	if kd["acik"] and not bitti:
+		var q := clampf(kd["kalan"] / maxf(d.kurtarma_penceresi, 0.001), 0.0, 1.0)
+		var menzilde: bool = kd["menzilde"]
+		var kc := tr.lerp(Color.WHITE, 0.85) if menzilde else Color("#d8d0e0")
+		# Rev2: panelin altina bitisik kendi kutusu (panel kenarina tasmaz, koyu zemin, yuksek kontrast)
+		var kutu := Rect2(sol - 16.0, 8.0 + PANEL_BOY, PANEL_EN, 36.0)
+		draw_rect(kutu, Color(0, 0, 0, 0.85))
+		draw_rect(kutu, tr.darkened(0.3) if menzilde else Color("#5a5466"), false, 2.0)
+		_yaz("RUH: Carpi YAKALA!" if menzilde else "RUH: YAKLAS!", Vector2(sol, kutu.position.y + 25.0), kc, 20)
+		draw_rect(Rect2(sol + 250.0, kutu.position.y + 14.0, 160.0, 9.0), Color("#1e1a22"))
+		draw_rect(Rect2(sol + 250.0, kutu.position.y + 14.0, 160.0 * q, 9.0), kc)
 
 func _orta_ust() -> void:
 	var d: SavasDenge = oyun.denge
@@ -237,7 +262,7 @@ func _orta_ust() -> void:
 		"gecis":
 			baslik = "HAZIRLAN"
 			metin = "-"
-		"duello", "son_vurus":
+		"duello":
 			# siradaki dag olayi: adi ve uyarisina kalan sure; suren olay varsa onun adi
 			var ol: DagOlaylari = oyun.olaylar
 			var suren: DagOlaylari.Olay = ol.suren()
@@ -253,6 +278,9 @@ func _orta_ust() -> void:
 			var ag: float = clampf(1.0 - ol.kalan(oyun.duello_t) / maxf(ol.aralik(oyun.duello_t), 0.001), 0.0, 1.0)
 			draw_rect(Rect2(840.0, 80.0, 240.0, 4.0), Color("#1e1a22"))
 			draw_rect(Rect2(840.0, 80.0, 240.0 * ag, 4.0), Color("#9ad8f6"))
+		"son_vurus":
+			# Denetim #01: son vurusta dag olayi kutusu yok (final kare temiz; kamera hedefi degismez)
+			return
 		"sonuc":
 			baslik = "DUELLO SURESI"
 			metin = "%d:%02d" % [int(oyun.duello_t) / 60, int(oyun.duello_t) % 60]
@@ -293,13 +321,14 @@ func _kenar_kizarmasi() -> void:
 func _ipuclari(a: float) -> void:
 	var c := Color("#e8ded4")
 	c.a = a
-	draw_rect(Rect2(260.0, 1010.0, 1400.0, 64.0), Color(0, 0, 0, 0.7 * a))
+	draw_rect(Rect2(260.0, 1006.0, 1400.0, 74.0), Color(0, 0, 0, 0.7 * a))
 	if oyun.faz == "iksir":
 		_orta_x("SOVALYE  Carpi: halka SUNAGA degince runu muhurle (ritim)", 960.0, 1034.0, c, 17)
 		_orta_x("RUH  sol cubuk uc   Carpi: ot al (en cok 2) / kendi sunaginin yaninda sunaga birak", 960.0, 1062.0, c, 17)
 	else:
-		_orta_x("SOVALYE  kos   Carpi kilic (basili tut: AGIR)   Kare parry   R2 atilma   Kare+Carpi: BAG (dolu, ruh yakin)", 960.0, 1034.0, c, 17)
-		_orta_x("RUH  R2 iksir sec   Kare iksir kullan (3 m)   Carpi yakindaki boru / can / buz dikenini tetikle (rakibe)   Kenardan dusme!", 960.0, 1062.0, c, 17)
+		_orta_x("SOVALYE  kos   Carpi kilic (basili tut: AGIR)   Kare parry   R2 atilma   Kare+Carpi: BAG (dolu, ruh yakin)", 960.0, 1030.0, c, 17)
+		_orta_x("RUH  R2 iksir sec   Kare iksir kullan (3 m)   Carpi yakindaki boru / can / buz dikenini tetikle (rakibe)", 960.0, 1050.0, c, 17)
+		_orta_x("Kenardan dusme!  Sovalye duserken (0,45 sn) ruh yakindaysa Carpi: yakala (hasar 15, kisa geri getirme)", 960.0, 1070.0, c, 17)
 
 # Sonuc paneli ust ortada ve kisa: altta zafer / olum pozlari gorunsun.
 func _sonuc() -> void:
@@ -318,6 +347,23 @@ func _sonuc() -> void:
 		_orta_x("%s  can %d" % [oyun._ad(t), ceili(s.can)], 780.0 + t * 360.0, 318.0, Figur.TAKIM_RENGI[t], 24)
 	var p := 0.5 + 0.5 * sin(oyun.zaman * 4.0)
 	_orta_x("Carpi  ->  tekrar oyna", 960.0, 362.0, Color("#ffd9a0").lerp(Color.WHITE, p), 20)
+
+# Ani olum (Ali karari 10): baslayinca ortada buyuk yazi, sonra duello boyunca sure kutusunun altinda kalici not.
+# Yer tutucu metinler, Emirhan'a haber.
+func _ani_olum_yazisi() -> void:
+	if not oyun.ani_olum or oyun.faz == "sonuc":
+		return
+	if oyun._ani_olum_yazi > 0.0:
+		var a := clampf(oyun._ani_olum_yazi / 0.4, 0.0, 1.0)
+		_orta_x("ANI OLUM!", 960.0, 330.0, Color("#ff5a3a").lerp(Color.WHITE, 0.3 * a), 72)
+	if oyun.faz == "duello":
+		# Rev2: koyu zemin kutusu (sure kutusunun altinda, arka planla karismasin)
+		var yazi_t := "ANI OLUM: ilk kilic isabeti kazanir"
+		var w := _en(yazi_t, 17) + 24.0
+		var kr := Rect2(960.0 - w * 0.5, 92.0, w, 26.0)
+		draw_rect(kr, Color(0, 0, 0, 0.85))
+		draw_rect(kr, Color("#8a3a2a"), false, 2.0)
+		_orta_x(yazi_t, 960.0, 111.0, Color("#ff9a7a"), 17)
 
 # Mukemmel parry: yavaslama boyunca altin cerceve ve kisa yazi (bulanik parlama yok).
 func _mukemmel_flas() -> void:
