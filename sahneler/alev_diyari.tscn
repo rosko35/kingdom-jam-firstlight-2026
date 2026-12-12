@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://betikler/alev_diyari.gd" id="1"]
+[ext_resource type="Resource" path="res://betikler/denge.tres" id="2"]
+
+[node name="AlevDiyari" type="Node2D"]
+script = ExtResource("1")
+denge = ExtResource("2")

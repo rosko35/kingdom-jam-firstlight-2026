@@ -5,7 +5,7 @@
 ## Teknik
 - Motor: Godot 4.7.2 stable. Herkes ayni surumu kullanir.
 - Dil: sadece GDScript (C# web export'ta calismaz). Hedef: WebGL export, itch.io.
-- Proje kokunde `project.godot`. Klasorler: `scenes/`, `scripts/`, `assets/art/`, `assets/audio/`, `ui/`.
+- Proje kokunde `project.godot`. Klasorler (TAKIM KARARI, kesin): `sahneler/`, `betikler/`, `modeller/`, `sesler/`, `efektler/`, `arayuz/`.
 - Dosya isimleri snake_case, sahneler kucuk tutulur (oyuncu, dusman, UI ayri sahne).
 - Ayni .tscn dosyasini ayni anda iki kisi duzenlemez. Herkes kendi branch'inde calisir, `main` her zaman acilan bir oyun olmali.
 - Her ozellikten sonra oyunu calistirip dene. Pazar 12.00'den sonra yeni ozellik eklenmez, sadece hata duzeltme ve polish.
@@ -36,6 +36,25 @@ Kaynak: takimin "Alev Diyari - Yapim Plani" belgesi (The Bond, 1. minigame, yere
 - "Sure kalirsa" basligindaki isler, sart isler bitmeden ve takim acikca istemeden yapilmaz.
 - Takim plani degistirirse once bu dosya guncellenir, sonra kod.
 
+## 0. Gorsel yon: ASCII (takim karari)
+Kaynak: `GORSEL_YON.md` (Desktop'taki belge). Kurallari oradan alinir, burada ozeti:
+- Sahne hucre hucre boyanmis bir tablodur: her hucre bir malzemeye aittir, malzeme kendi harf takimini ve kendi renk rampasini getirir, isik o rampada bir konum secer.
+- Her hucre once dolgu (ayni tonun %30-66'si), ustune harf cizer. Harflerin arasi siyah kalmaz.
+- Zemin hucresi 6x10 px, yazi 10 px. 1920x1080 tuvalde 320 sutun x 108 satir.
+- Izgara dunyaya cividir: kamera kayinca harfler yer degistirmez.
+- 2:1 dimetrik izometrik izdusum: `X = (u+v)*0,7071`, `Y = (u-v)*0,3536 - z*0,8660`. Parkur sol alttan sag uste uzanir.
+- Yasaklar (GORSEL_YON 10. bolum): tek rampayi tum ekrana uygulamak, harflerin arasini siyah birakmak, buyuk hucre, ekrana bagli izgara, kareden kareye degisen gurultu, bulaniklik/bloom.
+
+Bunun koda yansimasi (Claude karari, takim degistirebilir):
+- Dunya 3B dugumlerle degil, 2B izometrik izdusumle kurulur. Konumlar metre cinsinden `(u, v, z)`; `u` yanal, `v` parkur boyunca, `z` yukseklik. Carpismalar kutu testiyle elde yapilir, Godot 3B fizigi kullanilmaz.
+- Zemin, lav ve engeller tek bir `canvas_item` golgelendiricisinde hucre hucre hesaplanir (`efektler/zemin.gdshader`). Engeller golgelendiriciye kucuk bir veri dokusuyla gecilir.
+- Karakterler ayri bir katmanda, kendi ince hucresiyle (3,6x6 px) cizilir: basit bir iskeletin uzuvlari harf izgarasina serpilir.
+- Bunun sonucu olarak 5.1'deki `Node3D` sahne agaci ve 5.3'teki carpisma katmanlari bu bolumde kullanilmaz; 6. bolumdeki modeller yerine ayni oge listesi ASCII malzemesi/figuru olarak karsilanir.
+
+## 0.1 Bu bolumde sovalye (takim karari)
+- Sovalye kilic ve kalkan TASIMAZ. Tek tasidigi sey kutsal odundur ve odun SIRTINDA baglidir.
+- Bu, 7.1'deki "sol el odunu gogse yakin tutar" satirinin yerine gecer.
+
 ## 1. Ozet
 Cadi her sovalyeye kutsal bir odun verir. Iki takim yan yana iki seritte, alevlerle dolu bir parkurda ayni anda kosar. Sovalye odunu yakmadan bitise tasir; esinin ruhu onundeki alevleri kisa sureligine sondurur. Arkadan lav gelir, yavas kalan takim yanar.
 
@@ -43,7 +62,7 @@ Cadi her sovalyeye kutsal bir odun verir. Iki takim yan yana iki seritte, alevle
 - Takim renkleri: mavi / kirmizi.
 
 Planin varsayimlari (takim farkli karar verirse ilgili bolum degisir):
-- Gorsel: 3B modeller, sabit acili ortografik (izometrik) kamera. TAKIM KARARI (kesin): oyun izometrik. Bunu tekrar sorma.
+- Gorsel: ASCII. TAKIM KARARI (kesin): oyun izometrik ve ASCII ile cizilir (`GORSEL_YON.md`). Bunu tekrar sorma.
 - Ekran: tek ekran. Iki serit yan yana; tek kamera iki sovalyeyi birden kadrajda tutar.
 - Odun: isi gostergesi var; aninda yanmaz, tutusur ve ruhun kurtarmasi icin kisa sure tanir.
 - Gorev dagilimi: 2 programci, 1 modelci/animator, 1 efekt-ses-arayuz sorumlusu.
@@ -67,6 +86,9 @@ Planin varsayimlari (takim farkli karar verirse ilgili bolum degisir):
 - Sondurme: yakinindaki alevi 3 saniye sondurur. Her kullanim enerji harcar; enerji kendiliginden dolar.
 - Odunu kurtarma: ayni tus, tutusmus odunun yanindayken odunu sondurur. Enerji harcamaz, 4 saniye bekleme suresi var.
 - Ruh ruzgari: enerji tam doluyken kullanilir; sovalyeye 2 saniye %30 hiz verir, enerjinin tamamini harcar.
+- Alev tasima (12. bolumden alindi, 12 Aralik takim karari): sondurdugu alevin korunu alir. R2 ile, RAKIP seridin
+  uzerindeyken birakir; orada 6 sn yasayan bir alev duvari olusur. Kendi seridine birakamaz. Kor 10 sn sonra soner.
+  Bedeli konumdur: saldirmak icin ruh bag sinirina kadar uzaklasir, o sure boyunca kendi odununu kurtaramaz.
 
 ### 2.4 Engeller (yalnizca bu alti engel var)
 | Engel | Davranis | Nasil asilir |
@@ -91,10 +113,12 @@ Parkur 3 bolum; her bolumun sonunda her seritte bir sunak. Sovalye gecince sunak
 ### 2.7 Kazanma ve cadinin puani
 | Durum | Sonuc | Puan |
 |---|---|---|
-| Odunla bitise ilk varan takim | Turu kazanir | 3 |
-| Bitise ikinci varan takim | Kaybeder ama tamamlamistir | 1 |
+| Odunla bitise ilk varan takim | Turu kazanir | 5 |
+| Bitise ikinci varan takim | Kaybeder ama tamamlamistir | 2 |
 | Lavda yanan takim | Kaybeder | 0 |
-| Iki takim da yanarsa | Daha uzaga giden kazanir | Kazanan 2, diger 0 |
+| Iki takim da yanarsa | Daha uzaga giden kazanir | Kazanan 1, diger 0 |
+
+12 Aralik takim karari: bitirmek acik ara en degerli sonuc olsun diye puanlar 3/1/0/2'den 5/2/0/1'e cekildi.
 
 ### 2.8 Kontroller (PS5 DualSense)
 | Tus | Sovalye | Ruh |
@@ -102,7 +126,7 @@ Parkur 3 bolum; her bolumun sonunda her seritte bir sunak. Sovalye gecince sunak
 | Sol analog | Kosu | Ucus |
 | Carpi | Sicrama | Sondurme / odunu kurtarma |
 | Kare | Atilma | Ruh ruzgari |
-| R2 (basili) | Odunu sarma | - |
+| R2 | Odunu sarma (basili) | Tasinan alevi karsi seride birak |
 | Options | Duraklat | Duraklat |
 
 ### 2.9 Baslangic denge degerleri
@@ -115,19 +139,31 @@ Ilk deneme degerleri; ilk oynanabilir surumden sonra takim oynayarak ayarlar. He
 | Sovalye kosu hizi | 5 m/sn |
 | Atilma | 12 m/sn, 0,25 sn surer, 1,2 sn bekleme, oduna +20 isi |
 | Sicrama | 1,2 m yukseklik, yaklasik 3 m mesafe |
-| Odun isinmasi | Alev icinde +60/sn, kizgin zeminde +15/sn, disarida -15/sn |
+| Odun isinmasi | Alev icinde +85/sn, kizgin zeminde +26/sn, disarida -9/sn (12 Aralik denemesinden sonra; onceki 60/15/-15 cok kolaydi) |
 | Tutusma suresi | 3 sn |
 | Yeni odun bekleme suresi | 2,5 sn |
 | Ruh ucus hizi | 9 m/sn |
 | Ruh bag siniri | 12 m |
-| Sondurme | 2,5 m menzil, alev 3 sn sonuk kalir, 25 enerji |
-| Odunu kurtarma | Isi 50'ye iner, enerji harcamaz, 4 sn bekleme |
+| Sondurme | 2,5 m menzil, alev 3 sn sonuk kalir, 30 enerji (12 Aralik denemesi) |
+| Odunu kurtarma | Isi 50'ye iner, enerji harcamaz, 6 sn bekleme (12 Aralik: 4 sn'de ruh odunu olumsuz kiliyordu) |
 | Ruh ruzgari | 2 sn, +%30 hiz, enerjinin tamami |
+| Alev tasima | Kor 10 sn yasar; birakilan alev 6 sn, 3 m en, 2,5 m derinlik |
 | Odunu sarma | Isinma yariya, kosu hizi -%40 |
-| Ruh enerjisi | 100 ust sinir, +12/sn dolum |
-| Lav | 8 sn gecikme, 3 m/sn ile baslar, bitiste 4,6 m/sn |
-| Lavin ondekine en fazla uzakligi | 32 m |
+| Ruh enerjisi | 100 ust sinir, +7/sn dolum (12 Aralik: +12 ile ruh her engeli sonduruyordu) |
+| Lav | 8 sn gecikme, 3 m/sn ile baslar, bitiste 5,1 m/sn (kosu hizinin ustu: son bolum gercek tehdit) |
+| Lavin ondekine en fazla uzakligi | 24 m (12 Aralik: 32 m'de geri kalan takim hic cezalanmiyordu) |
 | Kamera genisligi (ortografik size) | Sovalyeler yan yanayken 14, en acik durumda 24 |
+
+### 2.10 Parkur dizilim kurallari (12 Aralik denemesinden sonra, takim degistirebilir)
+Ilk denemede oyun "dumduz kosup geciliyor" diye fazla kolay bulundu. Olculen sorun: odunu
+guvenilir sekilde isitan tek engel alev duvari ve kizgin zemindi, ikisi de seyrekti.
+- Alev duvari derinligi 3 m (5 m/sn kosuda 0,6 sn icinde kalma).
+- "Ite" duvarlar seridin ortasini da kapatir (or. yan -1, genislik 6 -> u -4..+2), yoksa oyuncu
+  iki yan duvarin arasindan dumduz geciyor. Slalom: bir sola, bir saga.
+- Yanan kopru derinligi en cok 5 m: cokme suresi 1,5 sn, tam hizda 5 m 1,0 sn surer. Daha uzunu
+  kacinilmaz olum olur.
+- Serit ortasindan dumduz kosanin isisiz kalacagi aralik 3 sn'yi gecmemeli.
+- Sunaga sicak varilmali (sunak isiyi sifirlar); bolum araliklari bos birakilmaz.
 
 ## 3. Ekip gorev dagilimi
 | Kisi | Kim | Rol | Isler |
@@ -152,7 +188,7 @@ Sureler toplam yaklasik 20 saatlik calismaya gore; jam suresi farkliysa oranlar 
 **Asama 0 - Kurulum (1 saat, herkes)**
 - Git deposu, Godot 4.7.2 projesi, .gitignore. (B)
 - Klasorler: `sahneler/`, `betikler/`, `modeller/`, `sesler/`, `efektler/`, `arayuz/`. (B) (bkz. Acik noktalar)
-- Proje Ayarlari: pencere 1920x1080, esnetme modu `canvas_items`; carpisma katmanlari 5.3'teki tabloya gore adlandirilir. (B)
+- Proje Ayarlari: pencere 1920x1080, esnetme modu `viewport` (ASCII hucresi tuval pikseline sabitlensin diye; `canvas_items` kipinde `FRAGCOORD` pencere pikseline doner), doku suzmesi `Nearest`. (B)
 - 4 kol baglanir, Godot'nun hepsini ayri cihaz gordugu dogrulanir. (A)
 - Olcek: 1 birim = 1 metre, sovalye 1,8 m. (C)
 - Ses veri yollari: Muzik, Efekt, Ortam. (D)
@@ -432,7 +468,7 @@ Bicim: kisa efektler `.wav`, muzik ve ortam donguleri `.ogg`. Sik calan seslerin
 - Oyun, disa aktarilmis haliyle baska bir bilgisayarda aciliyor.
 
 ## 12. Sure kalirsa (takim acikca istemeden yapilmaz)
-- Karsi seride mudahale: ruh sondurdugu alevi "toplar" ve bir tusla rakip seride kisa omurlu alev olarak birakir. Ilk eklenecek ozellik budur.
+- ~~Karsi seride mudahale~~ 12 Aralik'ta takim istedi, YAPILDI; artik 2.3'te tanimli.
 - Ikinci parkur duzeni: ayni engellerle farkli dizilim.
 - Cadinin mudahalesi: geride kalan takimin onundeki bir alevi sondurur ya da ondekinin onune kor yagdirir.
 
@@ -445,7 +481,10 @@ Hazir varlik kullanilacaksa once paketin lisansi ve jam kurallarinin izin verip 
 - Audacity: kesme, dongu yapma, ses duzeyi esitleme.
 
 ## Acik noktalar (takim karar verecek, Claude tahmin etmez)
-1. Klasor adlari: yukaridaki Teknik bolumu `scenes/`, `scripts/`, `assets/art/`, `assets/audio/`, `ui/` diyor; plan `sahneler/`, `betikler/`, `modeller/`, `sesler/`, `efektler/`, `arayuz/` diyor. Karar verilmeden klasor olusturma.
-2. Hedef platform: Teknik bolumu WebGL/itch.io diyor; plan 4 DualSense, kol titresimi ve "baska bir bilgisayarda acilma" uzerine kurulu. Tarayicida 4 kol ve titresim destegi dogrulanmadi.
-3. Sure: plan 20 saatlik calismaya gore; jam 48 saat. Plan "oranlari koruyun" diyor, asama saatleri takvime oturtulmadi.
-4. "1. minigame" ve "puanlar bir sonraki minigame'e aktariliyor": diger minigame'ler ve puanin nereye aktarilacagi planda tanimli degil.
+1. Hedef platform: Teknik bolumu WebGL/itch.io diyor; plan 4 DualSense, kol titresimi ve "baska bir bilgisayarda acilma" uzerine kurulu. Tarayicida 4 kol ve titresim destegi dogrulanmadi.
+2. Sure: plan 20 saatlik calismaya gore; jam 48 saat. Plan "oranlari koruyun" diyor, asama saatleri takvime oturtulmadi.
+3. "1. minigame" ve "puanlar bir sonraki minigame'e aktariliyor": diger minigame'ler ve puanin nereye aktarilacagi planda tanimli degil.
+4. Bosluga / coken koprunun altina dusme cezasi planda yazmiyor. Simdilik "alti lav" (2.4) geregi lava degmis sayiliyor: takim yanar. Takim baska bir ceza isterse soylesin.
+5. Korun sovalyeye carpmasinin sonucu planda yazmiyor. Simdilik oduna tek seferlik isi bindiriyor (`denge.tres` > `kor_carpma_isisi`, varsayilan 30).
+6. Serit ayiricinin genisligi planda yok; simdilik 4 m.
+7. Web disa aktarimda yazi tipi: ASCII atlasi simdilik sistem yazi tipinden (`SF Mono`/`Menlo`) uretiliyor. Tarayicida bu yoktur; tek aralikli bir yazi tipi depoya eklenip `CREDITS.md`'ye yazilmali.
