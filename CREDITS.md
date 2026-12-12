@@ -46,3 +46,8 @@
 | Ses | duraklat.mp3 | Pixabay | Pixabay Lisansi |
 | Muzik | muzik_ana.ogg | Pixabay | Pixabay Lisansi |
 | Ses | zafer_ezgisi.ogg | Pixabay | Pixabay Lisansi |
+| | | | |
+
+Not: ASCII harf atlasi su an sistem yazi tipinden uretiliyor (SF Mono / Menlo / Consolas).
+Tarayici disa aktariminda bunlar yoktur; tek aralikli bir yazi tipi depoya eklenip lisansiyla
+bu tabloya yazilmali. Baska harici varlik kullanilmadi.
