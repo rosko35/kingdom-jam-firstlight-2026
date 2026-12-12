@@ -48,10 +48,13 @@ static func yazi_tipi(kalinlik := 400) -> SystemFont:
 	return f
 
 # Rampa: satir = malzeme, sutun 0..15 renk basamagi, sutun 16 = meta
-static func rampa() -> ImageTexture:
-	var img := Image.create_empty(17, MALZEME.size(), false, Image.FORMAT_RGBAF)
-	for y in MALZEME.size():
-		var m: Dictionary = MALZEME[y]
+# liste: baska bir malzeme tablosu (or. Golge Mahzeni); bos = MALZEME (Alev Diyari)
+static func rampa(liste: Array = []) -> ImageTexture:
+	if liste.is_empty():
+		liste = MALZEME
+	var img := Image.create_empty(17, liste.size(), false, Image.FORMAT_RGBAF)
+	for y in liste.size():
+		var m: Dictionary = liste[y]
 		var c: Array = m["c"]
 		for i in 16:
 			var t := i / 15.0 * (c.size() - 1)
@@ -66,22 +69,24 @@ static func rampa() -> ImageTexture:
 
 # Harf atlasi: satir = malzeme, sutun = harf sirasi; beyaz harf, alfa = ortu.
 # Bir kare bekler (await).
-static func atlas(sahip: Node, karo := KARO, boy := YAZI_BOYU, kalinlik := 400) -> ImageTexture:
+static func atlas(sahip: Node, karo := KARO, boy := YAZI_BOYU, kalinlik := 400, liste: Array = []) -> ImageTexture:
+	if liste.is_empty():
+		liste = MALZEME
 	# Basliksiz (headless) calismada cizim yok; SubViewport kurmak cikista cokmeye yol aciyordu
 	# (--quit-after ve test betikleri 139 ile bitiyordu). Ayni sonuc: bos atlas.
 	if DisplayServer.get_name() == "headless":
 		return ImageTexture.create_from_image(Image.create_empty(
-				ENCOK_HARF * karo.x, MALZEME.size() * karo.y, false, Image.FORMAT_RGBA8))
+				ENCOK_HARF * karo.x, liste.size() * karo.y, false, Image.FORMAT_RGBA8))
 	var yazi := yazi_tipi(kalinlik)
 	var vp := SubViewport.new()
-	vp.size = Vector2i(ENCOK_HARF * karo.x, MALZEME.size() * karo.y)
+	vp.size = Vector2i(ENCOK_HARF * karo.x, liste.size() * karo.y)
 	vp.transparent_bg = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var cizer := Node2D.new()
 	cizer.draw.connect(func() -> void:
 		var taban := (karo.y - yazi.get_height(boy)) / 2.0 + yazi.get_ascent(boy)
-		for y in MALZEME.size():
-			var g: Array = MALZEME[y]["g"]
+		for y in liste.size():
+			var g: Array = liste[y]["g"]
 			for x in g.size():
 				if g[x] == " ":
 					continue
