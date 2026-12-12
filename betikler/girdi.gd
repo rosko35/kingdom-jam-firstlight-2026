@@ -10,7 +10,7 @@ var titresim_acik := true   # titresim.gd kapatir: yanan / bitiren takim, durakl
 var _basili := {}
 var _onceki := {}
 
-# Son Dans (5. minigame) icin ek tuslar: ucgen, daire, l1, r1, l2 (eski oyunlar okumaz; geri uyumlu).
+# Olum Dansi (5. minigame) icin ek tuslar: ucgen, daire, l1, r1, l2 (eski oyunlar okumaz; geri uyumlu).
 const DUZEN := [
 	{"ust": KEY_W, "sol": KEY_A, "alt": KEY_S, "sag": KEY_D, "a": KEY_SPACE, "b": KEY_Q, "r2": KEY_E,
 		"ucgen": KEY_Z, "daire": KEY_X, "l1": KEY_1, "r1": KEY_2, "l2": KEY_C},
@@ -63,7 +63,7 @@ func _b() -> bool:   # DualSense: Kare
 func _r2() -> bool:
 	return Input.get_joy_axis(cihaz, JOY_AXIS_TRIGGER_RIGHT) > 0.5 or _tus("r2")
 
-# Son Dans: Ucgen (Y), Daire (B), L1, R1 dugmeleri ve klavye karsiligi
+# Olum Dansi: Ucgen (Y), Daire (B), L1, R1 dugmeleri ve klavye karsiligi
 func _dugme(dugme: JoyButton, ad: String) -> bool:
 	return Input.is_joy_button_pressed(cihaz, dugme) or _tus(ad)
 

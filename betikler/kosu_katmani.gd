@@ -10,7 +10,7 @@ extends "res://betikler/karakter_katmani.gd"
 # fenerleri ve yukselen isik zerreleri, izleyen ruhlar (kosucuyu izler, olumde dagilir), olulerin kapisi
 # (baslangic) ve HAYATA DONUS kapisi (bitis, sicak altin isik), ASCII parcaciklar.
 # Tuzak dugmeleri, imlecler, bekleme gostergeleri ve dugme-tuzak cizgisi ASCII DEGIL (takim karari):
-# _draw ile temiz sekiller; turun simgesi bir kez dokuya pisirilir (Son Dans gibi).
+# _draw ile temiz sekiller; turun simgesi bir kez dokuya pisirilir (Olum Dansi gibi).
 # Not: ust sinifin uye adlariyla cakismamak icin adlar "k_" onekli.
 
 const TOZ_R := [Color("#2a2838"), Color("#6a6680"), Color("#bcb6d0")]
@@ -117,7 +117,7 @@ func _isik(_u: float, _v: float) -> float:
 func _isik_yonu(_wu: float, _wv: float, _wz: float, _kok: Vector2, _tutustu: bool) -> Vector2:
 	return Vector2(-0.5, -1.0).normalized()
 
-# --- simge pisirme (Son Dans gibi: bir kez SubViewport'ta cizilir, sonra doku basilir) ---
+# --- simge pisirme (Olum Dansi gibi: bir kez SubViewport'ta cizilir, sonra doku basilir) ---
 
 const IKON_BOY := 96
 

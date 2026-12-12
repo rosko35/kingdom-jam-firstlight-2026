@@ -11,7 +11,7 @@ extends Resource
 @export var figur_olcegi := 1.25               # VARSAYIM: sovalye ~125 px boyunda (64 px/m)
 @export var figur_hucre_olcegi := 1.125        # VARSAYIM: figur hucresi 3,6 x 6 px (plandaki karakter hucresi)
 @export_range(0, 2) var karakter_belirginlik := 2
-@export var ruh_olcegi := 1.2                  # VARSAYIM: ruh figuru (Son Dans ruhu) buyutme
+@export var ruh_olcegi := 1.2                  # VARSAYIM: ruh figuru (Olum Dansi ruhu) buyutme
 @export var ruh_yuksekligi := 1.05             # VARSAYIM: ruhun suzuldugu yukseklik (m)
 
 @export_group("Akis")

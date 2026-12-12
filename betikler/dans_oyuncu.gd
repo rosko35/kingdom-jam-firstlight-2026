@@ -1,8 +1,8 @@
 class_name DansOyuncu
 extends RefCounted
 
-# Son Dans: bir oyuncunun (sovalye ya da ruh) nota durumu, seri, puan ve dans pozu.
-# Karakterler yurumez (takim karari); yalnizca poz degisir. Kurallar son_dans.gd'de.
+# Olum Dansi: bir oyuncunun (sovalye ya da ruh) nota durumu, seri, puan ve dans pozu.
+# Karakterler yurumez (takim karari); yalnizca poz degisir. Kurallar olum_dansi.gd'de.
 
 enum D { BEKLIYOR, ISABET, KACTI, TUTULUYOR }
 

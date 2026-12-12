@@ -1,6 +1,6 @@
 extends Control
 
-# Son Dans gostergeleri ve dusen notalar (YER TUTUCU; son hali Emirhan'in). Tek ekran.
+# Olum Dansi gostergeleri ve dusen notalar (YER TUTUCU; son hali Emirhan'in). Tek ekran.
 # Takim karari (12 Aralik, Emre oyun testi: "sol ve saga odaklanip karakterleri goremiyoruz, ekran kalabalik"):
 # - Yan nota seritleri YOK. Her karakterin tam ustunde TEK ince hat: o oyuncunun notalari ekranin ustunden
 #   karakterin basinin ustundeki HEDEF HALKASINA duser (oyun.hedef_yeri). Halka takim renginde, ince; vurusla
@@ -579,10 +579,10 @@ func rozet_yeri(oi: int) -> Vector2:
 	var y: Vector2 = oyun.figur_yeri(o)
 	var es_y: Vector2 = oyun.figur_yeri(oyun.es(o))
 	var dis := -1.0 if es_y.x > y.x else 1.0
-	var w := SonDans.uv(y.x + dis * 0.95, y.y)
+	var w := OlumDansi.uv(y.x + dis * 0.95, y.y)
 	var p: Vector2 = oyun.ekran(w.x, w.y, oyun.denge.pist_yuksekligi + 1.25)
 	# +25 px esin tersine (disa): bag pozundaki kol rozete binmesin
-	var es_p: Vector2 = oyun.ekran(SonDans.uv(es_y.x, es_y.y).x, SonDans.uv(es_y.x, es_y.y).y, oyun.denge.pist_yuksekligi + 1.25)
+	var es_p: Vector2 = oyun.ekran(OlumDansi.uv(es_y.x, es_y.y).x, OlumDansi.uv(es_y.x, es_y.y).y, oyun.denge.pist_yuksekligi + 1.25)
 	return p + Vector2(25.0 if p.x >= es_p.x else -25.0, 0.0)
 
 # Ust koseler: takim puani (kucuk, takim renginde)

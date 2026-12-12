@@ -1,7 +1,7 @@
 extends "res://betikler/karakter_katmani.gd"
 
 # Vice City Tatili karakter ve efekt katmani (tek ekran, sabit kamera). Ortak karakter_katmani.gd'yi genisletir:
-# figur cizimi ve takim halkasi ortak. Burada: sovalye (Son Dans'in silahsiz figuru) ve ruh pozlari (TatilFigur),
+# figur cizimi ve takim halkasi ortak. Burada: sovalye (Olum Dansi'in silahsiz figuru) ve ruh pozlari (TatilFigur),
 # altinlar, elde tasinan hediye, tezgah mallari (cicek saksilari, kolyeler), neon tabela yazilari, maskotlar
 # (cizilmis sekil, acilista dokuya pisirilir; tatil_maskot.gd), konusma balonlari, kalpler ve kivilcimlar,
 # sovalyenin kesesi ve kisa yazilar. ASCII ogeler hucreye oturur (figurler 3,6 x 6 ince hucre; altin, hediye,
@@ -330,7 +330,7 @@ func _figur_ciz(i: int) -> void:
 	else:
 		uz = DansFigur.ruh_uzuvlar(v_pozlar[i], oyun.zaman * 1.4 + i, oyun.denge.ruh_olcegi)
 		sahip = oyun.ruhlar[t]
-	# Figur hucresi (Son Dans ile ayni yol): figur s kat kucuk hesaplanip s kat buyutulur; kamera sabit
+	# Figur hucresi (Olum Dansi ile ayni yol): figur s kat kucuk hesaplanip s kat buyutulur; kamera sabit
 	# oldugu icin izgara yine dunyaya sabit.
 	var s: float = oyun.denge.figur_hucre_olcegi
 	var ol0 := _ol

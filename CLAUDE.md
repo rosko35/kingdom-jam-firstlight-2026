@@ -24,7 +24,7 @@ Claude icin kurallar:
 - Jam kurali: AI, oyunun sanat diline ve eglence konseptine baskin olmamali. Claude'un urettigi her gorsel ve mekanik `AI_USAGE.md`'ye dogru yazilir; son sanatin ve kararlarin takima ait oldugu boyle belgelenir.
 
 ## Turnuva sirasi (Emre, 12 Aralik)
-1. Alev Diyari, 2. Golge Mahzeni, 3. Vice City Tatili (tanimli, taslak: "Oyun 3: Vice City Tatili"; puansiz mola / easter egg bolumu), 4. Hayat Kosusu (tanimli, taslak: "Oyun 4: Hayat Kosusu"), 5. Son Dans, 6. Son Savas (son oyun).
+1. Alev Diyari, 2. Golge Mahzeni, 3. Vice City Tatili (tanimli, taslak: "Oyun 3: Vice City Tatili"; puansiz mola / easter egg bolumu), 4. Hayat Kosusu (tanimli, taslak: "Oyun 4: Hayat Kosusu"), 5. Olum Dansi, 6. Son Savas (son oyun).
 Tanimli olmayan oyunlari UYDURMA; Emre'ye sor. Puanin oyunlar arasi aktarimi da henuz tanimli degil.
 
 ## Commit
@@ -691,7 +691,7 @@ Bot olcumu (`tatil_testi`, 6 tohum, 13 Aralik degerleriyle): bolum ortalama ~10,
 
 ## V8. Kaan'in yeniden cizecegi gorunumler (simdi yer tutucu)
 - Maskotlar Kanzi ve Indy (cizilmis sekil): bekleme, el sallama (2 kare), satis, red (Kanzi saskin, Indy somurtuk), sevinc.
-- Silahsiz sovalye (Son Dans figuru) yurume, hediye tasima, verme, zafer; ruh ucus ve sevinc.
+- Silahsiz sovalye (Olum Dansi figuru) yurume, hediye tasima, verme, zafer; ruh ucus ve sevinc.
 - Tezgahlar, tente, neon tabela, mallar (cicek saksilari, kolyeler), elde cicek ve kolye, altin, palmiyeler, calilar, deniz, kum, aciklik, gok ve gunes.
 - Gorev karti portresi, baslik yazisi (son hali takimin), kalpler, konfeti ve kivilcimlar.
 
@@ -834,11 +834,11 @@ Yer tutucu ekranlar (`betikler/kosu_arayuz.gd`): ortada ayirici cizgi, ust ortad
 
 ---
 
-# Oyun 5: Son Dans - Yapim Plani
+# Oyun 5: Olum Dansi - Yapim Plani
 
 Kaynak: Emre'nin tarifi (12 Aralik). Su anki hali oynanabilir TASLAK: gorunumler yer tutucu ASCII (Kaan yeniden cizer), ses ve muzik yok (sinyaller ve gorsel metronom var, Emirhan baglar), menu / ara sahne / sahne gecisi yok. "Takim karari" yazanlar kesin (Emre'nin tarifi); "varsayim" yazanlar takim oynayip degistirebilir. Burada yazmayan mekanik eklenmez (Alev Diyari'daki "plana baglilik" kurallari burada da gecerli).
 
-Dosyalar: sahne `sahneler/son_dans.tscn` (ana sahne degil; `Godot --path . res://sahneler/son_dans.tscn`), betikler `betikler/son_dans.gd` (tur akisi, nota kararlari, puan / carpan / bag, kamera, sinyaller, ekran goruntusu araci), `dans_dizisi.gd` (tohumlu nota dizisi), `dans_oyuncu.gd` (oyuncu durumu), `dans_figur.gd` (silahsiz sovalye ve ruh dans pozlari), `dans_katmani.gd` (figur, seyirci, cadi, fener, bag isigi, parcacik cizimi; `karakter_katmani.gd`'yi genisletir), `dans_arayuz.gd` (karakterlerin ustunden dusen notalar, hedef halkalari, carpan rozetleri ve yer tutucu HUD), `dans_titresim.gd`, `dans_bot.gd` (yalnizca test / ekran araci), `dans_malzeme.gd`, golgelendirici `efektler/dans.gdshader` (taverna), denge `betikler/dans_denge.tres` (alanlar `dans_denge.gd`), test `betikler/dans_testi.gd`. Ortak dosyalarda iki degisiklik: `betikler/girdi.gd` (geri uyumlu; Ucgen, Daire, L1, R1, L2 dugmeleri ve klavye karsiliklari eklendi; eski tus adlari ve davranisi ayni) ve `betikler/karakter_katmani.gd` (12 Aralik: varsayilani KAPALI uc alan `figur_ton`, `figur_kontur`, `figur_gri`; yalniz Son Dans'in parlama / grilesme geri bildirimi kullanir, diger oyunlarin cizimi degismez). `figur.gd` degismedi (sovalye orada sirtinda odunla cizildigi icin Son Dans kendi figurunu kurar).
+Dosyalar: sahne `sahneler/olum_dansi.tscn` (ana sahne degil; `Godot --path . res://sahneler/olum_dansi.tscn`), betikler `betikler/olum_dansi.gd` (tur akisi, nota kararlari, puan / carpan / bag, kamera, sinyaller, ekran goruntusu araci), `dans_dizisi.gd` (tohumlu nota dizisi), `dans_oyuncu.gd` (oyuncu durumu), `dans_figur.gd` (silahsiz sovalye ve ruh dans pozlari), `dans_katmani.gd` (figur, seyirci, cadi, fener, bag isigi, parcacik cizimi; `karakter_katmani.gd`'yi genisletir), `dans_arayuz.gd` (karakterlerin ustunden dusen notalar, hedef halkalari, carpan rozetleri ve yer tutucu HUD), `dans_titresim.gd`, `dans_bot.gd` (yalnizca test / ekran araci), `dans_malzeme.gd`, golgelendirici `efektler/dans.gdshader` (taverna), denge `betikler/dans_denge.tres` (alanlar `dans_denge.gd`), test `betikler/dans_testi.gd`. Ortak dosyalarda iki degisiklik: `betikler/girdi.gd` (geri uyumlu; Ucgen, Daire, L1, R1, L2 dugmeleri ve klavye karsiliklari eklendi; eski tus adlari ve davranisi ayni) ve `betikler/karakter_katmani.gd` (12 Aralik: varsayilani KAPALI uc alan `figur_ton`, `figur_kontur`, `figur_gri`; yalniz Olum Dansi'nin parlama / grilesme geri bildirimi kullanir, diger oyunlarin cizimi degismez). `figur.gd` degismedi (sovalye orada sirtinda odunla cizildigi icin Olum Dansi kendi figurunu kurar).
 
 ## D1. Ozet
 - Ortacag tavernasinin ortasindaki yuvarlak dans pistinde yerel 2v2 ritim oyunu (4 kol: cihaz 0 = sovalye 1, 1 = ruh 1, 2 = sovalye 2, 3 = ruh 2; mavi / kirmizi). Tek ekran, sabit kamera.
@@ -903,7 +903,7 @@ Takim karari (12 Aralik, Emre ve takim oyun testi: "sol ve saga o kadar odakland
 | Iki komsu tus birlikte | Kombo (3. asama) | Kombo |
 | Basili tutma | Tutma notasi | Tutma notasi |
 | Options | Duraklat | Duraklat |
-Takim karari: yalniz bu dort tus; L1 / R1 / L2 / R2 Son Dans'ta kullanilmaz (`girdi.gd`'deki okuma kodu diger oyunlar icin kalir). Sol analog kullanilmaz (karakterler yurumez).
+Takim karari: yalniz bu dort tus; L1 / R1 / L2 / R2 Olum Dansi'nda kullanilmaz (`girdi.gd`'deki okuma kodu diger oyunlar icin kalir). Sol analog kullanilmaz (karakterler yurumez).
 
 ## D8. Denge degerleri (`betikler/dans_denge.tres`)
 Hepsi tek kaynakta; koda gomulu deger yok. Takim oynayip ayarlar. 12 Aralik (Emre karari): zorluk %10 azaltildi; parantez icinde eski deger. Yeni degerler varsayim.
@@ -936,7 +936,7 @@ Hepsi tek kaynakta; koda gomulu deger yok. Takim oynayip ayarlar. 12 Aralik (Emr
 - Parcaciklar: mukemmel altin kivilcim (halkada), carpan kademesi kivilcimi, bag halkasi, figur ve kapanis patlamasi, cicekler.
 
 ## D10. Emirhan'in baglayacagi sinyaller, ekranlar ve MUZIK
-Sinyaller `SonDans` dugumunde (ses calinmaz):
+Sinyaller `OlumDansi` dugumunde (ses calinmaz):
 `geri_sayim_degisti(kalan)`, `tur_basladi`, `vurus(sayi)`, `asama_degisti(asama)`, `nota_isabet(takim, rol, tus, kalite)` (kombo tusu or. "ucgen+daire"; kalite "mukemmel" / "iyi"), `nota_kacti(takim, rol)`, `yanlis_tus(takim, rol)`, `tutma_basladi(takim, rol)`, `tutma_bitti(takim, rol, basarili)`, `carpan_degisti(takim, rol, carpan)` (etkin carpan, bag dahil), `bag_bonusu_basladi(takim)`, `bag_bonusu_bitti(takim)`, `esli_figur(takim, basarili, tur)`, `final_pozu(takim, basarili)`, `seyirci(takim, durum)`, `takim_kazandi(takim)`, `tur_bitti(sonuc)`, `duraklatildi_degisti(durum)`. Rol 0 sovalye, 1 ruh.
 
 MUZIK: oyunun saati muzik saatidir. `tur_basladi` aninda muzik 0. sn'den baslamali; tempo `denge.bpm(t)` (90 -> 126 BPM dogrusal, `tur_suresi` boyunca), vurus zamanlari `dizi.vuruslar` (sn) ve her vurusta `vurus(sayi)` yayilir. Muzik bu tempo egrisine uymali (ya da tersine: muzik secilirse BPM degerleri ona gore ayarlanir; notalar vuruslara oturdugu icin dizi kendiliginden uyar). Duraklatmada `muzik_t` durur, muzik de durmali. Ses gecikmesi (latency) ayari ve muzikle senkron OLCULMEDI.
@@ -1119,7 +1119,7 @@ Ara sahne noktasi: sonuc ekrani (`tur_bitti`) turnuvanin sonu. Final / toren ara
 
 ## S15. Varsayimlar ve acik noktalar (takim karar verecek)
 1. ~~Puan~~ (12 Aralik Ali karari): Son Savas'i kazanan turnuvayi kazanir; onceki puanlar yalnizca guclu kilici (S10, +%8) belirler. Sonuc metni kazanan TAKIMI (sovalye ve ruhu) yazar; son metin Emirhan'in.
-2. `onceki_puanlar` disaridan elle veriliyor; 4. (Hayat Kosusu) minigame puaninin aktarimi tanimli degil (3. Vice City Tatili puansizdir) (Alev Diyari acik nokta 3). 5. oyun Son Dans'tir.
+2. `onceki_puanlar` disaridan elle veriliyor; 4. (Hayat Kosusu) minigame puaninin aktarimi tanimli degil (3. Vice City Tatili puansizdir) (Alev Diyari acik nokta 3). 5. oyun Olum Dansi'dir.
 3. Iksir fazi bitince islenmekte olan iksir hazir sayiliyor (varsayim).
 4. Ruh ucurumun ustunde de ucabiliyor, cezasi yok (merkezden 10,5 m, varsayim).
 5. Dusme hasari 25, geri getirme ~1,2 sn ve 1 sn inis dokunulmazligi varsayim (yakin ruhla daha az, S7). Sovalye yuruyerek de kenardan dusebilir (Ali 12 Aralik: boyle kalir) (kenar uyarisi var); "yuruyerek dusulmesin, yalnizca itmeyle" istenirse kucuk degisiklik.

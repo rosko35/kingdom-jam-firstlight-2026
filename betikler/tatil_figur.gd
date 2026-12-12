@@ -1,7 +1,7 @@
 class_name TatilFigur
 extends RefCounted
 
-# Vice City Tatili figur pozlari (YER TUTUCU; Kaan yeniden cizer). Son Dans'in silahsiz sovalyesi ve ruhu
+# Vice City Tatili figur pozlari (YER TUTUCU; Kaan yeniden cizer). Olum Dansi'in silahsiz sovalyesi ve ruhu
 # (DansFigur) kullanilir; dans_figur.gd ve figur.gd degismedi. Burada yalniz yuruyus, hediye tasima, hediye
 # verme ve tatil pozlari kurulur; cozum (dirsek / diz) ve uzuvlar DansFigur'dan.
 # Uzuv bicimi: metre, ayak altina gore (x yan, y ileri, z yukari).
