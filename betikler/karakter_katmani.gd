@@ -34,6 +34,12 @@ var figur_karanlik := 0.0
 var figur_halka := true
 # > 0: figur ic dolgusu bu kadar kademeye yuvarlanir (daha az cizim cagrisi). 0 = eski davranis.
 var dolgu_kademesi := 0
+# Son Dans geri bildirimi (varsayilan kapali; diger oyunlarda hic degismez):
+# figur_ton: harf ve dolgu bu renge karisir (a = oran; dogru basista takim renginde kisa parlama).
+# figur_kontur: bir hucrelik koyu kontur bu renge doner (a = oran). figur_gri: renkler griye doner (0..1).
+var figur_ton := Color(0, 0, 0, 0)
+var figur_kontur := Color(0, 0, 0, 0)
+var figur_gri := 0.0
 
 const P_HARF := {
 	P.RUN: ["@", "#", "*", "+", ":", "."],  # Golge Mahzeni: muhur kiriklari
@@ -497,6 +503,9 @@ func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: 
 		draw_rect(Rect2(yer_golge - Vector2(12.0, 4.5), Vector2(24.0, 9.0)), Color(0, 0, 0, 0.45))
 	# bir hucrelik koyu hale; B'de koseler de dahil ve neredeyse opak (zemini karartip ayirir)
 	var hale_renk := Color(0, 0, 0, 0.9 if kip == 2 else 0.55)
+	if figur_kontur.a > 0.0:
+		hale_renk = Color(figur_kontur.r * figur_kontur.a, figur_kontur.g * figur_kontur.a,
+				figur_kontur.b * figur_kontur.a, hale_renk.a)
 	var boyut := HUCRE + Vector2(0.4, 0.4)
 	# A: dis kenar hucreleri parlak takim renginde, koyu takim tonu dolgu ustunde (bulaniklik yok)
 	var neon := takim_renk.lerp(Color.WHITE, 0.28)
@@ -572,6 +581,14 @@ func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: 
 							var kk := 1.0 - figur_karanlik * (0.35 if h_tur[ix] == Figur.Tur.GOZ else 1.0)
 							c = Color(c.r * kk, c.g * kk, c.b * kk, c.a)
 							dc = Color(dc.r * kk, dc.g * kk, dc.b * kk, dc.a)
+						if figur_gri > 0.0:
+							c = _grile(c, figur_gri)
+							dc = _grile(dc, figur_gri)
+						if figur_ton.a > 0.0:
+							var tk := figur_ton.a
+							c = Color(lerpf(c.r, figur_ton.r, tk), lerpf(c.g, figur_ton.g, tk), lerpf(c.b, figur_ton.b, tk), c.a)
+							dc = Color(lerpf(dc.r, figur_ton.r * 0.45, tk), lerpf(dc.g, figur_ton.g * 0.45, tk),
+									lerpf(dc.b, figur_ton.b * 0.45, tk), dc.a)
 						if dolgu_kademesi > 0:
 							var q := float(dolgu_kademesi)
 							dc = Color(snappedf(dc.r, 1.0 / q / 4.0), snappedf(dc.g, 1.0 / q / 4.0),
@@ -603,6 +620,11 @@ func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: 
 			var hz: Array = onbellek[h_tur[ix] * 64 + int(br2 * 63.0 + 0.5)]
 			draw_char(yazi, yer + Vector2(0.2, _taban), hz[2], BOY, hz[0])
 
+
+# Rengi griye cek (Son Dans hata geri bildirimi): parlaklik korunur, biraz kararir
+static func _grile(c: Color, k: float) -> Color:
+	var l := (c.r * 0.3 + c.g * 0.59 + c.b * 0.11) * 0.78
+	return Color(lerpf(c.r, l, k), lerpf(c.g, l, k), lerpf(c.b, l * 1.06, k), c.a)
 
 # B: yerde, karakterin altinda takim renginde ince halka. Hucreler karakter izgarasina oturur;
 # harf, halkanin o noktadaki ekran egimine gore secilir (- / | \).
