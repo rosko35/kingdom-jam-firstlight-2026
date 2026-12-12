@@ -23,6 +23,10 @@ Claude icin kurallar:
 - Baskasinin asamasina ait isi (Ali'nin rotusu, Kaan'in cizimi, Emirhan'in sahne/ses/HUD isi) o kisi ya da Emre acikca istemeden yapma. Yer tutucu gerekiyorsa "yer tutucu" diye isaretle.
 - Jam kurali: AI, oyunun sanat diline ve eglence konseptine baskin olmamali. Claude'un urettigi her gorsel ve mekanik `AI_USAGE.md`'ye dogru yazilir; son sanatin ve kararlarin takima ait oldugu boyle belgelenir.
 
+## Turnuva sirasi (Emre, 12 Aralik)
+1. Alev Diyari, 2. Golge Mahzeni, 3. easter egg (TANIMLI DEGIL), 4. Hayat Kosusu (TANIMLI DEGIL), 5. Son Dans, 6. Son Savas (son oyun).
+Tanimli olmayan oyunlari UYDURMA; Emre'ye sor. Puanin oyunlar arasi aktarimi da henuz tanimli degil.
+
 ## Commit
 - Kisa ve aciklayici commit mesajlari. Commit mesajlarina `Co-Authored-By` satiri ekleme (takim karari).
 
@@ -620,9 +624,133 @@ Yer tutucu ekranlar (`betikler/mahzen_arayuz.gd`): yari basina ust panel (takim 
 
 ---
 
-# Oyun 5: Son Savas - Yapim Plani
+# Oyun 5: Son Dans - Yapim Plani
 
-Kaynak: Emre'nin tarifi (12 Aralik) ve ayni gunku duzeltmesi: "lavli bir atmosfer istemiyoruz, cember daralmasini bosverelim; dagin ustunde bir tepe; kazan, kazan oldugu ve cemberi pek guzel durmuyor". Su anki hali oynanabilir TASLAK: gorunumler yer tutucu ASCII (Kaan yeniden cizer), ses yok (sinyaller var, Emirhan baglar), menu / ara sahne / sahne gecisi yok. Turnuvanin SON minigame'i; 3. ve 4. minigame henuz tanimli degil. "Takim karari" yazanlar kesin (Emre onayladi); "varsayim" yazanlar takim oynayip degistirebilir. Burada yazmayan mekanik eklenmez (Alev Diyari'daki "plana baglilik" kurallari burada da gecerli).
+Kaynak: Emre'nin tarifi (12 Aralik). Su anki hali oynanabilir TASLAK: gorunumler yer tutucu ASCII (Kaan yeniden cizer), ses ve muzik yok (sinyaller ve gorsel metronom var, Emirhan baglar), menu / ara sahne / sahne gecisi yok. "Takim karari" yazanlar kesin (Emre'nin tarifi); "varsayim" yazanlar takim oynayip degistirebilir. Burada yazmayan mekanik eklenmez (Alev Diyari'daki "plana baglilik" kurallari burada da gecerli).
+
+Dosyalar: sahne `sahneler/son_dans.tscn` (ana sahne degil; `Godot --path . res://sahneler/son_dans.tscn`), betikler `betikler/son_dans.gd` (tur akisi, nota kararlari, puan / carpan / bag, kamera, sinyaller, ekran goruntusu araci), `dans_dizisi.gd` (tohumlu nota dizisi), `dans_oyuncu.gd` (oyuncu durumu), `dans_figur.gd` (silahsiz sovalye ve ruh dans pozlari), `dans_katmani.gd` (figur, seyirci, cadi, fener, bag isigi, parcacik cizimi; `karakter_katmani.gd`'yi genisletir), `dans_arayuz.gd` (karakterlerin ustunden dusen notalar, hedef halkalari, carpan rozetleri ve yer tutucu HUD), `dans_titresim.gd`, `dans_bot.gd` (yalnizca test / ekran araci), `dans_malzeme.gd`, golgelendirici `efektler/dans.gdshader` (taverna), denge `betikler/dans_denge.tres` (alanlar `dans_denge.gd`), test `betikler/dans_testi.gd`. Ortak dosyalarda iki degisiklik: `betikler/girdi.gd` (geri uyumlu; Ucgen, Daire, L1, R1, L2 dugmeleri ve klavye karsiliklari eklendi; eski tus adlari ve davranisi ayni) ve `betikler/karakter_katmani.gd` (12 Aralik: varsayilani KAPALI uc alan `figur_ton`, `figur_kontur`, `figur_gri`; yalniz Son Dans'in parlama / grilesme geri bildirimi kullanir, diger oyunlarin cizimi degismez). `figur.gd` degismedi (sovalye orada sirtinda odunla cizildigi icin Son Dans kendi figurunu kurar).
+
+## D1. Ozet
+- Ortacag tavernasinin ortasindaki yuvarlak dans pistinde yerel 2v2 ritim oyunu (4 kol: cihaz 0 = sovalye 1, 1 = ruh 1, 2 = sovalye 2, 3 = ruh 2; mavi / kirmizi). Tek ekran, sabit kamera.
+- Takim karari: karakterler YURUMEZ; oyuncu yalnizca tuslara basar, figur poza girer. Sovalyeler silahsiz (kilic, kalkan, odun yok).
+- Her oyuncunun kendi nota hatti var (12 Aralik: karakterin ustunden duser, D2); esler FARKLI notalar alir; iki takimin dizisi AYNI (adil).
+- Bir tur 60 sn (varsayim), 3 asama, tempo 90 -> 126 BPM. Puani yuksek olan cift kazanir.
+- Takim karari (12 Aralik, Emre oyun testi: "cok zor"): oyun yalniz DORT tusla oynanir (Carpi, Kare, Daire, Ucgen; omuz tuslari L1/R1/L2/R2 YOK), zorluk %10 azaltildi (tempo, nota dolulugu, dusme suresi, pencereler, aralik; D8) ve tus simgeleri ASCII degil cizilmis sekil (D2).
+
+## D2. Ekran
+Takim karari (12 Aralik, Emre ve takim oyun testi: "sol ve saga o kadar odaklandik ki karakterlerin kendisini goremiyoruz ve ekran cok kalabalik"): notalar karakterin ustunden tek sira ve seffaf duser, yan seritler yok, carpan karakterin yaninda, geri bildirim karakterde. Eski 4 yan serit duzeni (sutunlar, alicilar, serit basliklari, serit alti bilgi) KALKTI.
+- Tek ekran, sahne tum ekrani kaplar. Karakterler buyudu ve ekranin alt-orta kismina indi (kamera 96 -> 118 px/m, pist merkezi y 640 -> 872); ust kisim nota yolu. Soldan saga hatlar: mavi sovalye (x~453), mavi ruh (~718), kirmizi ruh (~1202), kirmizi sovalye (~1467); komsu hatlar arasi en az ~266 px (varsayim).
+- Her karakterin tam ustunde TEK ince dikey hat: o oyuncunun notalari ekranin ustunden (y~34) karakterin basinin ustundeki HEDEF HALKASINA duser (dusme suresi ayni, 1,76 sn); nota halkayla ust uste geldigi an basilir. Hat icin yalnizca cok silik ince kilavuz cizgisi; arkada panel / cerceve / zemin yok.
+- Hedef halkasi: basin biraz ustunde (pistten 2,65 m, varsayim; bekleme ve dort tus pozunda figurun tepesi halkanin altinda kalir), takim renginde ince halka; vurusla hafif nabiz atar, basinca parlar. Halka karakterin DURUS yerine sabittir: poz, ruhun figurde esine yaklasmasi ve tekleme titremesi halkayi oynatmaz (zamanlama okunur kalsin).
+- SEFFAF notalar: uzakta ~%45, halkaya yaklastikca ~%90 opak (varsayim); taverna zemininde kaybolmasinlar diye koyu ince konturlu (halka ve sembolun cevresi) ve cok hafif koyu icli. Notalar karakter katmaninin USTUNDE cizilir (govde notayi kapatmaz).
+- Takim karari: tus simgeleri ASCII degil, `_draw` ile cizilmis sekil (carpi = iki capraz cizgi, kare, daire, ucgen); renkler: ucgen yesil, daire kirmizi, carpi mavi, kare pembe. Sutun yok: tusu sekil + renk soyler. Sekiller acilista bir kez dokuya cizilir, her karede doku basilir (FPS).
+- Kombo: yan yana iki sekil, aralarinda kisa bag. Tutma: seklin ustunde ayni renkte yari saydam kuyruk, ucta kucuk nokta; tutulurken sekil halkada durur. Esli figur notasi: iki esin notalari altin halkali ve aralarinda yatay kesik altin bag. Final: dort hatta ayni anda buyuk, altin halkali parlayan sekil.
+- Geri bildirim karakterin kendisinde (12 Aralik takim karari): dogru basista karakter takim renginde kisa parlar (kontur ve hucre rengi; 0,22 sn, bloom yok) + adim pozu oturur + hedef halkasinda halka patlamasi (mukemmelde altin ve buyuk, iyide kucuk takim renkli). Kacirinca / yanlis basinca / erken birakinca: karakter kisa sure grilesir ve titrer (tekleme pozu, 0,45 sn), halka kirmizi yanip soner (0,4 sn), nota soluk griye donup halkanin altina dusup kaybolur. Yazi YALNIZ "MUKEMMEL" icin: basin ustunde kucuk ve 0,3 sn. "IYI / KACTI / YANLIS / ERKEN" yazilari yok.
+- Carpan: her oyuncunun carpani (x2, x3, x4, bag ile x8) karakterinin yaninda (esinin olmayan tarafinda, bel hizasinda) kucuk rozet; x1'de gosterilmez, kademe degisince kisa nabiz atar; bag bonusunda takim renginde. Seri, isabet yuzdesi ve ilerleme oyun sirasinda gosterilmez, yalniz sonuc ekraninda.
+- Bag bonusu: ciftin arasindaki parlayan bag + takim renginde zemin halkasi kalir; "BAG BONUSU!" buyuk yazisi kisa (1,1 sn).
+- Ust orta: kalan sure + asama (kucuk). Ust koseler: iki takimin puani (kucuk, takim renginde); hatlarin ustune binmez. Asama yazisi orta kutunun altinda, kucuk ve 1,4 sn.
+- Hangi hat kimin: hedef halkasi takim renginde; turun ilk 5 saniyesinde her karakterin ustunde "KOL N  SOVALYE / RUH" etiketi, alt ortada tek satir tus ipucu ("Nota halkaya gelince ayni tusa bas" + sekiller); sonra kaybolur.
+- Kapanis pozu ve sonuc ekraninda hatlar, halkalar ve rozetler cizilmez.
+- Karakter figurleri buyudugu icin figur hucresi 3,2x5,4 yerine 3,84x6,48 px cizilir (`figur_hucre_olcegi` 1,2; varsayim, FPS icin; plandaki karakter hucresi 3,6x6 = 1,125).
+- Dunya (taverna, karakterler) ASCII kalir. 12 Aralik: taverna ve figurler biraz aydinlatildi (ortam isigi 0,42 -> 0,56, cift havuzlari 0,55 -> 0,75, figur isigi 1,2 -> 1,38; bloom / bulaniklik yok).
+- Ortada taverna (yer tutucu): tahta doseme, ortada yukseltilmis parke dans pisti (pirinc halka, yildiz), arka duvarlarda tas somine (sol) ve sise raflari + tezgah (sag), duvar mesaleleri, yan masalar ve ficilar, ciftlerin ustunde asili fenerler, arkada ve yanlarda seyirci, arka ortada cadi (izler).
+- Gorsel metronom: her vurusta pistin kenarindan merkeze dogru daralan halka, mesaleler, fenerler ve hedef halkalari nabiz atar (ustteki vurus noktalari ve BPM yazisi 12 Aralik'ta kalkti).
+- Seyirci oldugu gibi kalir (sayi ve davranis ayni); 12 Aralik'ta arka yaydaki iki seyirci ruhlarin hattinin tam arkasina dustugu icin a = +-2,3'ten +-2,75'e kaydi.
+
+## D3. Tuslar ve asamalar
+- 1. asama (0-20 sn): yalniz Carpi, Kare, Daire; yavas (~2 vurusta bir nota).
+- 2. asama (20-40 sn): + Ucgen ve tutma notalari; daha hizli (~vurus basina).
+- 3. asama (40-60 sn): ayni dort tus, en hizli (yarim vurus yuvalari) + seyrek iki tuslu kombolar (~%12, varsayim). Takim karari: kombolar yalniz tek basparmakla basilabilen KOMSU ciftler: Carpi+Kare, Carpi+Daire, Ucgen+Kare, Ucgen+Daire; karsilikli Carpi+Ucgen ve Kare+Daire YOK. Tutarken baska tus notasi seyrek (%30, varsayim) ve yalniz tutulan tusa komsu tus (varsayim).
+- Varsayim: 3. asamada yarim vurustaki nota yalniz onceki notanin tusunu tekrarlar ya da komsu tusa gecer (parmak karistiran karsilikli ziplama yok; `yarim_vurus_komsu`).
+- Dizi tohumludur (ayni tohum = ayni dizi) ve calinabilir: ayni oyuncuya ardisik iki nota arasi en az 0,286 sn, ayni tus tekrari en az 0,374 sn (varsayim).
+- Tempo zamanla dogrusal artar (90 -> 126 BPM); notalar vuruslara (3. asamada yarim vuruslara) oturur.
+
+## D4. Isabet, puan, carpan, bag
+- Pencereler: MUKEMMEL +-0,055 sn, IYI +-0,12 sn, disi KACTI (varsayim degerler; 12 Aralik %10 genisledi, eski 0,05 / 0,11). Notaya 0,24 sn'den yakin ama pencere disi basis = KACTI; daha uzak / yanlis tus = YANLIS (bos basis).
+- Puan: mukemmel 100, iyi 60, x etkin carpan. Puan ASLA dusmez.
+- Takim karari: hata (yanlis tus, kacan nota, bos basis, erken birakilan tutma) yalnizca o oyuncunun carpanini 1'e indirir; karakter tekler (0,45 sn sendeleme); takim bag bonusundaysa bag biter.
+- Carpan kisiye ozel: 8 isabet x2, 16 isabet x3, 24 isabet x4 (ust sinir varsayim).
+- BAG BONUSU: iki es ayni anda carpan bonusundayken (ikisi de x2 ve ustu) her biri 3 isabet daha yaparsa ikisinin carpani 2 katina cikar; biri hata yapana kadar surer (x8'e kadar). Cok belirgin: esler el ele parlayan bag, yerde takim renginde halka ve isik, fenerler takim rengine doner, "BAG BONUSU!" yazisi (kisa), iki esin carpan rozeti takim renginde (12 Aralik: ust panel rozeti ve serit alti "BAG" yazisi kalkti). Yorum (varsayim): bonusa giris isabeti sayilmaz, sonraki 3 isabet sayilir.
+
+## D5. Ek oyun ogeleri (Emre'nin tarifi)
+- Esli figur notasi: iki esin seridinde ayni anda, altin halkali ve seritler arasinda altin "FIGUR" bagli nota. Ikisi de vurursa figur pozu (sirayla DONDURME, KALDIRMA, EGILME) ve +300 x ortalama carpan; biri kacirirsa figur bozulur, ikisi de tekler, yalniz kaciranin carpani sifirlanir. 4 figur notasi: 12, 25, 36, 49. sn civari (varsayim).
+- Tutma notasi: basili tutuldukca puan akar (40/sn x carpan, varsayim), figur doner; erken birakmak hata (ERKEN); dogru birakis (bitise 0,12 sn kala ya da sonra) bir isabet daha sayilir. 3. asamada seyrek olarak tutarken komsu tusa basilan notalar gelir.
+- Seyirci (yalniz gorsel, puana etkisi yok): carpan x3 ve ustu ya da bag bonusunda o tarafin seyircisi tezahurat eder (kupalar havada, pistteki cifte cicek atar); hatadan sonra 1,2 sn sessizlik; 4 sn icinde 3 hata = "BUU!" yuhu (varsayim degerler).
+- Final notasi: dort oyuncuya ayni anda tek buyuk nota (Carpi, varsayim). Iki es de vurursa kapanis pozu (sovalye diz coker, ruh ustunde suzulur), +1500, seyirci tezahurat; kacirilirsa "kapanis bozuldu".
+
+## D6. Akis ve puan
+- 3 sn geri sayim -> dans (60 sn) -> final notasi ve 3 sn kapanis pozu -> sonuc ekrani (iki takimin skoru, en uzun seri, isabet yuzdesi, kazanan, turnuva puani). Esit skor = BERABERE.
+- Turnuva puani: kazanan 5, kaybeden 2; berabere 2-2 (varsayim, Golge Mahzeni'nin sure dolunca esitlik kuralindan).
+- Options (herhangi bir kol) duraklatir / devam ettirir. Tur basinda bagli olan bir kol koparsa oyun durur. Sonuc ekraninda Carpi turu yeniden baslatir (her an `[` ya da Turkce klavyede U-umlaut da).
+
+## D7. Kontroller (PS5 DualSense)
+| Tus | Sovalye | Ruh |
+|---|---|---|
+| Carpi / Kare / Daire | Notaya bas (1. asamadan) | Notaya bas |
+| Ucgen | Notaya bas (2. asamadan) | Notaya bas |
+| Iki komsu tus birlikte | Kombo (3. asama) | Kombo |
+| Basili tutma | Tutma notasi | Tutma notasi |
+| Options | Duraklat | Duraklat |
+Takim karari: yalniz bu dort tus; L1 / R1 / L2 / R2 Son Dans'ta kullanilmaz (`girdi.gd`'deki okuma kodu diger oyunlar icin kalir). Sol analog kullanilmaz (karakterler yurumez).
+
+## D8. Denge degerleri (`betikler/dans_denge.tres`)
+Hepsi tek kaynakta; koda gomulu deger yok. Takim oynayip ayarlar. 12 Aralik (Emre karari): zorluk %10 azaltildi; parantez icinde eski deger. Yeni degerler varsayim.
+
+| Deger | Baslangic |
+|---|---|
+| Tur | geri sayim 3 sn; final notasi 60. sn (varsayim); kapanis pozu 3 sn; ilk 4 vurus bos |
+| Asamalar | 0-20 / 20-40 / 40-60 sn; tempo 90 -> 126 BPM dogrusal (100 -> 140); nota dusme suresi 1,76 sn (1,6) |
+| Tuslar | 1. asama Carpi/Kare/Daire; 2. ve 3. asama + Ucgen; kombo ciftleri X+Kare, X+Daire, Ucgen+Kare, Ucgen+Daire |
+| Nota yogunlugu | yuva adimi 1 / 1 / 0,5 vurus; doluluk %40,5 / %64,8 / %55,8 (%45 / %72 / %62); tutma %0 / %16 / %14, 2-3 vurus; kombo %12 (%30); tutarken nota %30 (%50). Olcum (10 tohum, oyuncu basina nota/sn): 0,53 / 0,93 / 1,10; ayni uretecle eski degerler 0,66 / 1,09 / 1,31 -> %20 / %15 / %16 daha seyrek |
+| Calinabilirlik | en kisa aralik 0,286 sn (0,26), ayni tus 0,374 sn (0,34), tutma sonrasi 0,33 sn (0,3), figur notasi cevresi 0,55 sn, final oncesi 1,6 sn bos; 3. asamada yarim vurus notasi ayni / komsu tus |
+| Pencere | mukemmel 0,055 (0,05), iyi 0,12 (0,11), bos basis siniri 0,24 sn (0,22) |
+| Puan | 100 / 60 x carpan; tutma 40/sn x carpan; carpan esikleri 8 / 16 / 24 |
+| Bag | her biri 3 isabet; katsayi 2 |
+| Figur / final | figur +300 x ortalama carpan, 1,1 sn poz; final +1500 (Carpi) |
+| Seyirci | tezahurat x3 ve ustu ya da bag; sessiz 1,2 sn; yuh 4 sn icinde 3 hata |
+| Pozlar | dogru basis pozu en cok 0,34 sn; tekleme 0,45 sn |
+| Turnuva | 5 / 2, berabere 2-2 |
+| Kamera | sabit 118 px/m (12 Aralik, eski 96), pist merkezi ekranda y 872 (eski 640); figur olcegi 1,1, ruh olcegi 1,25, figur hucresi x1,2 (FPS icin; Son Savas 1,4) |
+| Sunum (12 Aralik) | hat tepesi y 34 px; hedef halkasi pistten 2,65 m; nota opakligi %45 -> %90; parlama 0,22 sn; MUKEMMEL yazisi 0,3 sn; hata halkasi 0,4 sn (hepsi varsayim) |
+| Titresim | isabet hafif kisa; hata guclu kisa; carpan kademesi, bag, figur, final giderek guclu (siddetler varsayim) |
+
+## D9. Kaan'in yeniden cizecegi gorunumler (simdi yer tutucu ASCII)
+- Silahsiz sovalye (takim renginde capraz kusak, pelerin, migfer tuyu) ve ruh: bekleme (tempoyla salinim), 4 tus pozu (Carpi = X kollar, Kare = kare kollar, Daire = bas ustunde halka, Ucgen = tek kol yukari + diz), kombo (iki pozun karisimi), tutma donusu, tekleme, bag (ele uzanma), uc figur (dondurme, kaldirma, egilme), kapanis, zafer, yenilgi. Poz montaji: `--sahne poz_montaj`.
+- Taverna: tahta doseme, parke pist ve pirinc halka, tas somine ve ates, sise raflari, tezgah, mesaleler, masa ve tabureler, ficilar, asili fenerler.
+- Seyirci (normal / tezahurat / sessiz / yuh) ve cadi.
+- Dusen notalar (seffaf, koyu ince konturlu), kombo / tutma / figur / final notalari, hedef halkasi ve halka patlamalari, carpan rozeti (Emirhan'in HUD'u ile birlikte). Tus simgeleri cizilmis sekil (takim karari); yeniden cizilecekse sekil + renk korunur, notalar zemin ustunde okunur kalmali (seffaf ama konturlu).
+- Karakter geri bildirimi: takim renginde kisa parlama (kontur + hucre), grilesme + titreme; sprite'a gecilirse ayni iki hal korunur.
+- Parcaciklar: mukemmel altin kivilcim (halkada), carpan kademesi kivilcimi, bag halkasi, figur ve kapanis patlamasi, cicekler.
+
+## D10. Emirhan'in baglayacagi sinyaller, ekranlar ve MUZIK
+Sinyaller `SonDans` dugumunde (ses calinmaz):
+`geri_sayim_degisti(kalan)`, `tur_basladi`, `vurus(sayi)`, `asama_degisti(asama)`, `nota_isabet(takim, rol, tus, kalite)` (kombo tusu or. "ucgen+daire"; kalite "mukemmel" / "iyi"), `nota_kacti(takim, rol)`, `yanlis_tus(takim, rol)`, `tutma_basladi(takim, rol)`, `tutma_bitti(takim, rol, basarili)`, `carpan_degisti(takim, rol, carpan)` (etkin carpan, bag dahil), `bag_bonusu_basladi(takim)`, `bag_bonusu_bitti(takim)`, `esli_figur(takim, basarili, tur)`, `final_pozu(takim, basarili)`, `seyirci(takim, durum)`, `takim_kazandi(takim)`, `tur_bitti(sonuc)`, `duraklatildi_degisti(durum)`. Rol 0 sovalye, 1 ruh.
+
+MUZIK: oyunun saati muzik saatidir. `tur_basladi` aninda muzik 0. sn'den baslamali; tempo `denge.bpm(t)` (90 -> 126 BPM dogrusal, `tur_suresi` boyunca), vurus zamanlari `dizi.vuruslar` (sn) ve her vurusta `vurus(sayi)` yayilir. Muzik bu tempo egrisine uymali (ya da tersine: muzik secilirse BPM degerleri ona gore ayarlanir; notalar vuruslara oturdugu icin dizi kendiliginden uyar). Duraklatmada `muzik_t` durur, muzik de durmali. Ses gecikmesi (latency) ayari ve muzikle senkron OLCULMEDI.
+
+Yer tutucu ekranlar (`betikler/dans_arayuz.gd`, 12 Aralik duzeni, bkz. D2): ust koselerde kucuk takim puanlari, ust ortada kalan sure + asama, karakterlerin ustunden dusen notalar ve hedef halkalari, karakter yaninda carpan rozeti, yalniz MUKEMMEL icin kucuk yazi, geri sayim, kucuk asama yazisi, ilk 5 sn karakter ustu "KOL N" etiketleri ve alt ortada tek satir tus ipucu, sonuc paneli (skor, en uzun seri, isabet, turnuva puani), duraklatma yazisi. Ana menu, sahne gecisleri ve ara sahneler bu taslakta YOK. Emirhan icin: HUD'u yeniden yaparken hatlarin (karakterlerin ustu) ve karakterlerin onune kutu koyulmamali; sesler ve titresim sinyalleri degismedi.
+
+## D11. Varsayimlar ve acik noktalar (takim karar verecek)
+1. Tur 60 sn, pencereler, puanlar, carpan ust siniri (x4), tutma ve figur sayilari: hepsi varsayim; gercek oyuncuyla denenmedi.
+2. Bag bonusu yorumu: ikisi de x2'ye girdikten SONRA her biri 3 isabet. "x2'ye girdikleri an + 3" baska okunabilir.
+3. Puan farki cok acilabiliyor: kusursuz cift ~89-100 bin, %20 nota kaciran cift ~13 bin (bag x2 ve x4 ust uste x8 yapiyor). Denge: bag katsayisi ya da carpan ust siniri dusurulebilir.
+4. Esli figur basarisizliginda ikisi de tekler ama yalniz kaciranin carpani sifirlanir (tarif). Figur basariliyken bonus, figuru tamamlayan isabetten sonraki carpanla hesaplanir.
+5. Final notasi Carpi; final oncesi 1,6 sn bos (varsayim). Final 60. sn'ye en yakin vurusta.
+6. Berabere turnuva puani 2-2 (Golge Mahzeni ile ayni varsayim).
+7. Tutma notasinin dogru birakisi ayrica bir isabet (seri +1) sayilir; isabet yuzdesinde nota basina bir kez.
+8. Pencere disi ama 0,24 sn icindeki dogru tus KACTI sayilir (o nota kacar); daha uzak basis bos basistir (hata). Bu ikisi de carpani sifirlar.
+9. Klavye: ayni anda cok tus basiliyken klavye "ghosting" yapabilir; gercek oyun kolla.
+10. Gercek kolla his, ses gecikmesi, muzik senkronu ve tarayici performansi OLCULMEDI. Masaustu pencereli olcum (Intel Iris Xe): en kotu sahne (3. asama, iki bag, tezahurat) ~60-63 FPS, 1. asama ~72-78 FPS; figur cizimi darbogaz (figur olcegi 1,4 -> 1,1 indirildi). 12 Aralik (4 tus, sekil simgeler): en kotu sahne ~63 FPS, 1. asama ~82 FPS (sekiller dokudan basilmasaydi arayuz kare basina ~9 ms yiyordu). 12 Aralik (dusen notalar, buyuk karakterler, figur hucresi x1,2): en kotu sahne ~62-67 FPS, 1. asama ~82 FPS; arayuz ~0,7 ms (yan seritlerle ~1-3 ms), figur cizimi yine darbogaz (~9 ms). Figur hucresi x1,125'te (3,6x6) en kotu sahne ~60 FPS.
+13. 12 Aralik sunum varsayimlari (gercek oyuncuyla denenmedi): nota opakligi %45 -> %90, hedef halkasinin yuksekligi, hat yerleri ve kamera; uzaktaki notalar turuncu arka duvar ustunde soluk kalabiliyor (opaklik ya da kontur artirilabilir).
+11. Taverna ve seyirci yerlesimi, figur yerleri, kamera: varsayim.
+12. Zorluk %10 azaltma (12 Aralik) gercek oyuncuyla denenmedi; doluluk x0,9 ve tempo x0,9 birlikte uygulandigi icin nota yogunlugu ~%15-20 dustu (1. asama en cok). Kombo ve tutarken oranlari (%12, %30), komsu tus kurallari varsayim.
+14. KASMA HISSI (Emre, 12 Aralik, oynayarak): oyunda bir takilma / kasma hissi var. Nedeni ARASTIRILMADI (kare hizi mi, girdi gecikmesi mi, nota akisinin gorsel takilmasi mi belli degil); simdilik yalnizca not. Bilinen ipucu: en kalabalik sahnede kare hizi siniri dar (~60), darbogaz figur cizimi. Ali rotusta bakacak; ritim oyununda zamanlamayi etkiledigi icin teslimden once ele alinmali.
+
+---
+
+# Oyun 6: Son Savas - Yapim Plani
+
+Kaynak: Emre'nin tarifi (12 Aralik) ve ayni gunku duzeltmesi: "lavli bir atmosfer istemiyoruz, cember daralmasini bosverelim; dagin ustunde bir tepe; kazan, kazan oldugu ve cemberi pek guzel durmuyor". Su anki hali oynanabilir TASLAK: gorunumler yer tutucu ASCII (Kaan yeniden cizer), ses yok (sinyaller var, Emirhan baglar), menu / ara sahne / sahne gecisi yok. Turnuvanin SON (6.) minigame'i; 3. (easter egg) ve 4. (Hayat Kosusu) minigame henuz tanimli degil (bkz. "Turnuva sirasi"). "Takim karari" yazanlar kesin (Emre onayladi); "varsayim" yazanlar takim oynayip degistirebilir. Burada yazmayan mekanik eklenmez (Alev Diyari'daki "plana baglilik" kurallari burada da gecerli).
 
 Dosyalar: sahne `sahneler/son_savas.tscn` (ana sahne degil; `Godot --path . res://sahneler/son_savas.tscn`), betikler `betikler/son_savas.gd` (tur akisi, kurallar, kamera, sinyaller, ekran goruntusu araci), `savas_arena.gd` (teras siniri, otlar, sunaklar, nesneler), `dag_olaylari.gd` (dag olaylari: zamanlama, torba, etkiler), `savas_sovalye.gd` (dusus ve geri getirme dahil), `savas_ruh.gd`, `kazan.gd` (sunak; kod adi `kazan` kaldi), `ot.gd`, `arena_nesnesi.gd`, `savas_titresim.gd`, `savas_katmani.gd` (karakter, nesne ve efekt cizimi), `savas_arayuz.gd` (yer tutucu HUD), `savas_malzeme.gd`, golgelendirici `efektler/savas.gdshader`, denge `betikler/savas_denge.tres` (alanlar `savas_denge.gd`), test `betikler/savas_testi.gd`. Ortak dosyada tek degisiklik: `betikler/figur.gd` (geri uyumlu; altin kilic rengi, "sendeleme" / "karistirma" (sunagi muhurleme) / "zafer" / "olum" kilic pozlari ve `savas_pozu()` hizli dovus pozlari. Yalnizca bu durum adlariyla calisir; Alev Diyari ve Golge Mahzeni figurleri degismez).
 
@@ -775,7 +903,7 @@ Ara sahne noktasi: sonuc ekrani (`tur_bitti`) turnuvanin sonu. Final / toren ara
 
 ## S15. Varsayimlar ve acik noktalar (takim karar verecek)
 1. Puan: Son Savas'in kac puan verdigi ve turnuva sonucunun nasil hesaplandigi tanimli degil. Simdilik yalnizca kazanan (`tur_bitti`) bildiriliyor.
-2. `onceki_puanlar` disaridan elle veriliyor; 3. ve 4. minigame ve puan aktarimi tanimli degil (Alev Diyari acik nokta 3).
+2. `onceki_puanlar` disaridan elle veriliyor; 3. (easter egg) ve 4. (Hayat Kosusu) minigame ve puan aktarimi tanimli degil (Alev Diyari acik nokta 3). 5. oyun Son Dans'tir.
 3. Iksir fazi bitince islenmekte olan iksir hazir sayiliyor (varsayim).
 4. Ruh ucurumun ustunde de ucabiliyor, cezasi yok (merkezden 10,5 m, varsayim).
 5. Dusme hasari 25, geri getirme ~1,2 sn ve 1 sn inis dokunulmazligi varsayim. Sovalye yuruyerek de kenardan dusebilir (kenar uyarisi var); "yuruyerek dusulmesin, yalnizca itmeyle" istenirse kucuk degisiklik.
