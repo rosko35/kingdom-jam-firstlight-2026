@@ -301,57 +301,45 @@ static func _silahli_kol(u: Array, i: int, s, egim: float, omuz: float, kl: floa
 		u.append(_s(m - Vector3(0.0, 0.0, 0.20), m + Vector3(0.0, 0.0, 0.20), 0.215, Tur.KALKAN))
 		u.append(_s(m + Vector3(0.0, 0.05, -0.02), m + Vector3(0.0, 0.07, 0.02), 0.070, Tur.CELIK, 0.6))
 
-# Golge Mahzeni golemi: iri, kambur tas govde (goril gibi), genis omuzlar, yere uzanan kalin
-# kollar, omuzlarin arasina gomuk kucuk bas, iki parlayan goz ve govdede parlayan run catlaklari.
-# g.durum: "devriye", "kovalama", "arama", "kukreme"; g.adim adim fazi; g.yavas_kalan > 0 kambur.
+# Golge Mahzeni golemi: tas dev; kutle govdede toplanir (kalin varil govde + tek kalin omuz hatti),
+# kollar ve bacaklar kisa ve ince, omuzlarin arasina gomuk kucuk bas, iki parlayan goz, gogusta
+# tek ince goz renginde run catlagi. 10 uzuv (performans, Ali K5); boy 2,4 m ve goz noktalari
+# (golem_gozleri) ayni. g.durum: "devriye", "kovalama", "arama", "kukreme"; g.adim adim fazi;
+# g.yavas_kalan > 0 kambur.
 static func golem(g) -> Array:
 	var u := []
 	var sw := sin(g.adim)
 	var kos: bool = g.durum == "kovalama"
 	var kukre: bool = g.durum == "kukreme"
-	var adim_boy := 0.40 if kos else 0.22
+	var adim_boy := 0.36 if kos else 0.20
 	var egim := _golem_egim(g)
 	var bob := absf(sw) * (0.07 if kos else 0.04)
 	var kalca := 0.78 + bob
 	var gz := 1.60 + bob                 # gogus yuksekligi
 	var ey := egim * 0.5                 # govdenin one egilmesi
-	# bacaklar: kisa, kalin kutukler
+	# bacaklar: kisa, ince kutuk (kalcadan ayaga); adim fazi ileri-geri ve ayak kalkisiyla okunur
 	for i in 2:
-		var ya := -0.26 if i == 0 else 0.26
+		var ya := -0.24 if i == 0 else 0.24
 		var faz: float = g.adim + (0.0 if i == 0 else PI)
 		var ileri := sin(faz) * adim_boy
-		var kalk := maxf(0.0, cos(faz)) * (0.20 if kos else 0.08)
-		var diz := Vector3(ya * 1.15, ileri * 0.5 + 0.08, 0.42 + kalk)
-		var ayak := Vector3(ya * 1.2, ileri, 0.14 + kalk * 0.6)
-		u.append(_s(Vector3(ya, 0.0, kalca), diz, 0.21, Tur.TAS))
-		u.append(_s(diz, ayak, 0.19, Tur.TAS))
-		u.append(_s(ayak + Vector3(0.0, -0.08, -0.02), ayak + Vector3(0.0, 0.18, -0.04), 0.17, Tur.TAS))
-	# govde: legen, karin, genis gogus, sirt kamburu
-	u.append(_s(Vector3(-0.28, 0.0, kalca + 0.07), Vector3(0.28, 0.0, kalca + 0.07), 0.24, Tur.TAS))
-	u.append(_s(Vector3(0.0, 0.0, kalca + 0.12), Vector3(0.0, ey * 0.8, 1.30 + bob), 0.38, Tur.TAS))
-	u.append(_s(Vector3(-0.30, ey, gz), Vector3(0.30, ey, gz), 0.44, Tur.TAS))
-	u.append(_s(Vector3(0.0, ey * 0.6 - 0.12, gz + 0.12), Vector3(0.0, ey * 0.8 - 0.04, gz + 0.26), 0.34, Tur.TAS))
-	# parlayan run catlaklari: gogus capraz, karin
-	u.append(_s(Vector3(-0.22, ey + 0.42, gz + 0.12), Vector3(0.06, ey + 0.44, gz - 0.10), 0.032, Tur.GOZ, 1.0))
-	u.append(_s(Vector3(0.06, ey + 0.44, gz - 0.10), Vector3(0.20, ey + 0.42, gz - 0.02), 0.03, Tur.GOZ, 1.0))
-	u.append(_s(Vector3(-0.05, ey * 0.8 + 0.37, 1.18 + bob), Vector3(0.07, ey * 0.8 + 0.37, 1.05 + bob), 0.028, Tur.GOZ, 1.0))
+		var kalk := maxf(0.0, cos(faz)) * (0.18 if kos else 0.07)
+		var ayak := Vector3(ya * 1.2, ileri, 0.12 + kalk * 0.6)
+		u.append(_s(Vector3(ya, 0.0, kalca), ayak, 0.10, Tur.TAS))
+	# govde: genis kalin varil (kutle burada) ve ustunde tek kalin omuz hatti
+	u.append(_s(Vector3(0.0, 0.0, kalca + 0.16), Vector3(0.0, ey, gz - 0.10), 0.40, Tur.TAS))
+	u.append(_s(Vector3(-0.30, ey, gz + 0.10), Vector3(0.30, ey, gz + 0.10), 0.30, Tur.TAS))
+	# parlayan run catlagi: gogusta tek ince cizgi (goz rengi)
+	u.append(_s(Vector3(-0.12, ey + 0.38, gz + 0.14), Vector3(0.10, ey + 0.40, gz - 0.14), 0.03, Tur.GOZ, 1.0))
+	# kollar: omuzdan yumruga tek ince uzuv (kisa)
 	for i in 2:
 		var ya2 := -1.0 if i == 0 else 1.0
-		var sal := (-sw if i == 0 else sw) * (0.42 if kos else 0.2)
-		var omuz := Vector3(0.62 * ya2, ey, gz + 0.12)
-		# omuz kayasi
-		u.append(_s(Vector3(0.40 * ya2, ey, gz + 0.16), omuz + Vector3(0.06 * ya2, 0.0, 0.04), 0.30, Tur.TAS))
-		var dirsek := Vector3(0.80 * ya2, ey + sal * 0.5, gz - 0.50)
-		var yumruk := Vector3(0.76 * ya2, ey + sal + 0.16, 0.50)
+		var sal := (-sw if i == 0 else sw) * (0.38 if kos else 0.18)
+		var omuz := Vector3(0.50 * ya2, ey, gz + 0.04)
+		var yumruk := Vector3(0.56 * ya2, ey + sal + 0.14, 1.00)
 		if kukre:
 			# kukreme: kollar havada, yumruklar basin ustunde
-			dirsek = Vector3(0.86 * ya2, ey + 0.12, gz + 0.38)
 			yumruk = Vector3(0.62 * ya2, ey + 0.28, gz + 0.92)
-		u.append(_s(omuz, dirsek, 0.21, Tur.TAS))
-		u.append(_s(dirsek, yumruk, 0.22, Tur.TAS))
-		u.append(_s(yumruk, yumruk + Vector3(0.0, 0.08, -0.08), 0.27, Tur.TAS))
-		# omuz ve on kol catlagi
-		u.append(_s(omuz + Vector3(-0.08 * ya2, 0.26, 0.10), omuz + Vector3(0.10 * ya2, 0.27, -0.06), 0.026, Tur.GOZ, 1.0))
+		u.append(_s(omuz, yumruk, 0.09, Tur.TAS))
 	# bas: omuzlarin arasina gomuk, kucuk; iki parlayan goz
 	var bas := Vector3(0.0, ey * 1.4 + 0.24, gz + 0.16 + (0.10 if kukre else 0.0))
 	u.append(_s(bas, bas + Vector3(0.0, 0.02, 0.13), 0.18, Tur.TAS))

@@ -32,7 +32,7 @@ func _init(p_takim: int, p: Vector2, d: MahzenDenge) -> void:
 
 func guncelle(dt: float, g: Girdi, m: Mahzen, d: MahzenDenge, oyun_acik: bool) -> void:
 	faz += dt
-	z = d.ruh_yuksekligi + sin(faz * 1.8) * 0.12
+	z = d.ruh_yuksekligi + sin(faz * d.ruh_suzulme_hizi) * d.ruh_suzulme_genligi
 	_etki = maxf(0.0, _etki - dt)
 	kivilcim_bekleme = maxf(0.0, kivilcim_bekleme - dt)
 	kivilcim_birakti = false
@@ -47,7 +47,7 @@ func guncelle(dt: float, g: Girdi, m: Mahzen, d: MahzenDenge, oyun_acik: bool) -
 	u = clampf(u + h.x * d.ruh_hizi * dt, alan.position.x, alan.end.x)
 	v = clampf(v + h.y * d.ruh_hizi * dt, alan.position.y, alan.end.y)
 	if h.length() > 0.1:
-		yon = lerp_angle(yon, atan2(h.y, h.x), minf(1.0, dt * 10.0))
+		yon = lerp_angle(yon, atan2(h.y, h.x), minf(1.0, dt * d.ruh_donus_hizi))
 		durum = "ucus"
 	else:
 		durum = "suzulme"
@@ -67,7 +67,7 @@ func guncelle(dt: float, g: Girdi, m: Mahzen, d: MahzenDenge, oyun_acik: bool) -
 		if oda != takim and kivilcim_bekleme <= 0.0:
 			kivilcim_birakti = true
 			kivilcim_bekleme = d.kivilcim_beklemesi
-			_etki = 0.4
+			_etki = d.kivilcim_pozu
 		else:
 			kivilcim_bos = true          # kendi odasinda ya da beklemede: bos "puf"
 

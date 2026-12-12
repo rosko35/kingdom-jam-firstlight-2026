@@ -80,7 +80,7 @@ func guncelle(dt: float, g: Girdi, m: Mahzen, d: MahzenDenge, golem: Golem, oyun
 	if not oyun_acik:
 		if sersem_kalan <= 0.0:
 			durum = "bekleme"
-			adim += dt * 1.2
+			adim += dt * d.sovalye_bekleme_temposu
 		return
 
 	# --- sersem: yerde, hareket edemez ---
@@ -99,7 +99,7 @@ func guncelle(dt: float, g: Girdi, m: Mahzen, d: MahzenDenge, golem: Golem, oyun
 	u = p.x
 	v = p.y
 	if h.length() > 0.1:
-		yon = lerp_angle(yon, atan2(h.y, h.x), minf(1.0, dt * 12.0))
+		yon = lerp_angle(yon, atan2(h.y, h.x), minf(1.0, dt * d.sovalye_donus_hizi))
 
 	# --- Carpi: kilic ---
 	if g.yeni_basildi("a") and kilic_bekleme <= 0.0:
@@ -107,17 +107,18 @@ func guncelle(dt: float, g: Girdi, m: Mahzen, d: MahzenDenge, golem: Golem, oyun
 		kilic_bekleme = d.kilic_beklemesi
 		_kilic_anim = d.kilic_animasyonu
 		var hedef := m.menzildeki_muhur(takim, Vector2(u, v), d.kilic_menzili)
-		if hedef != null:
+		# Karanlikta Carpi bos savurmadir: yon degismez, vurus olmaz; karanlikta muhur yeri sizintisi kapandi (K1/A1).
+		# Mahzen.menzildeki_muhur da yalnizca aydinlik muhuru dondurur; bu ikinci katmandir.
+		if hedef != null and hedef.aydinlik:
 			yon = atan2(hedef.v - v, hedef.u - u)
-			if hedef.aydinlik:
-				hedef.vurus += 1
-				hedef.parlama = 0.25
-				vurulan = hedef
-				if hedef.vurus >= d.muhur_vurus_sayisi:
-					hedef.kirik = true
-					hedef.parlama = 0.5
-					m.kirma_sirasi[takim].append(hedef)
-					kirilan = hedef
+			hedef.vurus += 1
+			hedef.parlama = d.muhur_parlama_vurus
+			vurulan = hedef
+			if hedef.vurus >= d.muhur_vurus_sayisi:
+				hedef.kirik = true
+				hedef.parlama = d.muhur_parlama_kirilma
+				m.kirma_sirasi[takim].append(hedef)
+				kirilan = hedef
 
 	# --- Kare: kalkan darbesi ---
 	if g.yeni_basildi("b") and kalkan_bekleme <= 0.0:
@@ -141,7 +142,7 @@ func guncelle(dt: float, g: Girdi, m: Mahzen, d: MahzenDenge, golem: Golem, oyun
 		durum = "kalkan"
 	elif hareket_ediyor:
 		durum = "kosu"
-		adim += dt * (8.0 + d.sovalye_hizi * 1.2)
+		adim += dt * (d.sovalye_kosu_temposu + d.sovalye_hizi * d.sovalye_kosu_tempo_carpani)
 	else:
 		durum = "bekleme"
-		adim += dt * 1.2
+		adim += dt * d.sovalye_bekleme_temposu
