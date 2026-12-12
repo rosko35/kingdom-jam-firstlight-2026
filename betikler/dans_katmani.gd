@@ -1,6 +1,6 @@
 extends "res://betikler/karakter_katmani.gd"
 
-# Son Dans karakter ve efekt katmani (tek ekran). Ortak karakter_katmani.gd'yi genisletir: figur
+# Olum Dansi karakter ve efekt katmani (tek ekran). Ortak karakter_katmani.gd'yi genisletir: figur
 # cizimi ve takim halkasi ortak. Burada: dans pozlari (DansFigur) ve pozlar arasi yumusak gecis,
 # seyirci (ASCII sablon; tezahurat / sessiz / yuh), cadi (kosede izler), ciftlerin ustunde iki fener
 # (vurusta nabiz, bag bonusunda takim rengi), bag bonusu isigi (esler arasi parlayan bag + yerde halka),
@@ -47,7 +47,7 @@ func _seyirci_kur() -> void:
 	var d: DansDenge = oyun.denge
 	var i := 0
 	for p in d_seyirci_yerleri():
-		var w := SonDans.uv(p.x, p.y)
+		var w := OlumDansi.uv(p.x, p.y)
 		d_seyirci.append({"u": w.x, "v": w.y, "taraf": 0 if p.x < 0.0 else 1,
 			"renk": GIYSI[i % GIYSI.size()], "faz": float(i) * 0.37})
 		i += 1
@@ -75,7 +75,7 @@ func _process(dt: float) -> void:
 		return
 	if d_seyirci.is_empty():
 		_seyirci_kur()
-	DansMalzeme.hat_uygula(oyun)   # hat arkasi karartma uniformlari (son_dans.gd'ye dokunmadan)
+	DansMalzeme.hat_uygula(oyun)   # hat arkasi karartma uniformlari (olum_dansi.gd'ye dokunmadan)
 	if not oyun.ekran_dondur:
 		var odt := minf(dt, 1.0 / 20.0)
 		if not oyun.simule_edildi:
@@ -129,19 +129,19 @@ func figur_koku(i: int) -> Vector3:
 	if d_gri[i] > 0.0:
 		# hata: karakter kisa sure titrer (yalniz figur; hedef halkasi durus yerinde sabit kalir)
 		y.x += sin(oyun.zaman * 75.0) * 0.06 * d_gri[i]
-	var w := SonDans.uv(y.x, y.y)
+	var w := OlumDansi.uv(y.x, y.y)
 	if o.rol == 0:
 		return Vector3(w.x, w.y, d.pist_yuksekligi)
 	# ruh figurde ve finalde esine yaklasir
 	var es_y: Vector2 = oyun.figur_yeri(oyun.es(o))
-	var ew := SonDans.uv(es_y.x, es_y.y)
+	var ew := OlumDansi.uv(es_y.x, es_y.y)
 	w = w.lerp(ew, 0.45 * d_yaklas[i])
 	return Vector3(w.x, w.y, d.pist_yuksekligi + d.ruh_yuksekligi)
 
 func figur_yonu(i: int) -> float:
 	var o: DansOyuncu = oyun.oyuncular[i]
 	var e := es_yonu(o)
-	var dir := SonDans.uv(e * 0.8, 1.0)
+	var dir := OlumDansi.uv(e * 0.8, 1.0)
 	var don: float = d_pozlar[i].get("don", 0.0) if not d_pozlar[i].is_empty() else 0.0
 	# donus esin tarafina gore aynalanir: iki figur de kameraya dogru doner (yan yatip cubuga donmez)
 	return atan2(dir.y, dir.x) - e * don
@@ -259,7 +259,7 @@ func _olaylar() -> void:
 				if e["basarili"]:
 					_patlama(m3.x, m3.y, 1.4, 34, 3.2, 1.0, ["*", "@", "o", "+"], _renk3(Color("#ff8ac8")), 3.0)
 					_patlama(m3.x, m3.y, 2.0, 20, 2.0, 1.2, ["*", "+"], ALTIN_R, 2.0)
-					_yazi(SonDans.FIGUR_ADLARI[e["figur"]] + "!", m3.x, m3.y, 3.5, Color("#ffb0e0"), 1.2, 28)
+					_yazi(OlumDansi.FIGUR_ADLARI[e["figur"]] + "!", m3.x, m3.y, 3.5, Color("#ffb0e0"), 1.2, 28)
 				else:
 					_patlama(m3.x, m3.y, 1.0, 10, 1.2, 0.6, ["x", "~", "."], GRI_R, 0.6, false)
 					_yazi("figur bozuldu", m3.x, m3.y, 3.2, Color("#9a94a4"), 1.0, 18)
@@ -312,8 +312,8 @@ func _cicek_at(t: int) -> void:
 	_pe(s["u"], s["v"], 1.6, h, sure + 1.4, ["@", "*", "@"], [c.darkened(0.5), c, c.lerp(Color.WHITE, 0.4)], true)
 
 func _cift_merkezi(t: int) -> Vector2:
-	var a := SonDans.uv(oyun.denge.sovalye_yeri.x * (1.0 if t == 0 else -1.0), oyun.denge.sovalye_yeri.y)
-	var b := SonDans.uv(oyun.denge.ruh_yeri.x * (1.0 if t == 0 else -1.0), oyun.denge.ruh_yeri.y)
+	var a := OlumDansi.uv(oyun.denge.sovalye_yeri.x * (1.0 if t == 0 else -1.0), oyun.denge.sovalye_yeri.y)
+	var b := OlumDansi.uv(oyun.denge.ruh_yeri.x * (1.0 if t == 0 else -1.0), oyun.denge.ruh_yeri.y)
 	return (a + b) * 0.5
 
 # --- cizim ---
@@ -339,7 +339,7 @@ func _ciz() -> void:
 		liste.append({"tur": "figur", "n": i, "d": k.x - k.y})
 	for s in d_seyirci:
 		liste.append({"tur": "seyirci", "n": s, "d": s["u"] - s["v"]})
-	var cw := SonDans.uv(0.0, -5.95)
+	var cw := OlumDansi.uv(0.0, -5.95)
 	liste.append({"tur": "cadi", "n": cw, "d": cw.x - cw.y})
 	liste.sort_custom(func(x, y): return x["d"] < y["d"])
 	for f in liste:

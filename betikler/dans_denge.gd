@@ -1,13 +1,13 @@
 class_name DansDenge
 extends Resource
 
-# Son Dans (5. minigame) - tum sayisal degerler. Hicbiri koda gomulmez.
+# Olum Dansi (5. minigame) - tum sayisal degerler. Hicbiri koda gomulmez.
 # "tarif" = Emre'nin tarifindeki deger ("takim karari" yazanlar Emre onayli).
 # "VARSAYIM" = tarifte "varsayim" diye gecen ya da hic olmayan, taslak icin secilmis deger.
 # Konumlar dans pistinin merkezine gore metre: u, v (izometrik zemin), z yukseklik.
 # Ekranda yatay eksen a = (u + v) / kok2 (sag +), derinlik b = (u - v) / kok2 (kameraya dogru +).
 
-# Ortak karakter katmani (karakter_katmani.gd) bu alanlara bakar; Son Dans'ta odun yok, yalniz uyum icin.
+# Ortak karakter katmani (karakter_katmani.gd) bu alanlara bakar; Olum Dansi'nda odun yok, yalniz uyum icin.
 @export var duman_esigi := 60.0
 @export var figur_olcegi := 1.1                # VARSAYIM: Son Savas 1.4; burada kamera yakin (118 px/m), 1.1 ile figur cizimi FPS butcesine sigar
 # 12 Aralik (karakterler buyudu): figur hucresi bu kat buyuk cizilir (1,2 -> 3,84 x 6,48 px; 1,125 = 3,6 x 6,

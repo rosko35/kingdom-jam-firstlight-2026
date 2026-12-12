@@ -1,6 +1,6 @@
 [gd_scene load_steps=7 format=3]
 
-[ext_resource type="Script" path="res://betikler/son_dans.gd" id="1"]
+[ext_resource type="Script" path="res://betikler/olum_dansi.gd" id="1"]
 [ext_resource type="Resource" path="res://betikler/dans_denge.tres" id="2"]
 [ext_resource type="Shader" path="res://efektler/dans.gdshader" id="3"]
 [ext_resource type="Script" path="res://betikler/dans_katmani.gd" id="4"]
@@ -9,7 +9,7 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_zemin"]
 shader = ExtResource("3")
 
-[node name="SonDans" type="Node2D"]
+[node name="OlumDansi" type="Node2D"]
 script = ExtResource("1")
 denge = ExtResource("2")
 

@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Son Dans testi (kolsuz, sahne uzerinde, sahte girdiyle). Calistirma:
+# Olum Dansi testi (kolsuz, sahne uzerinde, sahte girdiyle). Calistirma:
 #   Godot --headless --path . --script res://betikler/dans_testi.gd
 # Not: gercek kolun hissi, gecikme (latency) ve muzikle senkron olculemez; yalnizca kurallar ve sayilar.
 
@@ -42,7 +42,7 @@ func _dogrula(ad: String, kosul: bool, ek := "") -> void:
 		print("  [HATA] ", ad, "  ", ek)
 
 func _oyun(tohum := 5) -> Node:
-	var o: Node = load("res://sahneler/son_dans.tscn").instantiate()
+	var o: Node = load("res://sahneler/olum_dansi.tscn").instantiate()
 	o.denge = load("res://betikler/dans_denge.tres").duplicate()
 	o.tohum = tohum
 	root.add_child(o)

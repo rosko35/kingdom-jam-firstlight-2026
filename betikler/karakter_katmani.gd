@@ -34,7 +34,7 @@ var figur_karanlik := 0.0
 var figur_halka := true
 # > 0: figur ic dolgusu bu kadar kademeye yuvarlanir (daha az cizim cagrisi). 0 = eski davranis.
 var dolgu_kademesi := 0
-# Son Dans geri bildirimi (varsayilan kapali; diger oyunlarda hic degismez):
+# Olum Dansi geri bildirimi (varsayilan kapali; diger oyunlarda hic degismez):
 # figur_ton: harf ve dolgu bu renge karisir (a = oran; dogru basista takim renginde kisa parlama).
 # figur_kontur: bir hucrelik koyu kontur bu renge doner (a = oran). figur_gri: renkler griye doner (0..1).
 var figur_ton := Color(0, 0, 0, 0)
@@ -621,7 +621,7 @@ func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: 
 			draw_char(yazi, yer + Vector2(0.2, _taban), hz[2], BOY, hz[0])
 
 
-# Rengi griye cek (Son Dans hata geri bildirimi): parlaklik korunur, biraz kararir
+# Rengi griye cek (Olum Dansi hata geri bildirimi): parlaklik korunur, biraz kararir
 static func _grile(c: Color, k: float) -> Color:
 	var l := (c.r * 0.3 + c.g * 0.59 + c.b * 0.11) * 0.78
 	return Color(lerpf(c.r, l, k), lerpf(c.g, l, k), lerpf(c.b, l * 1.06, k), c.a)

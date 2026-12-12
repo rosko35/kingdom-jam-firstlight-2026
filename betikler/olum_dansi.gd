@@ -1,7 +1,7 @@
-class_name SonDans
+class_name OlumDansi
 extends Node2D
 
-# Son Dans (5. minigame): ortacag tavernasinin ortasindaki dans pistinde yerel 2v2 ritim oyunu, tek ekran.
+# Olum Dansi (5. minigame): ortacag tavernasinin ortasindaki dans pistinde yerel 2v2 ritim oyunu, tek ekran.
 # Takim karari (Emre, 12 Aralik): karakterler YURUMEZ, yalnizca tuslar; her oyuncunun kendi nota hatti
 # (12 Aralik ikinci karar: yan seritler yok; notalar karakterin ustunden basinin ustundeki hedef halkasina
 # yari saydam duser, bkz. hedef_yeri); esler farkli notalar alir, iki takimin dizisi AYNI.
@@ -33,7 +33,7 @@ signal takim_kazandi(takim: int)
 signal tur_bitti(sonuc: Dictionary)
 signal duraklatildi_degisti(durum: bool)
 
-# Takim karari (12 Aralik): yalniz dort yuz tusu; omuz tuslari (L1/R1/L2/R2) Son Dans'ta yok.
+# Takim karari (12 Aralik): yalniz dort yuz tusu; omuz tuslari (L1/R1/L2/R2) Olum Dansi'nda yok.
 const TUSLAR := ["a", "b", "daire", "ucgen"]
 const TUS_ADI := {"a": "CARPI", "b": "KARE", "daire": "DAIRE", "ucgen": "UCGEN"}
 const FIGUR_ADLARI := ["DONDURME", "KALDIRMA", "EGILME"]
@@ -778,7 +778,7 @@ func _exit_tree() -> void:
 
 # ======================================================================
 # Hata ayiklama: ekran goruntusu araci (oyunda kullanilmaz)
-#   Godot --path . res://sahneler/son_dans.tscn -- --ekran yol.png [--sahne AD] [--sure N] [--tohum N]
+#   Godot --path . res://sahneler/olum_dansi.tscn -- --ekran yol.png [--sahne AD] [--sure N] [--tohum N]
 #   --kirp-alan x,y,en,boy,yol.png : ekranin bir bolgesinin 2x yakin kirpimi (or. bir nota seridi)
 #   --sahne: geri_sayim | ipucu | asama1 | isabet_mukemmel | kacti_tekleme | carpan_x3 | bag_bonusu | esli_gelen |
 #            esli_figur | tutma | asama3_kombo | final_gelen | final_pozu | sonuc | seyirci | en_kotu | poz_montaj

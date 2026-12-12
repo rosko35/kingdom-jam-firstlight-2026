@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Son Dans olcum araci (12 Aralik, Ali karari 1-2: skor kartopu ve bag bonusu bandi). Yalniz olcer, deger degistirmez.
+# Olum Dansi olcum araci (12 Aralik, Ali karari 1-2: skor kartopu ve bag bonusu bandi). Yalniz olcer, deger degistirmez.
 # Calistirma: Godot --headless --path . --script res://betikler/dans_olcumu.gd
 # Isteke bagli: -- --tohum 10 (tohum sayisi), -- --hizli (yalniz 6 tohum)
 # 20 tohum x kusur 0 / %5 / %10 / %20 (iki takim ayni kusurla oynar, her biri ayri ornek). Cikti tek tablo + "BANT:" satiri.
@@ -16,7 +16,7 @@ func _initialize() -> void:
 	process_frame.connect(_calis, CONNECT_ONE_SHOT)
 
 func _oyun(tohum: int, bag_katsayi := -1) -> Node:
-	var o: Node = load("res://sahneler/son_dans.tscn").instantiate()
+	var o: Node = load("res://sahneler/olum_dansi.tscn").instantiate()
 	o.denge = load("res://betikler/dans_denge.tres").duplicate()
 	if bag_katsayi >= 0:
 		o.denge.bag_katsayi = bag_katsayi
@@ -141,7 +141,7 @@ func _calis() -> void:
 	for k in KUSURLAR:
 		oran[k] = s0 / maxf(_ort(skor[k]), 1.0)
 	var bag_katki := s0 / maxf(_ort(bagsiz), 1.0) - 1.0
-	print("\n== SON DANS OLCUMU: %d tohum x 4 kusur (her tur iki takim) ==" % tohum_sayisi)
+	print("\n== OLUM DANSI OLCUMU: %d tohum x 4 kusur (her tur iki takim) ==" % tohum_sayisi)
 	print("denge: esik %s, tavan x%d, bag x%d, ortak isabet %d, x2 sarti %s, ses gecikmesi %.2f" % [
 			str(d.carpan_esikleri), d.carpan_tavani, d.bag_katsayi, d.bag_ortak_isabet, str(d.bag_x2_sarti), d.ses_gecikmesi])
 	print("\nkusur   ort.skor   kusursuz/x   bag suresi(sn)  ilk bag ort / en gec (sn)   bag hic acilmayan")

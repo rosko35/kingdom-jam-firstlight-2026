@@ -1,7 +1,7 @@
 class_name DansFigur
 extends RefCounted
 
-# Son Dans figurleri ve dans pozlari (YER TUTUCU; Kaan yeniden cizer).
+# Olum Dansi figurleri ve dans pozlari (YER TUTUCU; Kaan yeniden cizer).
 # Ortak Figur'un uzuv bicimi kullanilir ({a, b, r, tur, parlak}; metre, ayak altina gore: x yan, y ileri,
 # z yukari) ve ortak karakter katmani (_figur) ayni sekilde cizer. figur.gd degismedi.
 # Sovalye bu oyunda SILAHSIZ: kilic, kalkan ve odun yok (takim karari); gogsunde takim renginde kusak.

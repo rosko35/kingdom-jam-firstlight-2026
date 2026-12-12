@@ -1,7 +1,7 @@
 class_name DansDizisi
 extends RefCounted
 
-# Son Dans nota dizisi: tohumlu uretilir (ayni tohum = ayni dizi). Iki rol (0 sovalye, 1 ruh) icin
+# Olum Dansi nota dizisi: tohumlu uretilir (ayni tohum = ayni dizi). Iki rol (0 sovalye, 1 ruh) icin
 # AYRI akis; iki takim AYNI iki akisi alir (takim karari: mavi sovalye = kirmizi sovalye, adil).
 # Nota: {id, t, tuslar, tur ("tek" / "kombo" / "tutma" / "esli" / "final"), bitis (tutma), esli (sira),
 #        figur (0 dondurme, 1 kaldirma, 2 egilme), asama}
