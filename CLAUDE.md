@@ -55,6 +55,12 @@ Bunun koda yansimasi (Claude karari, takim degistirebilir):
 - Sovalye kilic ve kalkan TASIMAZ. Tek tasidigi sey kutsal odundur ve odun SIRTINDA baglidir.
 - Bu, 7.1'deki "sol el odunu gogse yakin tutar" satirinin yerine gecer.
 
+## 0.2 Kamera ve karakter belirginligi (Emre'nin taslagi, 12 Aralik; takim degistirebilir)
+- Kamera tek ekran kalir ama yakinlasti: olcek sovalyeler yan yanayken 80 px/birim, en acik durumda 34 (onceki 48 ve 29). Kadraja iki sovalye, iki ruh, ondeki 12 m yol ve 8 m'den yakinsa lav girer; fark acildikca yumusakca uzaklasir (12 m farkta ~58, 24 m farkta ~44).
+- Karakterler zeminden ayrilsin diye: opak ic dolgu, cevrede 1 hucrelik koyu kontur, ayak altinda takim renginde halka (`denge.gd` > `karakter_belirginlik` = 2). 1 = takim renginde keskin neon kenar, 0 = eski hal.
+- Bolunmus ekran denendi, vazgecildi; kodu `bolunmus_ekran` anahtariyla kapali duruyor.
+- Atilmada toz izi, sicramada kalkis pufu, sovalyeye kosu pozu eklendi. Dort koldan duraklatma, tutusma/lav titresimi, 0,1 sn kisa duraksama ve ses icin olay sinyalleri (`alev_diyari.gd`) de bu taslaktan gelir.
+
 ## 1. Ozet
 Cadi her sovalyeye kutsal bir odun verir. Iki takim yan yana iki seritte, alevlerle dolu bir parkurda ayni anda kosar. Sovalye odunu yakmadan bitise tasir; esinin ruhu onundeki alevleri kisa sureligine sondurur. Arkadan lav gelir, yavas kalan takim yanar.
 
@@ -152,7 +158,7 @@ Ilk deneme degerleri; ilk oynanabilir surumden sonra takim oynayarak ayarlar. He
 | Ruh enerjisi | 100 ust sinir, +7/sn dolum (12 Aralik: +12 ile ruh her engeli sonduruyordu) |
 | Lav | 8 sn gecikme, 3 m/sn ile baslar, bitiste 5,1 m/sn (kosu hizinin ustu: son bolum gercek tehdit) |
 | Lavin ondekine en fazla uzakligi | 24 m (12 Aralik: 32 m'de geri kalan takim hic cezalanmiyordu) |
-| Kamera genisligi (ortografik size) | Sovalyeler yan yanayken 14, en acik durumda 24 |
+| Kamera olcegi (px/birim; ASCII surumde ortografik size yerine) | Sovalyeler yan yanayken 80, en acik durumda 34 (0.2) |
 
 ### 2.10 Parkur dizilim kurallari (12 Aralik denemesinden sonra, takim degistirebilir)
 Ilk denemede oyun "dumduz kosup geciliyor" diye fazla kolay bulundu. Olculen sorun: odunu
