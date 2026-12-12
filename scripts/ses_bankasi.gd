@@ -27,6 +27,20 @@ const SESLER := {
 	# Lav ve sunak
 	&"lav_gurleme": [preload("res://assets/audio/lav_gurleme.ogg")],  # dongu
 	&"sunak_yandi": [preload("res://assets/audio/sunak_yandi.mp3")],
+	&"lav_kabarcigi": [preload("res://assets/audio/lav_kabarcigi.mp3")],
+	&"lav_alarmi": [preload("res://assets/audio/lav_alarmi.ogg")],  # dongu
+	# Engeller
+	&"alev_duvari": [preload("res://assets/audio/alev_duvari.ogg")],  # dongu
+	&"alev_sondu": [preload("res://assets/audio/sondurme_1.mp3")],  # sondurme ile ayni ses
+	&"alev_yeniden_yandi": [preload("res://assets/audio/alev_yeniden_yandi.mp3")],
+	&"gayzer_uyari": [preload("res://assets/audio/gayzer_uyari.mp3")],
+	&"gayzer_puskurme": [preload("res://assets/audio/gayzer_puskurme.mp3")],
+	&"ates_topu": [preload("res://assets/audio/ates_topu.ogg")],  # dongu
+	&"kopru_catirtisi": [preload("res://assets/audio/kopru_catirtisi.mp3")],
+	&"kopru_cokusu": [preload("res://assets/audio/kopru_cokusu.mp3")],
+	&"kor_dususu": [preload("res://assets/audio/kor_dususu.mp3")],
+	&"kor_carpmasi": [preload("res://assets/audio/kor_carpmasi.mp3")],
+	&"kizgin_zemin": [preload("res://assets/audio/kizgin_zemin.ogg")],  # dongu
 	# Tur akisi
 	&"geri_sayim": [preload("res://assets/audio/geri_sayim.mp3")],
 	&"basla": [preload("res://assets/audio/basla.mp3")],
@@ -49,11 +63,26 @@ const SES_DB := {
 	&"geri_sayim": -4.5,
 	&"basla": -12.0,
 	&"bitise_varis": -4.5,
+	&"lav_kabarcigi": -4.0,
+	&"lav_alarmi": -5.0,
+	&"alev_duvari": -14.0,
+	&"alev_sondu": -1.0,
+	&"alev_yeniden_yandi": -5.5,
+	&"gayzer_uyari": -4.5,
+	&"gayzer_puskurme": -7.0,
+	&"ates_topu": -17.5,
+	&"kopru_catirtisi": 8.5,  # dosya cok kisik
+	&"kopru_cokusu": -6.5,
+	&"kor_dususu": -9.5,
+	&"kor_carpmasi": -9.0,
+	&"kizgin_zemin": -17.0,
 }
 
 ## Perdesi oynatilmayan seslerin (dongu ve tur akisi sesleri) listesi.
 const SABIT_PERDE := [
 	&"odun_yanma_sayaci", &"lav_gurleme", &"geri_sayim", &"basla", &"bitise_varis",
+	&"lav_alarmi", &"alev_duvari", &"ates_topu", &"kizgin_zemin",
+	&"gayzer_uyari", &"gayzer_puskurme",
 ]
 
 
