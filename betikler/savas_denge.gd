@@ -1,7 +1,7 @@
 class_name SavasDenge
 extends Resource
 
-# Son Savas (5. minigame) - tum sayisal degerler. Hicbiri koda gomulmez.
+# Son Savas (6. ve son minigame) - tum sayisal degerler. Hicbiri koda gomulmez.
 # "tarif" = Emre'nin tarifindeki deger. "VARSAYIM" = tarifte "varsayim" diye gecen ya da tarifte
 # hic olmayan, taslak icin secilmis deger; takim oynayip karar verince degisir.
 # Konumlar arenanin merkezine gore metre: u, v (izometrik zemin), z yukseklik.

@@ -69,8 +69,42 @@ Test (kol gerekmez):
 
 Ekran goruntusu (hata ayiklama araci): `Godot --path . res://sahneler/golge_mahzeni.tscn -- --ekran /yol/ekran.png --sahne buyuk_isik --sure 0.7`. Sahneler: `baslangic`, `buyuk_isik`, `vurus`, `rakip`, `yakalanma`, `sonuc`, `en_kotu`. Ek bayraklar: `--aydinlik` (tum oda aydinlik, yalnizca hata ayiklama), `--fps-olc`, `--tohum N`, `--kirp /yol.png --kirp-hedef sovalye|golem`.
 
-## Son Savas (5. minigame)
-Turnuvanin son oyunu: karli bir dag zirvesindeki tapinak terasinda yerel 2v2. Once 40 sn IKSIR fazi (ruh ot toplar, sovalye runlu tas sunakta ritimle muhurler), sonra tek rauntluk kilic DUELLOSU (ruh iksir kullanir; ruzgar borusu, can tokmagi ve buz dikenlerini rakibe karsi tetikler). Terasin kenari ucurumdur: dusen sovalye 25 can kaybeder, ruhu onu ~1,2 sn'de geri getirir (olumcul dususte takim kaybeder). Duellonun 15. sn'sinden sonra 1 sn uyarili dag olaylari gelir: ruzgar, yildirim, kaya, buzlanma (giderek sik). Arena daralmaz, lav yok. Cani biten kaybeder. Plan: `CLAUDE.md` > "Oyun 5: Son Savas". Su an TASLAK: gorunumler yer tutucu, ses yok (yalnizca sinyaller).
+## Son Dans (5. minigame)
+Ortacag tavernasinin dans pistinde yerel 2v2 ritim oyunu, tek ekran. Karakterler yurumez. Yan nota seritleri yok (12 Aralik takim karari): her oyuncunun notalari kendi karakterinin tam ustunden, yari saydam olarak, karakterin basinin ustundeki takim renkli hedef halkasina duser; nota halkaya geldigi an ayni tusa basilir. Esler farkli notalar alir, iki takimin dizisi ayni. Yalniz dort tus: Carpi, Kare, Daire, Ucgen; notalar cizilmis sekil olarak gelir (ucgen yesil, daire kirmizi, carpi mavi, kare pembe; sutun yok, tusu sekil + renk soyler). Geri bildirim karakterin kendisinde (dogru basista takim renginde parlar, hatada grilesir ve titrer); carpan karakterin yaninda kucuk rozet. 60 sn, 3 asama (tempo 90 -> 126 BPM): 1. asama Carpi / Kare / Daire, 2. asama + Ucgen ve tutma notalari, 3. asama en hizli + seyrek iki tuslu kombolar (yalniz komsu tuslar: Carpi+Kare, Carpi+Daire, Ucgen+Kare, Ucgen+Daire). Hata yalniz o oyuncunun carpanini sifirlar, puan dusmez. Iki es birlikte carpandayken 3'er isabet daha = BAG BONUSU (ikisinin carpani 2 kat). Esli figur notalari, final notasi, seyirci tepkileri. Plan: `CLAUDE.md` > "Oyun 5: Son Dans". Su an TASLAK: gorunumler yer tutucu, ses ve muzik yok (yalnizca sinyaller ve gorsel metronom).
+
+Ayri sahnedir; ana sahne (Alev Diyari) degismedi. Acmak icin editorde `sahneler/son_dans.tscn` > F6, ya da:
+
+    Godot --path . res://sahneler/son_dans.tscn
+
+| Tus | Sovalye ve Ruh |
+|---|---|
+| Carpi / Kare / Daire | Nota (1. asamadan) |
+| Ucgen | Nota (2. asamadan) |
+| Iki komsu tus birlikte | Kombo (3. asama) |
+| Basili tut | Tutma notasi |
+| Options | Duraklat |
+
+Kol yoksa test icin klavye (planda yok, `betikler/girdi.gd`):
+
+| | Carpi | Kare | Daire | Ucgen |
+|---|---|---|---|---|
+| Sovalye 1 | Space | Q | X | Z |
+| Ruh 1 | R | Y | B | V |
+| Sovalye 2 | U | O | , | M |
+| Ruh 2 | Enter | Shift | Num 6 | Num 8 |
+
+Sonuc ekraninda Carpi (ya da her an `[` ya da Turkce klavyede U-umlaut tusu) turu yeniden baslatir. Duraklatma yalnizca koldaki Options ile.
+
+Denge degerleri `betikler/dans_denge.tres` (alanlar `betikler/dans_denge.gd`, "VARSAYIM" isaretli).
+
+Test (kol gerekmez):
+
+    Godot --headless --path . --script res://betikler/dans_testi.gd
+
+Ekran goruntusu (hata ayiklama araci; dort oyuncuyu botlar oynar): `Godot --path . res://sahneler/son_dans.tscn -- --ekran /yol/ekran.png --sahne bag_bonusu`. Sahneler: `geri_sayim`, `ipucu`, `asama1`, `isabet_mukemmel`, `kacti_tekleme`, `carpan_x3`, `bag_bonusu`, `esli_gelen`, `esli_figur`, `tutma`, `asama3_kombo`, `final_gelen`, `final_pozu`, `sonuc`, `seyirci`, `en_kotu`, `poz_montaj` (tum pozlar tek resimde). Ek bayraklar: `--sure N`, `--fps-olc`, `--tohum N`, `--kirp /yol.png --kirp-oyuncu 0..3`, `--kirp-alan x,y,en,boy,/yol.png` (bir karakter ve nota hattinin yakin kirpimi).
+
+## Son Savas (6. minigame)
+Turnuvanin son oyunu: karli bir dag zirvesindeki tapinak terasinda yerel 2v2. Once 40 sn IKSIR fazi (ruh ot toplar, sovalye runlu tas sunakta ritimle muhurler), sonra tek rauntluk kilic DUELLOSU (ruh iksir kullanir; ruzgar borusu, can tokmagi ve buz dikenlerini rakibe karsi tetikler). Terasin kenari ucurumdur: dusen sovalye 25 can kaybeder, ruhu onu ~1,2 sn'de geri getirir (olumcul dususte takim kaybeder). Duellonun 15. sn'sinden sonra 1 sn uyarili dag olaylari gelir: ruzgar, yildirim, kaya, buzlanma (giderek sik). Arena daralmaz, lav yok. Cani biten kaybeder. Plan: `CLAUDE.md` > "Oyun 6: Son Savas". Su an TASLAK: gorunumler yer tutucu, ses yok (yalnizca sinyaller).
 
 Ayri sahnedir; ana sahne (Alev Diyari) degismedi. Acmak icin editorde `sahneler/son_savas.tscn` > F6, ya da:
 
