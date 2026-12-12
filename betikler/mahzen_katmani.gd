@@ -107,7 +107,7 @@ func _ciz() -> void:
 				var r: MahzenRuh = f["nesne"]
 				figur_karanlik = 0.0
 				figur_halka = true
-				_figur(Figur.ruh(r), r.u, r.v, r.z, r.yon, r.takim, r, false)
+				_ruh_ciz(r, r.takim)
 			"golem":
 				_golem_ciz(f["nesne"])
 			"kivilcim":

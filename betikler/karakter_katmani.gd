@@ -30,6 +30,19 @@ var figur_halka := true
 # > 0: figur ic dolgusu bu kadar kademeye yuvarlanir (daha az cizim cagrisi). 0 = eski davranis.
 var dolgu_kademesi := 0
 
+# Ruh: Kaan'in Aseprite cizimi (48x96 tek kare) ASCII'ye cevrilerek cizilir. Animasyon kareleri bu
+# kareden yapay zeka ile turetildi (modeller/ruh/). Atlas satirlari: 0 suzulme (8 kare), 1 ucus (8),
+# 2 sondurme (4). Her karakter hucresi atlasin o hucreye dusen piksellerinden renk ve yogunluk alir:
+# dolu yerler yogun harf, saydam kenar ve kuyruk seyrek harf; cevresinde figurlerdeki gibi koyu hale.
+# Cizim olcegi: 1 m = 64x32 px elmas (45,25 px/m), figur_olcegi 1,4 dahil; ankraj = ruhun govde koku.
+# false: eski iskelet ruh. Iki minigame de (Alev Diyari, Golge Mahzeni) bunu kullanir.
+@export var ruh_cizimi := true
+const RUH_KARE := Vector2(48.0, 96.0)
+const RUH_ANKRAJ := Vector2(24.0, 44.0)
+const RUH_CIZIM_OLCEGI := 45.254834
+const RUH_DOKULARI := ["res://modeller/ruh/ruh_mavi.png", "res://modeller/ruh/ruh_kirmizi.png"]
+var _ruh_resim: Array = [null, null]    # Image: hucre ornekleme icin
+
 const P_HARF := {
 	P.RUN: ["@", "#", "*", "+", ":", "."],  # Golge Mahzeni: muhur kiriklari
 	P.DUMAN: [".", "-", "~", "~", "=", "\u2248"],
@@ -52,6 +65,18 @@ func _ready() -> void:
 	yazi = Dokular.yazi_tipi(700)
 	_taban = (HUCRE.y - yazi.get_height(BOY)) / 2.0 + yazi.get_ascent(BOY)
 	z_index = 10
+	# cizim yuklenemezse (ice aktarilmamis) ruh eski iskeletle cizilir
+	for i in 2:
+		if not ResourceLoader.exists(RUH_DOKULARI[i]):
+			continue
+		var d: Texture2D = load(RUH_DOKULARI[i])
+		var img: Image = d.get_image() if d != null else null
+		if img == null or img.is_empty():
+			continue
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		_ruh_resim[i] = img
 
 func izdusum(u: float, v: float, z: float) -> Vector2:
 	return Vector2((u + v) * IX, (u - v) * IY - z * 0.8660254)
@@ -172,7 +197,7 @@ func _ciz() -> void:
 		if not _gorunur(s.u, s.v) and not _gorunur(r.u, r.v):
 			continue
 		_bag_cizgisi(s, r, t)
-		_figur(Figur.ruh(r), r.u, r.v, r.z, r.yon, t, r, false)
+		_ruh_ciz(r, t)
 		_figur(Figur.sovalye(s), s.u, s.v, s.z, s.yon, t, s, true)
 		_isi_gostergesi(s, t)
 		_enerji_halkasi(r, t)
@@ -477,6 +502,111 @@ func _figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float, takim: 
 			var hz: Array = onbellek[h_tur[ix] * 64 + int(br2 * 63.0 + 0.5)]
 			draw_char(yazi, yer + Vector2(0.2, _taban), hz[2], BOY, hz[0])
 
+# Ruh cizimi (r: Ruh ya da MahzenRuh). Kaan'in cizimi yuklenemezse eski iskelet.
+func _ruh_ciz(r, takim: int) -> void:
+	var img: Image = _ruh_resim[takim] if ruh_cizimi else null
+	if img == null:
+		_figur(Figur.ruh(r), r.u, r.v, r.z, r.yon, takim, r, false)
+		return
+	var fo: float = oyun.denge.figur_olcegi
+	var kip: int = oyun.denge.karakter_belirginlik
+	if figur_halka:
+		if kip == 2:
+			_takim_halkasi(r.u, r.v, takim, 0.36 * fo)
+		else:
+			draw_rect(Rect2(ekran(r.u, r.v, 0.0) - Vector2(12.0, 4.5), Vector2(24.0, 9.0)), Color(0, 0, 0, 0.45))
+	# kare: suzulme 1,8 sn'lik dongu, ucus 0,9 sn; sondurme 0,4 sn'lik etkiye gore ilerler
+	var satir := 0
+	var kare := int(fposmod(r.faz / 1.8, 1.0) * 8.0)
+	if r.durum == "sondurme":
+		satir = 2
+		kare = clampi(int((1.0 - r._etki / 0.4) * 4.0), 0, 3)
+	elif r.durum == "ucus":
+		satir = 1
+		kare = int(fposmod(r.faz / 0.9, 1.0) * 8.0)
+	var o := _ol / RUH_CIZIM_OLCEGI * (fo / 1.4)     # bir cizim pikselinin ekrandaki boyu
+	# cizim arkadan, saga-yukari bakar; ekranda sola bakiyorsa yatay cevrilir
+	var cevir := cos(r.yon) + sin(r.yon) < -0.05
+	var yon_x := -1.0 if cevir else 1.0
+	var kok := ekran(r.u, r.v, r.z)
+	var ew := int(RUH_KARE.x)
+	var eh := int(RUH_KARE.y)
+	var tx0 := kare * ew
+	var ty0 := satir * eh
+	var sol := kok.x - ((RUH_KARE.x - RUH_ANKRAJ.x) if cevir else RUH_ANKRAJ.x) * o
+	var ust := kok.y - RUH_ANKRAJ.y * o
+	var x0 := floori(sol / HUCRE.x) - 1
+	var y0 := floori(ust / HUCRE.y) - 1
+	var gen := floori((sol + RUH_KARE.x * o) / HUCRE.x) - x0 + 2
+	var yuk := floori((ust + RUH_KARE.y * o) / HUCRE.y) - y0 + 2
+	# 1) her hucre, icindeki 2x2 noktadan cizimin ortalama rengini ve ortusunu alir
+	var renk := PackedColorArray()
+	renk.resize(gen * yuk)
+	var dolu := PackedByteArray()
+	dolu.resize(gen * yuk)
+	dolu.fill(0)
+	for yy in range(1, yuk - 1):
+		for xx in range(1, gen - 1):
+			var top := Color(0, 0, 0, 0)
+			for n in 4:
+				var px := (float(x0 + xx) + (0.25 if n % 2 == 0 else 0.75)) * HUCRE.x
+				var py := (float(y0 + yy) + (0.25 if n < 2 else 0.75)) * HUCRE.y
+				var tx := floori((px - kok.x) / o * yon_x + RUH_ANKRAJ.x)
+				var ty := floori((py - kok.y) / o + RUH_ANKRAJ.y)
+				if tx < 0 or ty < 0 or tx >= ew or ty >= eh:
+					continue
+				var c := img.get_pixel(tx0 + tx, ty0 + ty)
+				top.r += c.r * c.a
+				top.g += c.g * c.a
+				top.b += c.b * c.a
+				top.a += c.a
+			if top.a < 0.48:          # ortalama ortu 0,12'nin alti bos hucre
+				continue
+			var ix := yy * gen + xx
+			renk[ix] = Color(top.r / top.a, top.g / top.a, top.b / top.a, top.a * 0.25)
+			dolu[ix] = 1
+	var boyut := HUCRE + Vector2(0.4, 0.4)
+	# 2) bir hucrelik koyu hale (B kipinde koseler de), diger figurlerle ayni
+	var hale_renk := Color(0, 0, 0, 0.9 if kip == 2 else 0.55)
+	for yy in yuk:
+		for xx in gen:
+			if dolu[yy * gen + xx] != 0:
+				continue
+			var komsu := false
+			for oy in range(-1, 2):
+				for ox in range(-1, 2):
+					if (ox == 0 and oy == 0) or (kip != 2 and ox != 0 and oy != 0):
+						continue
+					var nx := xx + ox
+					var ny := yy + oy
+					if nx >= 0 and ny >= 0 and nx < gen and ny < yuk and dolu[ny * gen + nx] != 0:
+						komsu = true
+			if komsu:
+				draw_rect(Rect2(Vector2(x0 + xx, y0 + yy) * HUCRE, boyut), hale_renk)
+	# 3) once koyu dolgu, ustune harf: yogunluk ortu ve parlakliktan, renk cizimden
+	for yy in range(1, yuk - 1):
+		for xx in range(1, gen - 1):
+			var ix := yy * gen + xx
+			if dolu[ix] == 0:
+				continue
+			var c: Color = renk[ix]
+			var lum := c.r * 0.3 + c.g * 0.59 + c.b * 0.11
+			var br := clampf(pow(c.a, 0.9) * 0.85 + (lum - 0.44) * 0.6, 0.0, 1.0)
+			var yer := Vector2(x0 + xx, y0 + yy) * HUCRE
+			draw_rect(Rect2(yer, boyut), Color(c.r * 0.3, c.g * 0.3, c.b * 0.3, 0.86 * minf(1.0, c.a * 1.4)))
+			var hr := Color(minf(1.0, c.r * 1.25 + 0.03), minf(1.0, c.g * 1.25 + 0.03),
+					minf(1.0, c.b * 1.25 + 0.03), minf(1.0, c.a * 1.15) * 0.95)
+			draw_char(yazi, yer + Vector2(0.2, _taban), Figur.harf(Figur.Tur.RUH, br), BOY, hr)
+	# Alev Diyari: sondurulen alevin koru ellerin arasinda (iskeletteki ASCII alev, halkasiz)
+	if r.tasiyor:
+		var alev := []
+		for uz in Figur.ruh(r):
+			if uz["tur"] == Figur.Tur.RUN:
+				alev.append(uz)
+		var halka := figur_halka
+		figur_halka = false
+		_figur(alev, r.u, r.v, r.z, r.yon, takim, r, false)
+		figur_halka = halka
 
 # B: yerde, karakterin altinda takim renginde ince halka. Hucreler karakter izgarasina oturur;
 # harf, halkanin o noktadaki ekran egimine gore secilir (- / | \).
