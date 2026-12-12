@@ -79,6 +79,21 @@ const SESLER := {
 	&"geri_sayim": [preload("res://sesler/geri_sayim.mp3")],
 	&"basla": [preload("res://sesler/basla.mp3")],
 	&"bitise_varis": [preload("res://sesler/bitise_varis.mp3")],
+	# Golge Mahzeni
+	&"muhur_vurus": [preload("res://sesler/muhur_vurus.mp3")],
+	&"muhur_kirilma": [preload("res://sesler/muhur_kirilma.mp3")],
+	&"muhur_kapanma": [preload("res://sesler/muhur_kapanma.mp3")],
+	&"muhur_gorundu": [preload("res://sesler/muhur_gorundu.mp3")],
+	&"kilic_savurma": [preload("res://sesler/kilic_savurma.mp3")],
+	&"kalkan_isabet": [preload("res://sesler/kalkan_isabet.mp3")],
+	&"golem_adim": [preload("res://sesler/golem_adim.ogg")],  # dongu
+	&"golem_fark_etti": [preload("res://sesler/golem_fark_etti.mp3")],
+	&"golem_kukreme": [preload("res://sesler/golem_kukreme.mp3")],
+	&"isik_buyume": [preload("res://sesler/isik_buyume.mp3")],
+	&"kivilcim_birakma": [preload("res://sesler/kivilcim_birakma.mp3")],
+	&"kivilcim_dongu": [preload("res://sesler/kivilcim_dongu.ogg")],  # dongu
+	&"perde_gecis": [preload("res://sesler/perde_gecis.mp3")],
+	&"sersem": [preload("res://sesler/sersem.mp3")],
 }
 
 ## Ses basina duzey ayari (dB). Dosyalar degistirilmeden sesleri dengelemek icin.
@@ -128,6 +143,21 @@ const SES_DB := {
 	&"muzik_ana": -19.0,  # muzik efektlerin altinda kalmali
 	&"zafer_ezgisi": -6.0,
 	&"yenilgi_ezgisi": -9.0,
+	# Golge Mahzeni (olcume gore ilk deneme; golem_adim kasten gur)
+	&"muhur_vurus": -1.0,
+	&"muhur_kirilma": 1.0,
+	&"muhur_kapanma": -5.0,
+	&"muhur_gorundu": -12.5,
+	&"kilic_savurma": -7.5,
+	&"kalkan_isabet": -1.0,
+	&"golem_adim": -5.0,
+	&"golem_fark_etti": -2.0,
+	&"golem_kukreme": -2.0,
+	&"isik_buyume": -10.0,
+	&"kivilcim_birakma": -3.0,
+	&"kivilcim_dongu": -17.0,
+	&"perde_gecis": -5.5,
+	&"sersem": -4.5,
 }
 
 ## Efekt bus'u yerine kendi bus'unda calan sesler (seritten bagimsiz).
@@ -144,6 +174,7 @@ const SABIT_PERDE := [
 	&"gayzer_uyari", &"gayzer_puskurme",
 	&"odun_tutme", &"ruh_suzulme", &"puan_verme", &"duraklat",
 	&"muzik_ana", &"zafer_ezgisi", &"yenilgi_ezgisi",
+	&"golem_adim", &"isik_buyume", &"kivilcim_dongu", &"sersem", &"golem_kukreme",
 ]
 
 

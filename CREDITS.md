@@ -47,6 +47,20 @@
 | Muzik | muzik_ana.ogg | Pixabay | Pixabay Lisansi |
 | Ses | zafer_ezgisi.ogg | Pixabay | Pixabay Lisansi |
 | Ses | yenilgi_ezgisi.ogg | Pixabay | Pixabay Lisansi |
+| Ses | muhur_vurus.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | muhur_kirilma.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | muhur_kapanma.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | muhur_gorundu.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | kilic_savurma.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | kalkan_isabet.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | golem_adim.ogg | Pixabay | Pixabay Lisansi |
+| Ses | golem_fark_etti.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | golem_kukreme.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | isik_buyume.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | kivilcim_birakma.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | kivilcim_dongu.ogg | Pixabay | Pixabay Lisansi |
+| Ses | perde_gecis.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | sersem.mp3 | Pixabay | Pixabay Lisansi |
 | | | | |
 
 Not: ASCII harf atlasi su an sistem yazi tipinden uretiliyor (SF Mono / Menlo / Consolas).
