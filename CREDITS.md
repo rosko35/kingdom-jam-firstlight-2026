@@ -79,6 +79,18 @@
 | Ses | savas_kaya.mp3 | Pixabay | Pixabay Lisansi |
 | Ses | savas_buzlanma.mp3 | Pixabay | Pixabay Lisansi |
 | Ses | savas_bag_hamlesi.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | dans_mukemmel.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | dans_iyi.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | dans_kacti.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | dans_yanlis.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | dans_tutma.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | dans_carpan.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | dans_bag_basladi.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | dans_figur.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | dans_asama.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | dans_figur_bozuldu.mp3 | Pixabay | Pixabay Lisansi |
+| Ses | dans_final_bozuldu.mp3 | Pixabay | Pixabay Lisansi |
+| Muzik | dans_muzik.mp3 ("Medieval music" parcasindan, oyunun tempo egrisine gore hizlandirildi) | Pixabay | Pixabay Lisansi |
 | | | | |
 
 Not: ASCII harf atlasi su an sistem yazi tipinden uretiliyor (SF Mono / Menlo / Consolas).
