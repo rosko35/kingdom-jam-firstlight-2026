@@ -66,6 +66,7 @@ const SESLER := {
 	# Muzik (Muzik bus'i)
 	&"muzik_ana": [preload("res://sesler/muzik_ana.ogg")],  # dongu, tur boyu
 	&"zafer_ezgisi": [preload("res://sesler/zafer_ezgisi.ogg")],
+	&"yenilgi_ezgisi": [preload("res://sesler/yenilgi_ezgisi.ogg")],
 	# Tur akisi
 	&"puan_verme": [preload("res://sesler/puan_verme.mp3")],
 	&"duraklat": [preload("res://sesler/duraklat.mp3")],
@@ -120,12 +121,14 @@ const SES_DB := {
 	&"duraklat": 3.0,
 	&"muzik_ana": -19.0,  # muzik efektlerin altinda kalmali
 	&"zafer_ezgisi": -6.0,
+	&"yenilgi_ezgisi": -9.0,
 }
 
 ## Efekt bus'u yerine kendi bus'unda calan sesler (seritten bagimsiz).
 const SES_BUS := {
 	&"muzik_ana": &"Muzik",
 	&"zafer_ezgisi": &"Muzik",
+	&"yenilgi_ezgisi": &"Muzik",
 }
 
 ## Perdesi oynatilmayan seslerin (dongu ve tur akisi sesleri) listesi.
@@ -134,7 +137,7 @@ const SABIT_PERDE := [
 	&"lav_alarmi", &"alev_duvari", &"ates_topu", &"kizgin_zemin",
 	&"gayzer_uyari", &"gayzer_puskurme",
 	&"odun_tutme", &"ruh_suzulme", &"puan_verme", &"duraklat",
-	&"muzik_ana", &"zafer_ezgisi",
+	&"muzik_ana", &"zafer_ezgisi", &"yenilgi_ezgisi",
 ]
 
 
