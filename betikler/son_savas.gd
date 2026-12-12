@@ -1,7 +1,7 @@
 class_name SonSavas
 extends Node2D
 
-# Son Savas (5. minigame): dag zirvesindeki eski tapinak terasinda yerel 2v2, tek ekran.
+# Son Savas (6. ve son minigame): dag zirvesindeki eski tapinak terasinda yerel 2v2, tek ekran.
 # Takim karari (12 Aralik): lav ve daralma yok; terasin kenari ucurum (dusen 25 can kaybeder, ruhu
 # geri getirir), duelloyu dort dag olayi sikistirir (ruzgar, yildirim, kaya, buz).
 # Akis: geri sayim -> IKSIR fazi (ruhlar ot toplar, sovalyeler tas sunaktaki rune ritimle vurup
