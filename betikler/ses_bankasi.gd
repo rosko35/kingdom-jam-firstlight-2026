@@ -126,6 +126,22 @@ const SESLER := {
 	&"dans_figur_bozuldu": [preload("res://sesler/dans_figur_bozuldu.mp3")],
 	&"dans_final_bozuldu": [preload("res://sesler/dans_final_bozuldu.mp3")],
 	&"dans_muzik": [preload("res://sesler/dans_muzik.mp3")],  # dongu degil: tur_basladi'nda 0. sn'den, oyunun tempo egrisine gore hizlandirilmis
+	&"kosu_adim": [preload("res://sesler/kosu_adim.mp3")],
+	&"kosu_ziplama": [preload("res://sesler/kosu_ziplama.mp3")],
+	&"kosu_atilma": [preload("res://sesler/kosu_atilma.mp3")],
+	&"kosu_uyari": [preload("res://sesler/kosu_uyari.mp3")],
+	&"kosu_kaya": [preload("res://sesler/kosu_kaya.mp3")],
+	&"kosu_kutuk": [preload("res://sesler/kosu_kutuk.mp3")],
+	&"kosu_alev": [preload("res://sesler/kosu_alev.mp3")],
+	&"kosu_ruzgar": [preload("res://sesler/kosu_ruzgar.mp3")],
+	&"kosu_isabet": [preload("res://sesler/kosu_isabet.mp3")],
+	&"kosu_olum": [preload("res://sesler/kosu_olum.mp3")],
+	&"kosu_dogma": [preload("res://sesler/kosu_dogma.mp3")],
+	&"kosu_checkpoint": [preload("res://sesler/kosu_checkpoint.mp3")],
+	&"kosu_hamle": [preload("res://sesler/kosu_hamle.mp3")],
+	&"kosu_yardim": [preload("res://sesler/kosu_yardim.mp3")],
+	&"kosu_kapi": [preload("res://sesler/kosu_kapi.mp3")],
+	&"kosu_muzik": [preload("res://sesler/kosu_muzik.mp3")],  # dongu: yoneticide stream.loop acilir
 }
 
 ## Ses basina duzey ayari (dB). Dosyalar degistirilmeden sesleri dengelemek icin.
@@ -220,6 +236,22 @@ const SES_DB := {
 	&"dans_figur_bozuldu": -4.5,
 	&"dans_final_bozuldu": -1.0,
 	&"dans_muzik": -10.0,  # en gur 0,4 sn ~ -26 dB: vurus ve efektlerin altinda
+	&"kosu_adim": 0.0,
+	&"kosu_ziplama": -3.0,
+	&"kosu_atilma": -2.0,
+	&"kosu_uyari": -2.0,
+	&"kosu_kaya": 0.5,
+	&"kosu_kutuk": -2.5,
+	&"kosu_alev": -2.5,
+	&"kosu_ruzgar": -4.5,
+	&"kosu_isabet": -7.0,
+	&"kosu_olum": -5.5,
+	&"kosu_dogma": -8.5,
+	&"kosu_checkpoint": -6.0,
+	&"kosu_hamle": 0.0,
+	&"kosu_yardim": 1.0,
+	&"kosu_kapi": -4.0,
+	&"kosu_muzik": -9.0,  # en gur ~ -17 dB: efektlerin altinda
 }
 
 ## Efekt bus'u yerine kendi bus'unda calan sesler (seritten bagimsiz).
@@ -228,6 +260,7 @@ const SES_BUS := {
 	&"zafer_ezgisi": &"Muzik",
 	&"yenilgi_ezgisi": &"Muzik",
 	&"dans_muzik": &"Muzik",
+	&"kosu_muzik": &"Muzik",
 }
 
 ## Perdesi oynatilmayan seslerin (dongu ve tur akisi sesleri) listesi.
@@ -240,6 +273,7 @@ const SABIT_PERDE := [
 	&"golem_adim", &"isik_buyume", &"kivilcim_dongu", &"sersem", &"golem_kukreme",
 	&"savas_yukleniyor", &"savas_duello_basladi", &"savas_son_vurus", &"savas_olay_uyari",
 	&"dans_mukemmel", &"dans_iyi", &"dans_kacti", &"dans_yanlis", &"dans_tutma", &"dans_carpan", &"dans_bag_basladi", &"dans_figur", &"dans_asama", &"dans_figur_bozuldu", &"dans_final_bozuldu", &"dans_muzik",
+	&"kosu_muzik", &"kosu_kapi",
 ]
 
 
