@@ -195,6 +195,17 @@ Test (kol gerekmez):
 
 Ekran goruntusu (hata ayiklama araci): `Godot --path . res://sahneler/son_savas.tscn -- --ekran /yol/ekran.png --sahne vurus --sure 0.3`. Sahneler: `iksir_fazi`, `iksir_hazir`, `duello_baslangic`, `vurus`, `mukemmel_parry`, `iksir_kullanimi`, `ruzgar_borusu`, `can_sarkaci`, `buz_dikeni`, `son_vurus`, `sonuc`, `en_kotu`; mekan ve dag olaylari: `genel`, `sunak`, `kenar`, `dusme`, `geri_getirme`, `ruzgar`, `yildirim_uyari`, `yildirim`, `kaya_uyari`, `kaya`, `buz`; hizli dovus: `dovus_durusu`, `hafif_gerilme`, `hafif_savurma`, `hafif_takip`, `agir_yukleme`, `agir_isabet`, `parry_kirilmasi`, `atilma`, `bag_hazir`, `bag_hamlesi`, `poz_montaj` (tum yeni pozlar tek resimde). Ek bayraklar: `--fps-olc`, `--tohum N`, `--guclu 0|1`, `--kirp /yol.png --kirp-takim 0|1`.
 
+## Duello (klasik mod)
+Hikayeden bagimsiz, cok hizli yerel 2v2 arena dovusu (tas arena, 4 kolon). Sovalye: Kare 3'lu kombo (stamina), Daire dash, Carpi ziplama (havada Kare = dalis), Ucgen tekme (geri itme; duvara carpan sersemler). Ruh: Kare alev topu, Carpi isinlanma, Daire kalkan (dusman topunu deflect eder). Iki takimin toplari havada carpisirsa buyuk patlama. Herkesin cani var; 2 raunt, 1-1 olursa 3. raunt. Plan: `CLAUDE.md` > "Oyun: Duello". Karakterler ve arena ASCII, efektler CC0 piksel sprite (`CREDITS.md`). Su an TASLAK: gorunumler yer tutucu, ses yok (yalnizca sinyaller).
+
+    Godot --path . res://sahneler/duello.tscn
+    Godot --path . res://sahneler/duello.tscn -- --bot          (dort bot oynar)
+    Godot --path . res://sahneler/duello.tscn -- --botlar 1,2,3 (yalniz mavi sovalye insan)
+
+Klavye: mavi sovalye WASD + Space (ziplama) / Q (kombo) / Z (tekme) / X (dash); mavi ruh TFGH + R (isinlanma) / Y (alev topu) / B (kalkan); kirmizi sovalye IJKL + U / O / M / virgul; kirmizi ruh ok tuslari + Enter / Shift / Numpad 6. Esc duraklatir.
+
+Test ve olcum: `Godot --headless --path . --script res://betikler/duello_testi.gd`, `... --script res://betikler/duello_olcumu.gd -- --n 60`. Ekran goruntusu: `-- --ekran /yol/ekran.png --sahne patlama` (sahneler: baslangic, dovus, kombo, bitirici, tekme, duvar, dash, zipla, dalis, top, sektirme, kalkan, kalkan_sovalye, deflect, patlama, isinlanma, nakavt, raunt_arasi, ani_olum, sonuc).
+
 ## Test
 Oynanis dumani testi (kol gerekmez):
 

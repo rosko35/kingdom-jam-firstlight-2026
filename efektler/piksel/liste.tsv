@@ -1,0 +1,43 @@
+id	ad	kategori	fps	dongu	lisans	yazar	kare	sutunxsatir	kare_sayisi	kaynak
+cc0/rc-fire-smoke/fire-blast	Fire Blast	explosions	14	tek	CC0	Reactorcore	22x22	18x1	18	https://opengameart.org/content/fire-smoke-animations
+cc0/rc-fire-smoke/fire-burst	Fire Burst	fire	12	tek	CC0	Reactorcore	19x19	11x1	11	https://opengameart.org/content/fire-smoke-animations
+cc0/rc-fire-smoke/smoke-poff	Smoke Poof	smoke	12	tek	CC0	Reactorcore	20x20	9x1	9	https://opengameart.org/content/fire-smoke-animations
+cc0/rc-fire-smoke/smoke-small	Small Smoke	smoke	12	tek	CC0	Reactorcore	12x12	8x1	8	https://opengameart.org/content/fire-smoke-animations
+cc0/rc-fire-smoke/smoke-thick-puff	Tiny Smoke Puff	smoke	12	tek	CC0	Reactorcore	8x8	9x1	9	https://opengameart.org/content/fire-smoke-animations
+cc0/ansimuz-explosions/explosion-1	Explosion 1	explosions	12	tek	CC0	ansimuz (Luis Zuno)	32x32	8x1	7	https://opengameart.org/content/animated-explosions
+cc0/ansimuz-explosions/explosion-2	Explosion 2	explosions	12	tek	CC0	ansimuz (Luis Zuno)	64x64	8x1	8	https://opengameart.org/content/animated-explosions
+cc0/ansimuz-explosions/explosion-3	Explosion 3	explosions	15	tek	CC0	ansimuz (Luis Zuno)	128x80	10x1	10	https://opengameart.org/content/animated-explosions
+cc0/ansimuz-explosions/explosion-5	Explosion 5	explosions	20	tek	CC0	ansimuz (Luis Zuno)	192x192	22x1	22	https://opengameart.org/content/animated-explosions
+cc0/ansimuz-magic-pack-9/fire-bomb	Fire Bomb	explosions	12	tek	CC0	ansimuz (Luis Zuno)	64x64	15x1	14	https://opengameart.org/content/gothicvania-magic-pack-9
+cc0/ansimuz-magic-pack-9/spark	Spark	impacts	12	tek	CC0	ansimuz (Luis Zuno)	32x32	8x1	7	https://opengameart.org/content/gothicvania-magic-pack-9
+cc0/codemanu-pixel-fx/electric-burst	Electric Burst	lightning	24	tek	CC0	CodeManu	100x100	9x9	75	https://opengameart.org/content/pixel-fx-pack
+cc0/codemanu-pixel-fx/infinity-loop	Infinity Loop (loop)	magic	24	loop	CC0	CodeManu	100x100	8x8	61	https://opengameart.org/content/pixel-fx-pack
+cc0/codemanu-pixel-fx/cyan-wisp	Cyan Wisp	magic	24	loop	CC0	CodeManu	100x100	8x8	61	https://opengameart.org/content/pixel-fx-pack
+cc0/codemanu-pixel-fx/spark-hit	Spark Hit	impacts	24	tek	CC0	CodeManu	100x100	9x9	73	https://opengameart.org/content/pixel-fx-pack
+cc0/codemanu-pixel-fx/cyan-rise	Rising Energy	magic	24	tek	CC0	CodeManu	100x100	7x7	41	https://opengameart.org/content/pixel-fx-pack
+cc0/codemanu-pixel-fx/star-burst	Star Burst	explosions	24	tek	CC0	CodeManu	100x100	7x7	46	https://opengameart.org/content/pixel-fx-pack
+cc0/codemanu-pixel-fx/shockwave-ring	Shockwave Ring	impacts	20	tek	CC0	CodeManu	100x100	6x6	31	https://opengameart.org/content/pixel-fx-pack
+cc0/devwizard-pixel-spells/fireball-big	Big Fireball	fire	10	loop	CC0	DevWizard	16x16	6x1	6	https://opengameart.org/content/pixel-art-spells
+cc0/devwizard-pixel-spells/shadow-bolt	Shadow Bolt	magic	10	loop	CC0	DevWizard	16x16	6x1	6	https://opengameart.org/content/pixel-art-spells
+cc0/devwizard-pixel-spells/light-bolt	Light Bolt	magic	10	loop	CC0	DevWizard	16x16	6x1	6	https://opengameart.org/content/pixel-art-spells
+cc0/devwizard-pixel-spells/arcane-orb	Arcane Orb	magic	10	loop	CC0	DevWizard	16x16	6x1	6	https://opengameart.org/content/pixel-art-spells
+cc0/devwizard-pixel-spells/light-orb	Light Orb	magic	10	loop	CC0	DevWizard	16x16	6x1	6	https://opengameart.org/content/pixel-art-spells
+cc0/devwizard-pixel-spells/twinkle-star	Twinkle Star	pickups	10	loop	CC0	DevWizard	16x16	6x1	6	https://opengameart.org/content/pixel-art-spells
+cc0/emceeflesher-simple-fx/whirlwind	Whirlwind	magic	10	tek	CC0	Emcee Flesher	16x16	5x1	5	https://opengameart.org/content/16x16-simple-fantasy-rpg-fx
+cc0/emceeflesher-simple-fx/blue-orb-pop	Blue Orb Pop	magic	10	tek	CC0	Emcee Flesher	16x16	4x1	4	https://opengameart.org/content/16x16-simple-fantasy-rpg-fx
+cc0/emceeflesher-simple-fx/red-ring-burst	Red Ring Burst	impacts	10	tek	CC0	Emcee Flesher	16x16	5x1	5	https://opengameart.org/content/16x16-simple-fantasy-rpg-fx
+cc0/benhickling-ring-explosion/ring-explosion	Ring Explosion	explosions	30	tek	CC0	Ben Hickling (BenHickling)	100x100	10x6	56	https://opengameart.org/content/ring-explosion
+cc0/springspring-fx/explosion	Spark Explosion	explosions	11	tek	CC0	Spring Spring	73x75	8x1	8	https://opengameart.org/content/another-pixel-explosion
+cc0/springspring-fx/dust	Dust Puff (tiny)	smoke	10	tek	CC0	Spring Spring	10x7	8x1	8	https://opengameart.org/content/dust-animation
+cc0/springspring-fx/torch	Brazier Torch (loop)	fire	10	loop	CC0	Spring Spring	16x16	8x1	8	https://opengameart.org/content/16x16-torch
+cc0/aidanwalker-smoke-puff/smoke-puff	Smoke Puff	smoke	12	tek	CC0	Aidan_Walker	32x32	7x1	6	https://opengameart.org/content/smoke-puff
+cc0/tbbk-sword-slash/sword-slash	Sword Slash	impacts	20	tek	CC0	tbbk	64x47	3x3	9	https://opengameart.org/content/pixel-art-sword-slash-effect
+cc0/rodhakgames-portals/portal-blue	Portal Blue (loop)	portals	8	loop	CC0	RodHakGames	32x48	4x1	4	https://opengameart.org/content/portals-32-x-48
+cc0/rodhakgames-portals/portal-red	Portal Red (loop)	portals	8	loop	CC0	RodHakGames	32x48	4x1	4	https://opengameart.org/content/portals-32-x-48
+cc0/rc-plasma-electric/plasma-burst	Plasma Burst	impacts	14	tek	CC0	Reactorcore	38x38	7x1	7	https://opengameart.org/content/plasma-electric-effect-animations
+cc0/rc-plasma-electric/plasma-super-blast	Plasma Super Blast	explosions	14	tek	CC0	Reactorcore	260x260	9x1	9	https://opengameart.org/content/plasma-electric-effect-animations
+cc0/rc-plasma-electric/gravity-burst	Gravity Burst	magic	12	tek	CC0	Reactorcore	92x92	9x1	9	https://opengameart.org/content/plasma-electric-effect-animations
+cc0/rc-plasma-electric/plasma-sparkle	Plasma Sparkle	pickups	12	tek	CC0	Reactorcore	13x13	8x1	8	https://opengameart.org/content/plasma-electric-effect-animations
+cc0/rc-plasma-electric/electrical-charging	Electrical Charging (loop)	lightning	12	loop	CC0	Reactorcore	25x27	9x1	9	https://opengameart.org/content/plasma-electric-effect-animations
+cc0/daneisalive-pixel-fire/fire-a	Pixel Fire A (loop)	fire	10	loop	CC0	DaneIsAlive	24x24	6x1	6	https://opengameart.org/content/pixel-fire
+cc0/devwizard-pixel-spells/fireball	Fireball	fire	10	loop	CC0	DevWizard	16x16	6x1	6	https://opengameart.org/content/pixel-art-spells
