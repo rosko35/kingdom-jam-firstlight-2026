@@ -305,6 +305,9 @@ func _ciz() -> void:
 				_etiket(oi, oyun.ipucu_orani())
 		for t in 2:
 			_esli_baglari(t)
+		for t in 2:
+			_ortak_baglari(t)
+			_bag_noktalari(t)
 		for oi in 4:
 			_notalar(oi)
 		for oi in 4:
@@ -543,6 +546,123 @@ func _esli_baglari(t: int) -> void:
 			draw_line(pa + yon * u, pa + yon * son, Color(0, 0, 0, 0.7 * a), 6.0, true)
 			draw_line(pa + yon * u, pa + yon * son, _alfa(c, a), 3.0, true)
 			u += 16.0
+
+# --- ortak notalar (13 Aralik, Emre karari; yalniz sunum, kural degismez) ---
+# Dizi, iki esin AYNI ana dusen tek / kombo / tutma notalarini "ortak" isaretler (D4); takim bunlardan
+# denge.bag_ortak_isabet kadarini iki esle birlikte isabetle vurunca bag bonusu acilir. Ekranda: iki esin ortak
+# notalari arasinda takim renginde INCE DUZ cizgi (esli figurun kesik ALTIN bagindan ayri) ve her notada takim
+# renginde ince dis halka; ciftin arasinda, hedef halkalari hizasinda bag ilerlemesi icin kucuk noktalar
+# (bos / dolu). Bag acilinca noktalar kaybolur (bag gorseli devralir); hata sayaci sifirlayinca bosalir.
+
+var _ortak_dizi: Object = null
+var _ortak: Array = []      # [sovalye nota sirasi, ruh nota sirasi], zamana gore (iki takimda ayni: dizi ayni)
+
+# Ortak nota ciftleri (iki takim ayni akislari aldigi icin siralar iki takimda da gecerli). Dizi degisince
+# bir kez kurulur; kare basina nesne uretilmez.
+func ortak_ciftleri() -> Array:
+	if oyun == null or oyun.dizi == null or oyun.oyuncular.size() < 2:
+		return []
+	if _ortak_dizi != oyun.dizi:
+		_ortak_dizi = oyun.dizi
+		_ortak = []
+		var ruh := {}
+		var rn: Array = oyun.oyuncular[1].notalar
+		for j in rn.size():
+			if rn[j].get("ortak", false):
+				ruh[snappedf(float(rn[j]["t"]), 0.0001)] = j
+		var sn: Array = oyun.oyuncular[0].notalar
+		for i in sn.size():
+			if not sn[i].get("ortak", false):
+				continue
+			var k := snappedf(float(sn[i]["t"]), 0.0001)
+			if ruh.has(k):
+				_ortak.append([i, ruh[k]])
+	return _ortak
+
+# Ciftin bagi cizilir mi: iki nota da henuz bekliyor (biri vurulunca / kacinca bag gider)
+func ortak_cizilir(t: int, c: Array) -> bool:
+	var s: DansOyuncu = oyun.oyuncular[t * 2]
+	var r: DansOyuncu = oyun.oyuncular[t * 2 + 1]
+	return s.durum[c[0]] == DansOyuncu.D.BEKLIYOR and r.durum[c[1]] == DansOyuncu.D.BEKLIYOR
+
+# Bag ilerlemesi (dolu nokta sayisi): 0..bag_ortak_isabet
+func bag_ilerleme(t: int) -> int:
+	return clampi(oyun.takim_ortak[t], 0, oyun.denge.bag_ortak_isabet)
+
+# Noktalar yalniz bag kapaliyken gorunur (bag acikken bag gorseli devralir)
+func bag_noktalari_gorunur(t: int) -> bool:
+	return oyun.denge.ortak_isaret and not oyun.bag_aktif[t]
+
+func bag_noktasi_yeri(t: int, k: int) -> Vector2:
+	var d: DansDenge = oyun.denge
+	var n: int = d.bag_ortak_isabet
+	var m := (halka(t * 2) + halka(t * 2 + 1)) * 0.5
+	return Vector2(roundf(m.x + (k - (n - 1) * 0.5) * d.bag_nokta_ara), roundf(m.y))
+
+# Notanin yatay yari eni (kombo iki sekil yan yana)
+func _ortak_yari_en(n: Dictionary) -> float:
+	return (KOMBO_ARA + NOTA_R) if (n["tuslar"] as Array).size() > 1 else NOTA_R
+
+func _ortak_halkasi(x: float, y: float, n: Dictionary, c: Color, a: float) -> void:
+	var d: DansDenge = oyun.denge
+	var r := NOTA_R + d.ortak_halka_payi
+	if (n["tuslar"] as Array).size() > 1:
+		draw_arc(Vector2(x - KOMBO_ARA, y), r, 0.0, TAU, 32, _alfa(c, a), d.ortak_halka_kalinlik, true)
+		draw_arc(Vector2(x + KOMBO_ARA, y), r, 0.0, TAU, 32, _alfa(c, a), d.ortak_halka_kalinlik, true)
+	else:
+		draw_arc(Vector2(x, y), r, 0.0, TAU, 32, _alfa(c, a), d.ortak_halka_kalinlik, true)
+
+func _ortak_baglari(t: int) -> void:
+	var d: DansDenge = oyun.denge
+	if not d.ortak_isaret:
+		return
+	var si := t * 2
+	var ri := t * 2 + 1
+	var s: DansOyuncu = oyun.oyuncular[si]
+	var r: DansOyuncu = oyun.oyuncular[ri]
+	var c: Color = (Figur.TAKIM_RENGI[t] as Color).lerp(Color.WHITE, 0.25)
+	var xs := hat_x(si)
+	var xr := hat_x(ri)
+	var yon := 1.0 if xr > xs else -1.0
+	for cf in ortak_ciftleri():
+		var i: int = cf[0]
+		var j: int = cf[1]
+		if i < s.ilk - 4:
+			continue
+		var ns: Dictionary = s.notalar[i]
+		var ys := nota_y(si, ns["t"])
+		if ys < d.hat_ust_y:
+			break
+		if not ortak_cizilir(t, cf):
+			continue
+		var nr: Dictionary = r.notalar[j]
+		var yr := nota_y(ri, nr["t"])
+		var a := minf(nota_alfa(si, ys), nota_alfa(ri, yr))
+		if a <= 0.01:
+			continue
+		var pa := Vector2(xs + yon * (_ortak_yari_en(ns) + d.ortak_halka_payi + 3.0), ys)
+		var pb := Vector2(xr - yon * (_ortak_yari_en(nr) + d.ortak_halka_payi + 3.0), yr)
+		var w: float = d.ortak_cizgi_kalinlik
+		draw_line(pa, pb, Color(0, 0, 0, 0.55 * a), w + 2.0, true)
+		draw_line(pa, pb, _alfa(c, d.ortak_cizgi_alfa * a), w, true)
+		var ha: float = d.ortak_cizgi_alfa * maxf(a, nota_kontur_alfa(si, ys) * 0.9)
+		_ortak_halkasi(xs, ys, ns, c, ha)
+		_ortak_halkasi(xr, yr, nr, c, ha)
+
+# Bag ilerlemesi: ciftin arasinda, hedef halkalari hizasinda kucuk noktalar (dolu = birlikte vurulan ortak nota)
+func _bag_noktalari(t: int) -> void:
+	if not bag_noktalari_gorunur(t):
+		return
+	var d: DansDenge = oyun.denge
+	var tr: Color = Figur.TAKIM_RENGI[t]
+	var dolu := bag_ilerleme(t)
+	for k in d.bag_ortak_isabet:
+		var m := bag_noktasi_yeri(t, k)
+		draw_circle(m, d.bag_nokta_yaricap + 1.5, Color(0, 0, 0, 0.6 * d.bag_nokta_alfa), true, -1.0, true)
+		if k < dolu:
+			draw_circle(m, d.bag_nokta_yaricap, _alfa(tr.lerp(Color.WHITE, 0.3 + 0.3 * oyun.nabiz), d.bag_nokta_alfa), true, -1.0, true)
+		else:
+			draw_arc(m, d.bag_nokta_yaricap - 0.75, 0.0, TAU, 20, _alfa(tr, d.bag_nokta_alfa), 1.5, true)
 
 # MUKEMMEL: basin ustunde (halkanin hemen ustu) KUCUK ve kisa
 func _mukemmel_yazisi(oi: int) -> void:

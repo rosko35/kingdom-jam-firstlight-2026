@@ -107,6 +107,20 @@ Planin varsayimlari (takim farkli karar verirse ilgili bolum degisir):
 - Ruh ruzgari: enerji tam doluyken kullanilir; sovalyeye 2 saniye %30 hiz verir, enerjinin tamamini harcar.
 - ~~Alev tasima~~ 12 Aralik Ali karari: R2 oyundan kaldirildi, ruh alev tasimaz ve rakip seride birakmaz.
   Rekabet yalnizca yaristir.
+- Buhar sicramasi (13 Aralik, Emre karari; sayilar varsayim): ruh bir alevi sondurdugunde o engelin yerinde
+  0,5 sn buhar kalir. Ruhun KENDI sovalyesi bu surede buharin icinden gecerse (bir buhardan bir kez) 0,6 sn
+  +%60 kosu hizi alir. Rakip seridin sovalyesi etkilenmez.
+- Tam zamaninda sondurme (13 Aralik, Emre karari; sayilar varsayim): ruh bir alevi, kendi sovalyesi o alevin
+  alanina girmeden en cok 0,4 sn once (sovalye su an alanin disinda ve mevcut hiz/yonuyle 0,4 sn icinde
+  girecekse; duz cizgi tahmini, ates topunun hareketi dahil) sondururse harcanan enerjinin yarisi geri verilir.
+- Kil payi (13 Aralik, Emre karari; sayilar varsayim): (a) sovalye yanan bir alev duvarinin kenarindan degmeden
+  <= 0,45 m siyrilarak (yanindan ileri) gecerse, (b) gayzer puskurmeden <= 0,3 sn once gayzer alanindan cikarsa,
+  (c) ates topunun ustunden sicrayarak gecerse (havadayken topun isi yaricapinda ve isi yuksekliginin ustunde
+  bir an, ustune inmeden) 0,8 sn +%25 hiz. Ayni engelden 2 sn icinde ikinci odul yok.
+- Hiz bonuslari (ruh ruzgari, buhar, kil payi) UST USTE BINMEZ; en yuksek carpan gecerlidir. Diz cokme bonusu bitirir.
+- Sinyaller (`alev_diyari.gd`): `buhar_sicramasi(takim)`, `tam_zamaninda(takim)`, `kil_payi(takim, tur)`
+  (tur: "duvar" / "gayzer" / "top"). Yer tutucu gorseller `betikler/alev_katmani.gd` (ortak
+  `karakter_katmani.gd`'yi genisletir, ortak dosya degismedi).
 
 ### 2.4 Engeller (yalnizca bu alti engel var)
 | Engel | Davranis | Nasil asilir |
@@ -154,6 +168,10 @@ Kontrol notu (12 Aralik Ali karari): R2 kaldirildi; oyun Sol analog, Carpi, Kare
 Her onemli olay ekranda, kolda ve seste ANINDA ve ayri ayri okunur. En az su anlarin her biri kendine ait,
 digerleriyle karismayan bir geri bildirim alir: odun tutustu, odun yandi (sersemleme), ruh odunu kurtardi,
 ruh alev sondurdu, enerji yetmedi, sunak yandi, bitise varis, lavda yanma, kopru coktu, gayzer puskurdu.
+13 Aralik (Emre karari) eklenen anlar, yer tutucu: buhar sicramasi (buhar halkasi + sovalye arkasinda beyaz
+buhar izi, sovalye kolunda kisa desen), tam zamaninda (ruhun ustunde "TAM ZAMANINDA!" + kucuk halka, ruh
+kolunda cift vurus), kil payi (sovalyenin ustunde "KIL PAYI!" + sari kivilcim ve bonus suresince sari iz,
+sovalye kolunda kisa desen).
 Kurtarma ve sondurme ani ozellikle belirgin olur (plan 8: buhar patlamasi sondurmenin en onemli gorsel karsiligi).
 Araclar: ASCII parcacik, kisa duraksama, ekran sarsintisi, figur ustunde kisa yazi/simge, kol titresimi, ses sinyali.
 
@@ -179,6 +197,10 @@ Ilk deneme degerleri; ilk oynanabilir surumden sonra takim oynayarak ayarlar. He
 | Lav | 8 sn gecikme, 3 m/sn ile baslar, bitiste 6,0 m/sn (12 Aralik: 5,1'de lav yalnizca 24 m kuraliyla ilerliyordu, tehdit degildi) |
 | Lavin ondekine en fazla uzakligi | 24 m (12 Aralik: 32 m'de geri kalan takim hic cezalanmiyordu) |
 | Kamera olcegi (px/birim; ASCII surumde ortografik size yerine) | Sovalyeler yan yanayken 80, en acik durumda 34 (0.2) |
+| Buhar sicramasi (13 Aralik, varsayim) | buhar 0,5 sn kalir; kendi sovalyesine 0,6 sn +%60 hiz (`buhar_suresi`, `buhar_hiz_suresi`, `buhar_hizi`) |
+| Tam zamaninda (13 Aralik, varsayim) | pencere 0,4 sn; sondurme enerjisinin %50'si geri (`tam_zamaninda_penceresi`, `tam_zamaninda_iade`) |
+| Kil payi (13 Aralik, varsayim) | duvar <= 0,45 m, gayzer <= 0,3 sn, ates topu ustunden; 0,8 sn +%25 hiz; ayni engelden 2 sn tekrar yok (`kil_payi_*`) |
+| Hiz bonuslari | ust uste binmez, en yuksek carpan (ruzgar x1,3, buhar x1,6, kil payi x1,25) |
 
 ### 2.10 Parkur dizilim kurallari (12 Aralik denemesinden sonra, takim degistirebilir)
 Ilk denemede oyun "dumduz kosup geciliyor" diye fazla kolay bulundu. Olculen sorun: odunu
@@ -552,6 +574,7 @@ Dosyalar: sahne `sahneler/golge_mahzeni.tscn` (ana sahne degil; `Godot --path . 
 ## G5. Sovalye
 - Sol analog: 8 yonlu kosu, 5 m/sn, ekrana gore.
 - Carpi: kilic. 1,3 m icindeki, ISIKTA gorunen kendi muhruna vurur; 3 vurusta kirilir; vuruslar arasi 0,35 sn. Bos savurma da animasyon oynatir.
+- ODAK ISIGI (13 Aralik, Emre karari; sayilar varsayim): ruhun isigi DAR iken (R2 basili degil, yaricap en kucuge 0,1 m'den yakin) ruh KENDI odasinda kendi kirilmamis muhrune <= 1 m durursa muhur 1 sn'de isinir (muhurun cevresinde dolan halka, yer tutucu; ruh koluna hafif titresim). Ruh uzaklasir, isigi buyutur ya da rakip odaya gecerse 0,5 sn'de sogur; isinmis muhur soguma bitene kadar isinmis sayilir (varsayim). Isinmis muhur 2 vurusta kirilir (kirilma esigi isinmisken 2). Rakip ruh hicbir muhru isitmaz. Muhur yine yalniz isikta gorunur / kirilir; golem kurallari degismez.
 - Kare: kalkan darbesi. Onundeki 2,6 m icindeki golemi 2,5 sn %35 hiza dusurur; 5 sn bekleme.
 - Kilic ve kalkan yalnizca bu oyundaki sovalye figurunde var (Alev Diyari'da yok). Rakip sovalyeyi itmek YOK.
 
@@ -589,6 +612,7 @@ Hepsi tek kaynakta; koda gomulu deger yok. Takim oynayip ayarlar.
 | Yakalanma | sersem 2,5 sn, son muhur kapanir, sonrasinda 2 sn koruma ve golem kukremeden sonra devriyeye doner (12 Aralik: 1 sn'de yakalanmalarin %97'si zincirdi), duraksama 0,1 sn |
 | Ruh | 9 m/sn; kivilcim 4 sn, 7 m, 9 sn bekleme |
 | Muhur | 3 adet; aralari >= 5 m; duvara >= 2 m, sutuna >= 1 m, golem ve sovalye baslangicina >= 3 m (paylar varsayim) |
+| Odak isigi (13 Aralik, Emre karari; varsayim) | `odak_mesafesi` 1 m, `odak_isik_payi` 0,1 m, `odak_isinma_suresi` 1 sn, `odak_soguma_suresi` 0,5 sn, `odak_vurus_sayisi` 2, `odak_halka_hucre` 12 (cizim), `titresim_muhur_isindi` (0,2, 0,1, 0,1 sn) |
 | Tur | geri sayim 3 sn; 60-75 sn; puan 5 / 2 / ayni kare 5-5 / sure dolunca esit 2-2 |
 | Kamera | 72 - 48 px/birim (varsayim) |
 | Titresim | golem 8 m'den yaklasinca artan dusuk ugultu; yakalanma guclu 0,5 sn; muhur vurusu kisa; muhur kirilmasi orta; kivilcim birakma kisa (siddetler varsayim) |
@@ -604,7 +628,7 @@ Hepsi tek kaynakta; koda gomulu deger yok. Takim oynayip ayarlar.
 
 ## G11. Emirhan'in baglayacagi sinyaller ve ekranlar
 Sinyaller `GolgeMahzeni` dugumunde (ses calinmaz):
-`geri_sayim_degisti(kalan)`, `tur_basladi`, `isik_degisti(takim, yaricap)` (0,1 m adimla), `golem_fark_etti(oda)`, `golem_devriyeye_dondu(oda)`, `golem_yakaladi(takim)`, `muhur_gorundu(takim, sira)`, `muhur_vuruldu(takim, sira)`, `muhur_kirildi(takim, sira)`, `muhur_kapandi(takim, sira)`, `kilic_savruldu(takim)`, `kalkan_vurdu(takim, isabet)`, `kivilcim_birakildi(takim)`, `kivilcim_bos(takim)`, `ruh_oda_degistirdi(takim, oda)`, `takim_kazandi(takim)`, `tur_bitti(puanlar)`, `duraklatildi_degisti(durum)`.
+`geri_sayim_degisti(kalan)`, `tur_basladi`, `isik_degisti(takim, yaricap)` (0,1 m adimla), `golem_fark_etti(oda)`, `golem_devriyeye_dondu(oda)`, `golem_yakaladi(takim)`, `muhur_gorundu(takim, sira)`, `muhur_vuruldu(takim, sira)`, `muhur_kirildi(takim, sira)`, `muhur_kapandi(takim, sira)`, `kilic_savruldu(takim)`, `kalkan_vurdu(takim, isabet)`, `kivilcim_birakildi(takim)`, `kivilcim_bos(takim)`, `ruh_oda_degistirdi(takim, oda)`, `takim_kazandi(takim)`, `tur_bitti(puanlar)`, `duraklatildi_degisti(durum)`, `muhur_isindi(takim, sira)` ve `muhur_sogudu(takim, sira)` (13 Aralik odak isigi; sogudu kirilan isinmis muhurde de yayilir).
 
 Yer tutucu ekranlar (`betikler/mahzen_arayuz.gd`): yari basina ust panel (takim adi, muhur sayaci `[x][ ][ ]`, kivilcim ve kalkan bekleme, isik yaricapi, uyarilar "RUHUN RAKIP ODADA" / "RAKIP RUH ODANDA!" / "SERSEM"), ust ortada kalan sure, ortada geri sayim ve sonuc paneli, ilk 5 sn yari basina tus ipuclari, duraklatma yazisi, yarilari ayiran cizgi. Ana menu, sahne gecisleri, ara sahneler ve muzik bu taslakta YOK.
 
@@ -621,6 +645,7 @@ Yer tutucu ekranlar (`betikler/mahzen_arayuz.gd`): yari basina ust panel (takim 
 10. 12 Aralik Ali kararlari (Denetim #01): golemin ustunde yalnizca '!' (fark etti) simgesi; golem yakinlik ve 'fark etti' titresimi yalnizca golem isiktayken ya da kovalarken, ruh yalnizca kendi odasindayken titrer; kalkan karanlikta da calisir ama karanlikta isabet/iska titresimi yok; rakip ruhun isigi senin muhurlerini de aydinlatir (bilincli risk-odul); golem figuru performans icin sadelesir (Kaan'a haber).
 11. Bolunmus ekran takim karari DEGIL (Ali, 12 Aralik): esnek; tek ekran denenebilir.
 12. Acik: kilicin rengi (Kaan), kivilcimin son 0,6 sn'de kuculmesi (plan 4 sn 7 m diyor), test kisayollari.
+13. Odak isigi (13 Aralik) varsayimlari: "dar isik" = R2 basili degil ve yaricap <= en kucuk + 0,1 m; mesafe ruh ile muhur arasi yatay; isinmis muhur soguma (0,5 sn) bitene kadar 2 vurusta kirilir; yarim kalan isinma da 0,5 sn hizinda geri sogur; ses yoneticisine (Emirhan) yeni sinyaller baglanmadi. Gercek kolla denenmedi.
 
 ---
 
@@ -743,10 +768,11 @@ Dosyalar: sahne `sahneler/hayat_kosusu.tscn` (ana sahne degil; `Godot --path . r
 ## H4. Tuzakci (sovalye ruhu)
 - Sol analog: serbest ucus ~14 m/sn, aninda hizlanir (12 Aralik, eski 10; varsayim). Koprunun disina en cok 9 m. Bosluktan etkilenmez.
 - Baslangic (takim karari): her ruh RAKIP koprunun ILK tuzak dugmesinin 1 m yaninda baslar (o yarida). Geri sayimda her yarida "N. KOPRU / X KADIN KOSAR / Y SOVALYE RUHU TUZAK KURAR" yazar.
-- Carpi: rakip koprudeyken menzildeki (3,5 m, eski 2; varsayim) EN YAKIN dugmenin tuzagini tetikler. Menzildeki dugme beyaz dis halka ve cizilmis Carpi simgesiyle isaretlenir.
+- Carpi: rakip koprudeyken menzildeki (3 m; 13 Aralik Emre karari, bot olcumuyle 3,5 -> 3; deger varsayim) EN YAKIN dugmenin tuzagini tetikler. Menzildeki dugme beyaz dis halka ve cizilmis Carpi simgesiyle isaretlenir.
 - Kare: rakip koprude RUH HAMLESI (takim karari): cubuk yonune (cubuk yoksa baktigi yone) ~6 m kisa isinlanma (0,1 sn), 1,2 sn bekleme (varsayim degerler). Esinin koprusunde Kare = YARDIM (H6).
 - Basinca once UYARI, sonra ETKI, sonra BEKLEME (4 sn, etki bitince baslar). Beklemedeki tuzak calismaz.
 - Bosa giden tuzak: ruh omuz duser pozu ("bosa") ve "BOSA GITTI" yazisi; tuzakciya hafif titresim.
+- KANDIRMA ODULU (13 Aralik, Emre karari; sayilar varsayim): tuzak bosa gittiginde o koprunun kosucusu tuzagin kayasina <= 6 m ise (kaya kutusuna yatay uzaklik) kosucu 1,2 sn +%25 kosu hizi alir (yalniz kosu / havada yon hizi; atilma ve itilme degil; olumde biter) ve o tuzagin dugmesi 4 yerine 6 sn bekler (catalda obur kol da 6 sn, ortak bekleme). Kosucunun ustunde "KANDIRDIN!" yazisi, kisa hiz izi, kosucu koluna hafif titresim (yer tutucu).
 
 ## H5. Tuzaklar (yalnizca bu dort tuzak var, takim karari)
 | Tuzak | Uyari | Etki | Asilir |
@@ -775,14 +801,14 @@ Dokunulmazken kutuk, alev ve ruzgar etkilemez; dusen kaya yine coker (zemin gide
 ## H8. Kazanma ve puan
 - Kendi kadini bitise ilk varan takim kazanir. Ikinci takim da bitirene ya da sure dolana kadar tur surer.
 - Esit sure: daha az olen kazanir; o da esitse berabere. Sure dolarsa: daha ileride olan kazanir (esitse olume gore).
-- Puan (varsayim sayilar, `puan_kipi` 0): ilk bitiren 5; ikinci bitiren her baslayan 10 sn fark icin 1 kaybeder (en az 1); bitiremeyen parkurun yarisini gectiyse 1, yoksa 0; ikisi de bitiremezse onde olan 2; berabere 5-5. Basit secenek (`puan_kipi` 1): kazanan 5 / kaybeden 2.
+- Puan (13 Aralik, Emre karari: diger oyunlarla ayni olsun diye basit kip, `puan_kipi` 1): kazanan 5, kaybeden 2 (kimse bitiremese de ondeki 5 / 2); ikisi de bitirip berabere 5-5, bitiremeden berabere 2-2 (varsayim). Eski sureye gore kip (`puan_kipi` 0) kodda duruyor: ilk bitiren 5; ikinci bitiren her baslayan 10 sn fark icin 1 kaybeder (en az 1); bitiremeyen yariyi gectiyse 1, yoksa 0; ikisi de bitiremezse onde olan 2.
 - Akis: 3 sn geri sayim -> yaris -> sonuc. Options (herhangi bir kol) duraklatir; tur basinda bagli olan bir kol koparsa oyun durur. Sonuc ekraninda Carpi (0,8 sn sonra) turu yeniden baslatir.
 
 ## H9. Kontroller (PS5 DualSense)
 | Tus | Kosucu (kadin) | Tuzakci (sovalye ruhu) |
 |---|---|---|
 | Sol analog | Kosu | Ucus (ic kenardan obur yariya gecer) |
-| Carpi | Ziplama | En yakin dugmeye bas (rakip kopru, 3,5 m) |
+| Carpi | Ziplama | En yakin dugmeye bas (rakip kopru, 3 m) |
 | Kare | Atilma (yerde kenarda durur) | Rakip koprude: ruh hamlesi. Esinin koprusunde: yardim (yakala / kilitle) |
 | Options | Duraklat | Duraklat |
 
@@ -792,7 +818,7 @@ Hepsi tek kaynakta; koda gomulu deger yok. Takim oynayip ayarlar.
 | Deger | Baslangic |
 |---|---|
 | Kosucu | 6 m/sn; ziplama 1,3 m / 3,4 m; atilma 3 m, 0,18 sn, 1,5 sn bekleme, havada 1; kenar payi 0,06 m; dusus 0,8 sn; olum 1 sn; dokunulmazlik 1 sn |
-| Tuzakci | 14 m/sn (aninda); basma menzili 3,5 m; kopru disina 9 m; ekran payi 46 px, ust pay 70 px; ilk dugmeye 1 m |
+| Tuzakci | 14 m/sn (aninda); basma menzili 3 m (13 Aralik, eski 3,5); kopru disina 9 m; ekran payi 46 px, ust pay 70 px; ilk dugmeye 1 m |
 | Ruh hamlesi | 6 m, 0,1 sn, 1,2 sn bekleme |
 | Yardim | kilit 2,5 m / 3 sn; yakalama 3 m / 0,35 sn; 10 sn ortak bekleme |
 | Dusen kaya | uyari 0,5; etki 3 sn (cokme 0,5, yukselme 0,7, derinlik 9 m) |
@@ -800,9 +826,10 @@ Hepsi tek kaynakta; koda gomulu deger yok. Takim oynayip ayarlar.
 | Ruh alevi | uyari 0,5; etki 1 sn; boy 1,7 m |
 | Ruzgar | uyari 0,35; etki 0,25; firlatma 8,5 m/sn yana + 5,5 m/sn yukari |
 | Tuzak beklemesi | 4 sn (etki bitince; catalda ortak) |
+| Kandirma odulu (13 Aralik, Emre karari; varsayim) | `kandirma_mesafesi` 6 m, `kandirma_hiz_suresi` 1,2 sn, `kandirma_hiz_orani` 0,25, `kandirma_beklemesi` 6 sn, `titresim_kandirma` (0,18, 0,12, 0,1 sn) |
 | Parkur | 238,2 m, genis bosluk 4,8 m (4 tane), serit aralik 10 m, 4 checkpoint, 4 catal |
 | Tur | geri sayim 3; sinir 150 sn; ipucu 5 sn |
-| Puan | 5 taban, 10 sn'de 1, en az 1; bitiremeyen 0/1; sure dolunca onde olan 2; berabere 5 |
+| Puan | kazanan 5 / kaybeden 2; bitirip berabere 5-5, bitiremeden berabere 2-2 (13 Aralik, basit kip; eski sureye gore kip kodda) |
 | Kamera | SABIT 72 px/m; ileri 5 m; yumusatma 5/sn, en hizli 1500 px/sn; yan takip %70 |
 | His | duraksama 0,08 sn; kil payi penceresi 0,3 sn; sarsinti kaya 7, kutuk 9, olum 6, isabet 8 px; kosucu olcegi 1,15, ruh 1,2 |
 | Titresim | olum, tuzak yakini (4 m), checkpoint, ziplama, kil payi, kenarda durma; basma, isabet, bosa gitme, yardim, hamle, yari degistirme (siddetler varsayim) |
@@ -816,13 +843,13 @@ Hepsi tek kaynakta; koda gomulu deger yok. Takim oynayip ayarlar.
 
 ## H12. Emirhan'in baglayacagi sinyaller ve ekranlar
 Sinyaller `HayatKosusu` dugumunde (ses calinmaz):
-`geri_sayim_degisti(kalan)`, `tur_basladi`, `zipladi(takim)`, `atildi(takim)`, `atilma_kenarda(takim)`, `tuzak_uyari(serit, tur)`, `tuzak_calisti(serit, tur, takim)`, `tuzak_bosa_gitti(serit, tur)`, `tuzak_isabet(serit, tur, takim)`, `tuzak_hazir(serit, sira)`, `kil_payi(takim)`, `kosucu_oldu(takim, neden)`, `yeniden_dogdu(takim)`, `checkpoint(takim, sira)`, `yardim_kilit(takim)`, `yardim_yakaladi(takim)`, `ruh_hamlesi(takim)`, `ruh_yari_degisti(takim, oda)`, `catal_secildi(serit, yon)`, `kosucu_bitirdi(takim, sure)`, `takim_kazandi(takim)`, `tur_bitti(sonuc)`, `duraklatildi_degisti(durum)`.
+`geri_sayim_degisti(kalan)`, `tur_basladi`, `zipladi(takim)`, `atildi(takim)`, `atilma_kenarda(takim)`, `tuzak_uyari(serit, tur)`, `tuzak_calisti(serit, tur, takim)`, `tuzak_bosa_gitti(serit, tur)`, `tuzak_isabet(serit, tur, takim)`, `tuzak_hazir(serit, sira)`, `kil_payi(takim)`, `kandirma_odulu(takim)` (13 Aralik; takim = odulu alan kosucu), `kosucu_oldu(takim, neden)`, `yeniden_dogdu(takim)`, `checkpoint(takim, sira)`, `yardim_kilit(takim)`, `yardim_yakaladi(takim)`, `ruh_hamlesi(takim)`, `ruh_yari_degisti(takim, oda)`, `catal_secildi(serit, yon)`, `kosucu_bitirdi(takim, sure)`, `takim_kazandi(takim)`, `tur_bitti(sonuc)`, `duraklatildi_degisti(durum)`.
 
 Yer tutucu ekranlar (`betikler/kosu_arayuz.gd`): ortada ayirici cizgi, ust ortada ince ilerleme cubugu (iki kosucu, checkpointler, altin bitis) ve kalan sure, her yarinin ust kosesinde kucuk bilgi (kopru, kosan takim, sure / BITTI, olum), yari basina bildirimler, geri sayimda yari basina rakam ve rol paneli, "KOS!", ilk 5 sn karakter ustu tus ipuclari, duraklatma yazisi, sonuc kutusu. Ara sahne noktasi: tur oncesi cadinin oyunculari oluler diyarina goturmesi (Emirhan, Gemini) - taslakta YOK. Ana menu ve sahne gecisleri de YOK.
 
 ## H13. Varsayimlar ve acik noktalar (takim karar verecek)
 1. Parkur 238 m; tuzaksiz bot 40,5 sn (tarif 35-40 sn hedefinin biraz ustu; genis bosluklar ekledi).
-2. Denge olculmedi. Bot denemelerinde (12 Aralik, yeni degerlerle) akilli kosucu bot, akilli tuzakci bota karsi 6 denemenin 4'unde 150 sn'de bitiremedi (8-15 olum); surekli basan tuzakciya karsi ~63 sn'de bitirdi. Ruhun 3,5 m menzili, 14 m/sn hizi ve ilk dugmede baslamasi tuzakciyi guclendirdi; bot kosucu insan kadar iyi kacmiyor. Ilk ayar adaylari: menzil (3 m), ruh hizi, alev ve dusen kaya uyarisi.
+2. Denge olculmedi. Bot denemelerinde (12 Aralik, yeni degerlerle) akilli kosucu bot, akilli tuzakci bota karsi 6 denemenin 4'unde 150 sn'de bitiremedi (8-15 olum); surekli basan tuzakciya karsi ~63 sn'de bitirdi. Ruhun 3,5 m menzili, 14 m/sn hizi ve ilk dugmede baslamasi tuzakciyi guclendirdi; bot kosucu insan kadar iyi kacmiyor. Ilk ayar adaylari: menzil (3 m), ruh hizi, alev ve dusen kaya uyarisi. 13 Aralik olcumu (kandirma odulu + menzil 3 m, ayni 6 yaris): 12 kosucunun 4'u bitirdi (menzil 3,5 iken 3), yaris basina 6-20 olum; tuzakci hala guclu, siradaki adaylar ruh hizi ve uyari sureleri.
 3. Ruzgar havadaki kosucuyu etkilemez ama etki penceresi inisine denk gelirse firlatir.
 4. Klavye testi icin Esc duraklatir (planda yok; kolda Options).
 5. Kutuk zemin izgarasinda (6x10) cizilir, figurler ince hucrede.
@@ -831,6 +858,7 @@ Yer tutucu ekranlar (`betikler/kosu_arayuz.gd`): ortada ayirici cizgi, ust ortad
 8. Isabet duraksamasi iki yariyi birlikte durdurur (adil; obur yaridaki oyuncu da 0,08 sn durur). Yalnizca o yariyi durdurmak istenirse ayri saat gerekir.
 9. Ruh yalnizca ic kenara dogru ucarken yari degistirir; kamera kaydigi icin kenara itilmek gecis sayilmaz.
 10. Paralaks katmanlari tam hucre adimlariyla kayar (harfler bulanmasin diye); cok yavas kamerada uzak katmanlar adim adim gorunebilir.
+11. Kandirma odulu (13 Aralik) varsayimlari: mesafe kaya kutusunun kenarina yatay uzaklik (kayanin ustundeyse 0); +%25 havadaki yon hizina da uygulanir (ziplama mesafesi o sure biraz uzar); olumde odul biter; kosucu bot kandirmayi bilerek aramaz. Gercek kolla denenmedi.
 
 ---
 
@@ -858,6 +886,7 @@ Takim karari (12 Aralik, Emre ve takim oyun testi: "sol ve saga o kadar odakland
 - Geri bildirim karakterin kendisinde (12 Aralik takim karari): dogru basista karakter takim renginde kisa parlar (kontur ve hucre rengi; 0,22 sn, bloom yok) + adim pozu oturur + hedef halkasinda halka patlamasi (mukemmelde altin ve buyuk, iyide kucuk takim renkli). Kacirinca / yanlis basinca / erken birakinca: karakter kisa sure grilesir ve titrer (tekleme pozu, 0,45 sn), halka kirmizi yanip soner (0,4 sn), nota soluk griye donup halkanin altina dusup kaybolur. Yazi YALNIZ "MUKEMMEL" icin: basin ustunde kucuk ve 0,3 sn. "IYI / KACTI / YANLIS / ERKEN" yazilari yok.
 - Carpan: her oyuncunun carpani (x2, x3, x4, bag ile x8) karakterinin yaninda (esinin olmayan tarafinda, bel hizasinda) kucuk rozet; x1'de gosterilmez, kademe degisince kisa nabiz atar; bag bonusunda takim renginde. Seri, isabet yuzdesi ve ilerleme oyun sirasinda gosterilmez, yalniz sonuc ekraninda.
 - Bag bonusu: ciftin arasindaki parlayan bag + takim renginde zemin halkasi kalir; "BAG BONUSU!" buyuk yazisi kisa (1,1 sn).
+- Ortak notalar (13 Aralik, Emre karari; yalniz sunum, kural degismez): bir takimin iki esinin ortak notalari (D4) duserken aralarinda takim renginde INCE DUZ cizgi (2 px; esli figurun kesik altin bagindan ayri) ve her notada takim renginde ince dis halka; biri vurulunca / kacinca cizgi gider. Ciftin arasinda, hedef halkalari hizasinda bag ilerlemesi icin 2 kucuk nokta (bos halka / dolu takim renkli; birlikte vurulan her ortak nota bir nokta doldurur); bag acilinca noktalar kaybolur (bag gorseli devralir), hata sayaci sifirlayinca bosalir. Degerler `dans_denge` "Sunum: ortak notalar" (varsayim); `ortak_isaret` false eski hal.
 - Ust orta: kalan sure + asama (kucuk). Ust koseler: iki takimin puani (kucuk, takim renginde); hatlarin ustune binmez. Asama yazisi orta kutunun altinda, kucuk ve 1,4 sn.
 - Hangi hat kimin: hedef halkasi takim renginde; turun ilk 5 saniyesinde her karakterin ustunde "KOL N  SOVALYE / RUH" etiketi, alt ortada tek satir tus ipucu ("Nota halkaya gelince ayni tusa bas" + sekiller); sonra kaybolur.
 - Kapanis pozu ve sonuc ekraninda hatlar, halkalar ve rozetler cizilmez.
@@ -882,7 +911,7 @@ Takim karari (12 Aralik, Emre ve takim oyun testi: "sol ve saga o kadar odakland
 - Carpan kisiye ozel: 8 isabet x2, 16 isabet x3, 24 isabet x4 (ust sinir varsayim).
 - Skor kartopu (12 Aralik Ali karari): taban esikleri 6 / 12 (taban en cok x3), bag x2, bag dahil toplam en cok x5 (`carpan_tavani`). Hata kurali ayni kalir. Olcum (20 tohum): kusursuz / %20 kaciran 3,67 kat (eski ~6,8), kusursuz / %5 1,45.
 - BAG BONUSU: iki es ayni anda carpan bonusundayken (ikisi de x2 ve ustu) her biri 3 isabet daha yaparsa ikisinin carpani 2 katina cikar; biri hata yapana kadar surer (x8'e kadar). Cok belirgin: esler el ele parlayan bag, yerde takim renginde halka ve isik, fenerler takim rengine doner, "BAG BONUSU!" yazisi (kisa), iki esin carpan rozeti takim renginde (12 Aralik: ust panel rozeti ve serit alti "BAG" yazisi kalkti). Yorum (varsayim): bonusa giris isabeti sayilmaz, sonraki 3 isabet sayilir.
-- Bag bonusu "ayni anda" vuruslarla dolar (12 Aralik Ali karari): eslerin ayni vurusa dusen notalarini ikisi de isabetle vurmasi bagi doldurur (yukaridaki 'her biri 3 isabet' yorumunun yerine). Uygulama: dizi iki akista ayni ana dusen tek/kombo/tutma notalarini 'ortak' isaretler (esli ve final haric); takim 2 ortak notayi iki esle birlikte isabetle vurunca bag acilir, x2 sarti yok, hata bagi bitirir. Ilk bag ort. ~10 sn. Ortak notalar ekranda isaretli degil (acik soru). Sayilar varsayim.
+- Bag bonusu "ayni anda" vuruslarla dolar (12 Aralik Ali karari): eslerin ayni vurusa dusen notalarini ikisi de isabetle vurmasi bagi doldurur (yukaridaki 'her biri 3 isabet' yorumunun yerine). Uygulama: dizi iki akista ayni ana dusen tek/kombo/tutma notalarini 'ortak' isaretler (esli ve final haric); takim 2 ortak notayi iki esle birlikte isabetle vurunca bag acilir, x2 sarti yok, hata bagi bitirir. Ilk bag ort. ~10 sn. ~~Ortak notalar ekranda isaretli degil (acik soru)~~ 13 Aralik, Emre karari: ortak notalar ekranda isaretli (ince takim renkli bag + dis halka, 2 noktalik bag ilerlemesi; D2). Sayilar varsayim.
 
 ## D5. Ek oyun ogeleri (Emre'nin tarifi)
 - Esli figur notasi: iki esin seridinde ayni anda, altin halkali ve seritler arasinda altin "FIGUR" bagli nota. Ikisi de vurursa figur pozu (sirayla DONDURME, KALDIRMA, EGILME) ve +300 x ortalama carpan; biri kacirirsa figur bozulur, ikisi de tekler, yalniz kaciranin carpani sifirlanir. 4 figur notasi: 12, 25, 36, 49. sn civari (varsayim).
@@ -925,6 +954,7 @@ Hepsi tek kaynakta; koda gomulu deger yok. Takim oynayip ayarlar. 12 Aralik (Emr
 | Ses gecikmesi | elle ayarlanan tek deger, varsayilan 0 sn (Ali karari; kalibrasyon ekrani yok) |
 | Kamera | sabit 118 px/m (12 Aralik, eski 96), pist merkezi ekranda y 872 (eski 640); figur olcegi 1,1, ruh olcegi 1,25, figur hucresi x1,2 (FPS icin; Son Savas 1,4) |
 | Sunum (12 Aralik) | hat tepesi y 34 px; hedef halkasi pistten 2,65 m; nota opakligi %45 -> %90; parlama 0,22 sn; MUKEMMEL yazisi 0,3 sn; hata halkasi 0,4 sn (hepsi varsayim) |
+| Ortak notalar (13 Aralik, Emre karari) | bag cizgisi 2 px, opaklik 0,8 (nota opakligiyla carpilir); dis halka notadan 4 px disarida, 2 px; bag noktasi yaricap 6 px, ara 18 px, opaklik 0,9; `ortak_isaret` true (hepsi varsayim) |
 | Titresim | isabet hafif kisa; hata guclu kisa; carpan kademesi, bag, figur, final giderek guclu (siddetler varsayim) |
 
 ## D9. Kaan'in yeniden cizecegi gorunumler (simdi yer tutucu ASCII)

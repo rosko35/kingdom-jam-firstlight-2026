@@ -103,6 +103,22 @@ extends Resource
 @export var titresim_bitis_deseni: Array[Vector3] = [Vector3(0.3, 0.0, 0.8)]
 @export var titresim_olum_deseni: Array[Vector3] = [Vector3(1.0, 1.0, 0.3)]
 
+@export_group("His eklemeleri (13 Aralik, Emre karari) - sayilar VARSAYIM")
+# Hiz bonuslari (ruh ruzgari, buhar, kil payi) UST USTE BINMEZ: en yuksek carpan gecerli (Sovalye.hiz_carpani).
+@export var buhar_suresi := 0.5                 # sondurulen alevin yerinde buhar bu kadar kalir (sn)
+@export var buhar_hiz_suresi := 0.6             # kendi sovalyesi buhardan gecince hiz patlamasi suresi (sn)
+@export var buhar_hizi := 0.6                   # +%60 kosu hizi
+@export var tam_zamaninda_penceresi := 0.4      # sovalye alana en cok bu kadar sn sonra girecekse (sn)
+@export var tam_zamaninda_iade := 0.5           # harcanan sondurme enerjisinin geri verilen orani
+@export var kil_payi_duvar_mesafesi := 0.45     # yanan duvarin kenarina degmeden bu kadar yakindan gecis (m)
+@export var kil_payi_gayzer_penceresi := 0.3    # gayzer puskurmeden en cok bu kadar once alandan cikis (sn)
+@export var kil_payi_suresi := 0.8              # kil payi hiz bonusu suresi (sn)
+@export var kil_payi_hizi := 0.25               # +%25 kosu hizi
+@export var kil_payi_tekrar := 2.0              # ayni engelden bu sure icinde ikinci odul yok (sn)
+@export var titresim_buhar_deseni: Array[Vector3] = [Vector3(0.25, 0.55, 0.12), Vector3(0.1, 0.2, 0.12)]
+@export var titresim_tam_zamaninda_deseni: Array[Vector3] = [Vector3(0.3, 0.3, 0.06), Vector3(0.0, 0.0, 0.05), Vector3(0.45, 0.45, 0.06)]
+@export var titresim_kil_payi_deseni: Array[Vector3] = [Vector3(0.15, 0.0, 0.08), Vector3(0.4, 0.3, 0.1)]
+
 @export_group("PLANDA YOK - takim karari bekliyor")
 @export var kor_carpma_isisi := 30.0            # korun sovalyeye carpmasinin bedeli
 @export var kor_bosluk := 1.2                   # kor dongusundeki bekleme

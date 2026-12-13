@@ -24,6 +24,20 @@ var atilma_kalan := 0.0
 var atilma_bekleme := 0.0
 var atilma_yonu := Vector2(0.0, 1.0)
 var ruzgar_kalan := 0.0
+# His eklemeleri (13 Aralik, Emre karari): buhar sicramasi ve kil payi hiz bonuslari.
+var buhar_kalan := 0.0
+var kil_payi_kalan := 0.0
+var hiz_vektoru := Vector2.ZERO   # bu karenin (u, v) hizi; ruh tam zamaninda sondurmeyi buna gore tahmin eder
+# Bu karenin olaylari (alev_diyari sinyale cevirir); her kare sifirlanir.
+var buhar_aldi := false
+var kil_payi_tur := ""            # "duvar" / "gayzer" / "top"
+var _saat := 0.0                  # sovalyenin kendi oyun saati (kil payi zamanlamasi)
+var _kil_son := {}                # engel kimligi -> son odul saati (tekrar suresi)
+var _kil_duvar := {}              # engel kimligi -> {"min": en yakin yanal bosluk, "temiz": degmedi ve hep yandi}
+var _gayzer_ic := {}              # engel kimligi -> gecen kare gayzer alaninda miydi
+var _gayzer_cikis := {}           # engel kimligi -> alandan son cikis saati
+var _top_ustunde := {}            # bu sicramada ustunden gecilen ates toplari (kimlik -> true)
+var _top_degdi := {}              # inis karesinde icine inilen ates toplari (odul yok)
 
 var yandi := false
 var bitirdi := false
@@ -47,6 +61,9 @@ func ileri() -> Vector2:
 
 func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float) -> void:
 	_titresim_bekleme = maxf(0.0, _titresim_bekleme - dt)
+	buhar_aldi = false
+	kil_payi_tur = ""
+	hiz_vektoru = Vector2.ZERO
 	if yandi or not oyun:
 		if yandi:
 			durum = "olum"
@@ -56,6 +73,7 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 		return
 
 	onceki_v = v
+	_saat += dt
 	var yari := d.serit_genisligi * 0.5 - d.sovalye_yaricapi
 	var merkez: float = p.serit_u[takim]
 
@@ -74,6 +92,9 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 		diz_kalan -= dt
 		durum = "diz"
 		adim = 0.0
+		buhar_kalan = 0.0        # diz coken sovalyenin hiz bonusu biter
+		kil_payi_kalan = 0.0
+		_top_ustunde.clear()
 		if v <= lav_v:
 			yandi = true      # sersemleyen sovalye de lavda yanar (plan 2.5: degdigi an)
 			durum = "olum"
@@ -94,15 +115,21 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 		g.titret(0.05, 0.0, 0.06)    # bekleme suruyor: kisik, bos "puf" (ruh.gd ile ayni dil)
 
 	# --- hiz ---
-	var hiz := d.kosu_hizi
+	# Hiz bonuslari ust uste binmez: en yuksek carpan gecerli (13 Aralik, Emre karari).
+	var carpan := hiz_carpani(d)
 	if ruzgar_kalan > 0.0:
 		ruzgar_kalan -= dt
-		hiz *= 1.0 + d.ruzgar_hizi
+	if buhar_kalan > 0.0:
+		buhar_kalan -= dt
+	if kil_payi_kalan > 0.0:
+		kil_payi_kalan -= dt
+	var hiz := d.kosu_hizi * carpan
 
 	var surus := hareket * hiz
 	if atilma_kalan > 0.0:
 		surus = atilma_yonu * d.atilma_hizi
 		durum = "atilma"
+	hiz_vektoru = surus
 	u += surus.x * dt
 	v += surus.y * dt
 
@@ -118,12 +145,14 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 		zh = kalkis
 		z = 0.001
 		g.titret(0.1, 0.2, 0.08)
+	var yere_indi := false
 	if z > 0.0:
 		zh -= yercekimi * dt
 		z += zh * dt
 		if z <= 0.0:
 			z = 0.0
 			zh = 0.0
+			yere_indi = true
 			g.titret(0.15, 0.25, 0.08)
 
 	# --- serit disina cikamaz ---
@@ -145,6 +174,14 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 		durum = "olum"
 		# olum vurusu titresim.gd deseninden gelir
 		return
+
+	# --- buhar sicramasi (13 Aralik, Emre karari): ruhun sondurdugu alevin buharindan gecis ---
+	if p.buhar_al(takim, u, v):
+		buhar_kalan = d.buhar_hiz_suresi
+		buhar_aldi = true
+
+	# --- kil payi (13 Aralik, Emre karari) ---
+	_kil_payi(p, d, yere_indi)
 
 	# --- odun isisi (plan 2.2) ---
 	var oran := p.isi_orani(takim, u, v, z)
@@ -202,3 +239,79 @@ func guncelle(dt: float, g: Girdi, p: Parkur, d: Denge, oyun: bool, lav_v: float
 	else:
 		durum = "bekleme"
 		adim += dt * 1.2
+
+# Su an gecerli kosu hizi carpani. Ruh ruzgari, buhar ve kil payi UST USTE BINMEZ; en yuksegi gecerli.
+func hiz_carpani(d: Denge) -> float:
+	var c := 1.0
+	if ruzgar_kalan > 0.0:
+		c = maxf(c, 1.0 + d.ruzgar_hizi)
+	if buhar_kalan > 0.0:
+		c = maxf(c, 1.0 + d.buhar_hizi)
+	if kil_payi_kalan > 0.0:
+		c = maxf(c, 1.0 + d.kil_payi_hizi)
+	return c
+
+func _kil_payi_ver(e: Engel, tur: String, d: Denge) -> void:
+	if kil_payi_tur != "":
+		return      # ayni karede tek odul
+	if _kil_son.has(e.kimlik) and _saat - float(_kil_son[e.kimlik]) < d.kil_payi_tekrar:
+		return      # ayni engelden tekrar suresi dolmadan odul yok
+	_kil_son[e.kimlik] = _saat
+	kil_payi_kalan = d.kil_payi_suresi
+	kil_payi_tur = tur
+
+# Kil payi: (a) yanan alev duvarinin kenarindan degmeden siyrilma, (b) gayzer puskurmeden hemen once
+# alandan cikis, (c) ates topunun ustunden sicrama. Konum bu karenin hareketinden sonradir.
+func _kil_payi(p: Parkur, d: Denge, yere_indi: bool) -> void:
+	var su: float = p.serit_u[takim]
+	for e: Engel in p.engeller:
+		if absf(e.v - v) > 6.0:
+			continue
+		match e.tur:
+			Engel.Tur.ALEV_DUVARI:
+				var yaninda := absf(v - e.v) <= e.boy * 0.5
+				if yaninda:
+					if not _kil_duvar.has(e.kimlik):
+						_kil_duvar[e.kimlik] = {"min": INF, "temiz": true}
+					var st: Dictionary = _kil_duvar[e.kimlik]
+					if e.durum(takim, d) < 1.0 or e.kutuda(su, u, v):
+						st["temiz"] = false
+					else:
+						st["min"] = minf(st["min"], absf(u - (su + e.u)) - e.en * 0.5)
+				elif _kil_duvar.has(e.kimlik):
+					var st2: Dictionary = _kil_duvar[e.kimlik]
+					_kil_duvar.erase(e.kimlik)
+					if v > e.v + e.boy * 0.5 and st2["temiz"] and st2["min"] <= d.kil_payi_duvar_mesafesi:
+						_kil_payi_ver(e, "duvar", d)
+			Engel.Tur.GAYZER:
+				var ic := e.kutuda(su, u, v)
+				# puskurme bu karede basladi: alandan pencere icinde (onceki bir karede) cikmis olmali
+				if e.olay_serit[takim] == "puskurme" and not ic and _gayzer_cikis.has(e.kimlik):
+					var once: float = _saat - float(_gayzer_cikis[e.kimlik])
+					if once > 0.0 and once <= d.kil_payi_gayzer_penceresi + 0.0001:
+						_kil_payi_ver(e, "gayzer", d)
+				if _gayzer_ic.get(e.kimlik, false) and not ic:
+					_gayzer_cikis[e.kimlik] = _saat
+				_gayzer_ic[e.kimlik] = ic
+			Engel.Tur.ATES_TOPU:
+				if z <= 0.0 and not yere_indi:
+					continue
+				if e.durum(takim, d) < 1.0:
+					continue
+				# Ustunden gecis: havadayken topun isi yaricapinda ve isi yuksekliginin ustunde bir an.
+				# (Sicramanin alcak kalkis / inis anlarinda topun isisine kisa degmek eskisi gibi isitir,
+				# odulu bozmaz; yalnizca topun ustune / icine inmek bozar.)
+				var m: Vector2 = e.top_merkezi(su)
+				if Vector2(u - m.x, v - m.y).length() < Engel.TOP_YARICAP:
+					if yere_indi:
+						_top_degdi[e.kimlik] = true
+					elif z >= Engel.TOP_YUKSEKLIK:
+						_top_ustunde[e.kimlik] = true
+	if yere_indi:
+		for k in _top_ustunde:
+			if not _top_degdi.has(k):
+				for e: Engel in p.engeller:
+					if e.kimlik == k:
+						_kil_payi_ver(e, "top", d)
+		_top_ustunde.clear()
+		_top_degdi.clear()

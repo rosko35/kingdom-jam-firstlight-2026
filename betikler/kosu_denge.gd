@@ -48,7 +48,7 @@ extends Resource
 @export_group("Tuzakci (sovalye ruhu)")
 @export var ucus_hizi := 14.0                  # takim karari (12 Aralik, eski 10): ~14 m/sn (deger varsayim), aninda hizlanir
 @export var ruh_yuksekligi := 2.2              # VARSAYIM: tuzakcinin suzuldugu yukseklik (cizim)
-@export var basma_menzili := 3.5               # takim karari (12 Aralik, eski 2): ~3,5 m (deger varsayim); en yakini secilir
+@export var basma_menzili := 3.0               # 13 Aralik (Emre, bot olcumu): 3,5 -> 3 m (tuzakci fazla gucluydu); en yakini secilir
 @export var ucus_payi := 9.0                   # VARSAYIM: kopru merkezinden en cok serit_yari + bu kadar (m) uzaklasabilir
 @export var ekran_payi := 46.0                 # VARSAYIM: tuzakci yarisinin kenarina bu kadar (px) yaklasabilir (kadrajda kalir)
 @export var ust_pay := 70.0                    # VARSAYIM: yarinin ustunde ilerleme cubugu / bilgi icin bos birakilan (px)
@@ -90,9 +90,17 @@ extends Resource
 @export var tuzak_beklemesi := 4.0             # tarif 4-5 sn (varsayim); catal yolda iki kol ORTAK
 @export var tuzak_yakini := 4.0                # VARSAYIM: kosucu uyaridaki tuzaga bu kadar yakinsa kolu titrer
 
+@export_group("Kandirma odulu (13 Aralik, Emre karari; sayilar VARSAYIM)")
+# Bosa giden tuzagin kayasina bu kadar yakin olan kosucu (tuzakciyi kandirdi) kisa hiz alir;
+# o tuzagin dugmesi normal beklemesi yerine kandirma_beklemesi kadar bekler (catalda ortak).
+@export var kandirma_mesafesi := 6.0           # VARSAYIM: kosucu - tuzagin kayasi (kaya kutusuna yatay uzaklik, m)
+@export var kandirma_hiz_suresi := 1.2         # VARSAYIM (sn)
+@export var kandirma_hiz_orani := 0.25         # VARSAYIM: kosu hizina +%25 (atilma ve itilme etkilenmez)
+@export var kandirma_beklemesi := 6.0          # VARSAYIM: normal tuzak_beklemesi (4) yerine
+
 @export_group("Kazanma ve puan")
-# puan_kipi 0 = sureye gore (Emre'nin tarifi, VARSAYIM sayilarla), 1 = basit (kazanan 5 / kaybeden 2).
-@export_range(0, 1) var puan_kipi := 0
+# puan_kipi 0 = sureye gore (eski, VARSAYIM sayilarla), 1 = basit (kazanan 5 / kaybeden 2; ikisi de bitirip berabere 5-5, bitiremeden berabere 2-2).
+@export_range(0, 1) var puan_kipi := 1   # 13 Aralik (Emre karari): basit kip, diger oyunlarla ayni 5 / 2
 @export var puan_taban := 5                    # VARSAYIM: bitiren takim 5 uzerinden baslar, ilk bitiren +0
 @export var puan_fark_adimi := 10.0            # VARSAYIM: ikinci bitiren her 10 sn fark icin 1 puan kaybeder
 @export var puan_en_az := 1                    # VARSAYIM: bitiren en az 1 puan alir
@@ -134,6 +142,7 @@ extends Resource
 @export var titresim_kil_payi := Vector3(0.35, 0.0, 0.08)
 @export var titresim_yari := Vector3(0.1, 0.0, 0.05)
 @export var titresim_kenar := Vector3(0.05, 0.0, 0.04)
+@export var titresim_kandirma := Vector3(0.18, 0.12, 0.1)   # 13 Aralik (Emre karari): kosucu kolu, hafif
 
 # Ziplamanin yercekimi ve kalkis hizi (sabit yukseklik ve mesafeden)
 func ucus_suresi() -> float:

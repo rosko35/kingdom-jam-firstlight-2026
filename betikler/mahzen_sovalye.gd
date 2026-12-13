@@ -114,7 +114,7 @@ func guncelle(dt: float, g: Girdi, m: Mahzen, d: MahzenDenge, golem: Golem, oyun
 			hedef.vurus += 1
 			hedef.parlama = d.muhur_parlama_vurus
 			vurulan = hedef
-			if hedef.vurus >= d.muhur_vurus_sayisi:
+			if hedef.vurus >= hedef.kirilma_esigi(d):
 				hedef.kirik = true
 				hedef.parlama = d.muhur_parlama_kirilma
 				m.kirma_sirasi[takim].append(hedef)

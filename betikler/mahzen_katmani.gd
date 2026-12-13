@@ -95,6 +95,12 @@ func _mahzen_parcaciklari(dt: float) -> void:
 					var ac6 := TAU * (float(i) + _rng.randf() * 0.3) / float(rn)
 					_ek(oda, P.RUN, u + cos(ac6) * 0.3, v + sin(ac6) * 0.3, 0.1 + _rng.randf() * 0.5,
 							Vector3(cos(ac6) * rh, sin(ac6) * rh, 0.8), 0.35)
+			"muhur_isindi":
+				# odak isigi (13 Aralik, yer tutucu): muhrun runlari yukari parlayarak kalkar
+				for i in 10:
+					var ac7 := TAU * float(i) / 10.0
+					_ek(oda, P.RUN, u + cos(ac7) * 0.5, v + sin(ac7) * 0.5, 0.1,
+							Vector3(cos(ac7) * 0.4, sin(ac7) * 0.4, 1.6), 0.45)
 			"golem_fark_etti":
 				var gz: Dictionary = _goz[oda]
 				gz["parla"] = oyun.denge.goz_parlama_fark
@@ -142,6 +148,7 @@ func _ciz() -> void:
 	_ol = oyun.yari_olcek[yari]
 	_kp = oyun.yari_kam_px[yari]
 	_parcaciklari_ciz(false)
+	_odak_halkalari()
 	for f in oyun.odadaki_figurler(yari):
 		match f["tur"]:
 			"sovalye":
@@ -163,6 +170,30 @@ func _ciz() -> void:
 	figur_halka = true
 	_parcaciklari_ciz(true)
 	_sersem_yildizlari(oyun.sovalyeler[yari])
+
+# ODAK ISIGI (13 Aralik, yer tutucu; Kaan yeniden cizer): isinan muhrun cevresinde saat yonunde dolan
+# harf halkasi; isinmisken halka tam ve yanip soner (sabit iki kademe, bulaniklik yok).
+func _odak_halkalari() -> void:
+	var d: MahzenDenge = oyun.denge
+	var boyut := HUCRE + Vector2(0.4, 0.4)
+	for m: Muhur in oyun.mahzen.muhurler[yari]:
+		if m.kirik or not m.aydinlik or m.isinma <= 0.0:
+			continue
+		var n: int = maxi(4, d.odak_halka_hucre)
+		var dolu := int(floor(m.isinma * n + 0.001))
+		var yanip: bool = m.isinmis and fmod(oyun.zaman * 4.0, 1.0) < 0.5
+		var yar: float = d.muhur_yaricapi * 1.25
+		for i in n:
+			var a := -PI * 0.5 + TAU * float(i) / float(n)
+			var e := ekran(m.u + cos(a) * yar, m.v + sin(a) * yar, 0.05)
+			var yer := Vector2(floori(e.x / HUCRE.x), floori(e.y / HUCRE.y)) * HUCRE
+			if i < dolu:
+				var c := Color("#fff2b0") if yanip else Color("#ffc94a")
+				draw_rect(Rect2(yer, boyut), Color(c.r * 0.5, c.g * 0.38, c.b * 0.1, 1.0))
+				draw_char(yazi, yer + Vector2(0.2, _taban), "#" if m.isinmis else "*", BOY, c)
+			else:
+				draw_rect(Rect2(yer, boyut), Color(0.12, 0.09, 0.03, 0.9))
+				draw_char(yazi, yer + Vector2(0.2, _taban), ".", BOY, Color("#8a6a2a"))
 
 # Figurun ekran kutusu (golem_gozleri ayri tutulur) kendi yarisinin disindaysa _figur hic cagrilmaz.
 # Kutu golge_mahzeni.gd'deki ust katman kutusundan genis: uzuv, halka ve golge payi var.
