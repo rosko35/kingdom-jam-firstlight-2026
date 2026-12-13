@@ -4,7 +4,7 @@ extends Node2D
 # USTUNE cizilir (bilincli istisna; gorsel yon). Suzme NEAREST, olcek tam sayi, konum tam piksel.
 # Iki alt katman: yer (z 5, karakterlerin altinda) ve ust (z 20). Sabit havuz (en cok 72 efekt).
 # Mavi takimin alevi: turuncu kagitlarin R / B kanallari yuklemede bir kez degistirilir.
-# Sim'e dokunmaz: oyun.kare_olaylari / mermiler / kalkanlar okunur.
+# Sim'e dokunmaz: oyun.kare_olaylari / mermiler / healler / ultiler okunur.
 
 const Malzeme := preload("res://betikler/duello_malzeme.gd")
 const KOK := "res://efektler/piksel/"
@@ -47,7 +47,23 @@ const KAGIT := {
 	"halka_k": ["emceeflesher_simple_fx_red_ring_burst", 16, 16, 5, 5, 16],
 	"hortum": ["emceeflesher_simple_fx_whirlwind", 16, 16, 5, 5, 14],
 	"mavi_pat": ["emceeflesher_simple_fx_blue_orb_pop", 16, 16, 4, 4, 14],
+	# Leira PixelFX "moves" (ruchy) kilic efektleri: uygulamanin kod efektlerinden uretilen sheet'ler
+	# ((c) Leira Studio, CC0 degil; bkz. liste.tsv). Yan gorunus, saga bakar; MERKEZ = ayak noktasi.
+	"l_dalga": ["leira_moves_sword_energy_wave", 277, 131, 27, 27, 30],
+	"l_parry": ["leira_moves_sword_parry_riposte", 296, 148, 18, 18, 18],
+	"l_kaldir": ["leira_moves_sword_uppercut_launch", 130, 123, 6, 6, 18],
+	"l_hucum": ["leira_moves_sword_dash_cross_cut", 173, 119, 16, 16, 20],
+	"l_bitirici": ["leira_moves_sword_overhead_cleave", 156, 119, 7, 7, 18],
+	"l_dalis": ["leira_moves_sword_leap_slam", 141, 118, 20, 20, 20],
+	# Leira PixelFX heal / aura efektleri (ayni sekilde uretildi; aktorsuz, saydam)
+	"l_regen": ["leira_status_regeneration", 39, 58, 22, 22, 12],
+	"l_heal": ["leira_original_dmg_heal_plus", 71, 71, 26, 26, 15],
+	"l_aura": ["leira_original_fighting_spirit_aura", 71, 84, 14, 14, 12],
 }
+# sprite icindeki donme / yerlesme noktasi (px); yoksa kare ortasi
+const MERKEZ := {"l_dalga": Vector2(37, 104), "l_parry": Vector2(90, 111), "l_kaldir": Vector2(56, 109),
+	"l_hucum": Vector2(21, 96), "l_bitirici": Vector2(17, 87), "l_dalis": Vector2(20, 76),
+	"l_regen": Vector2(21, 54), "l_heal": Vector2(38, 61), "l_aura": Vector2(35, 76)}
 # mavi takim icin R / B degisimli kopyasi uretilenler
 const MAVI_KOPYA := ["top", "kucuk_top", "alev_patla", "alev_cak", "patlama1", "halka_k"]
 
@@ -123,7 +139,8 @@ func ek(ad: String, u: float, v: float, z: float, olcek: int, ek_alan := {}) -> 
 		_liste.pop_front()
 	var e := {"ad": ad, "u": u, "v": v, "z": z, "o": olcek, "t": 0.0, "aci": 0.0, "ust": true, "takim": -1,
 			"gecikme": 0.0, "renk": Color.WHITE, "cevir": false, "hiz": Vector3.ZERO, "fps": float(KAGIT[ad][5]),
-			"bas": 0, "son": int(KAGIT[ad][4]), "ezik": 1.0, "px": Vector2.ZERO}
+			"bas": 0, "son": int(KAGIT[ad][4]), "ezik": 1.0, "px": Vector2.ZERO, "en": 1.0,
+			"merkez": MERKEZ.get(ad, Vector2(-1, -1))}
 	e.merge(ek_alan, true)
 	_liste.append(e)
 	kullanilan[ad] = kullanilan.get(ad, 0) + 1
@@ -180,10 +197,69 @@ func _olaylar() -> void:
 		var t: int = e["takim"]
 		var yon: Vector2 = e["yon"]
 		var aci := ekran_acisi(yon) if yon.length_squared() > 0.0001 else 0.0
+		var sola := cos(aci) < 0.0          # yan gorunuslu Leira efektleri: sola bakiyorsa yatay ayna
+		var yan_ek := {"aci": PI if sola else 0.0, "cevir": sola}
 		match e["tur"]:
+			"blok":
+				ek("sok_halka", u, v, 0.05, 2, {"ust": false, "ezik": 0.5, "fps": 60.0, "renk": _takim_renk(t)})
+				ek("parilti", u + yon.x * 0.5, v + yon.y * 0.5, 1.2, 4, {"renk": _takim_renk(t).lerp(Color.WHITE, 0.5)})
+			"parry":
+				var muk: bool = e.get("mukemmel", false)
+				var pu := u + yon.x * 0.55
+				var pv := v + yon.y * 0.55
+				if muk:
+					ek("l_parry", u, v, 0.0, 2, yan_ek.merged({"bas": 4, "son": 11, "fps": 22.0}))
+					ek("yildiz_patla", pu, pv, 1.1, 3, {"fps": 80.0, "bas": 3, "son": 30, "renk": Color(1.0, 0.95, 0.7)})
+					ek("sok_halka", u, v, 0.05, 5, {"ust": false, "ezik": 0.5, "renk": Color(1.0, 0.9, 0.55, 0.95)})
+					ek("elektrik", pu, pv, 1.1, 2, {"bas": 4, "son": 36})
+				else:
+					ek("kivilcim_h", pu, pv, 1.1, 4, {"fps": 26.0, "renk": _takim_renk(t).lerp(Color.WHITE, 0.6)})
+					ek("plazma", pu, pv, 1.1, 2, {"renk": _takim_renk(t).lerp(Color.WHITE, 0.5), "fps": 30.0})
+					ek("toz", u - yon.x * 0.5, v - yon.y * 0.5, 0.1, 4, {"cevir": cos(aci) > 0.0})
+			"hucum":
+				ek("l_hucum", u, v, 0.0, 2, {"aci": aci, "cevir": sola, "bas": 0, "son": 7, "fps": 30.0,
+						"en": Vector2((yon.x + yon.y) * IX, (yon.x - yon.y) * IY).length()})
+				ek("duman", u, v, 0.25, 3, {"ust": false})
+				ek("toz", u - yon.x * 0.3, v - yon.y * 0.3, 0.12, 5, {"cevir": cos(aci) > 0.0})
+			"hucum_isabet":
+				ek("l_hucum", u, v, 1.0, 2, {"bas": 9, "son": 16, "fps": 22.0, "merkez": Vector2(98, 62),
+						"aci": PI if sola else 0.0, "cevir": sola})
+				ek("kivilcim", u, v, 1.05, 3, {"aci": _rng.randf() * TAU, "bas": 2, "son": 30})
+			"kombo_dal":
+				ek("parilti", u, v, 2.3, 4, {"renk": Color(1.0, 0.9, 0.55)})
+			"kaldir_savur":
+				ek("l_kaldir", u + yon.x * 0.3, v + yon.y * 0.3, 0.0, 2, yan_ek.merged({"fps": 20.0}))
+				ek("toz", u, v, 0.12, 4, {"cevir": cos(aci) < 0.0})
+			"kaldir_isabet":
+				ek("yukselis", u, v, 1.0, 2, {"fps": 80.0, "renk": Color(1.0, 0.9, 0.6)})
+				ek("kivilcim_h", u, v, 1.0, 4, {"fps": 24.0})
+				ek("duman", u, v, 0.2, 3, {"ust": false, "ezik": 0.55})
+			"dalga_hazir":
+				ek("yukselis", u, v, 1.2, 2, {"fps": 110.0, "renk": Color(0.82, 0.6, 1.0)})
+				ek("sok_halka", u, v, 0.05, 3, {"ust": false, "ezik": 0.5, "fps": 50.0, "renk": Color(0.75, 0.5, 1.0, 0.9)})
+			"dalga_savur":
+				# dalga sprite'in icinde ilerler: 6 karede 112 px; oyun: menzil / hiz sn'de menzil kadar
+				var iz := Vector2((yon.x + yon.y) * IX, (yon.x - yon.y) * IY).length()
+				var d2 = oyun.denge
+				var boy: float = float(e.get("yaricap", 4.6)) * _ol * iz           # ekranda kat edilecek yol (px)
+				ek("l_dalga", u, v, 0.0, 1, {"aci": aci, "cevir": sola, "bas": 12, "son": 27,
+						"fps": 6.0 * d2.dalga_hizi / maxf(d2.dalga_menzili, 0.1), "o": 3, "en": boy / (112.0 * 3.0)})
+				ek("toz", u - yon.x * 0.4, v - yon.y * 0.4, 0.12, 5, {"cevir": cos(aci) > 0.0})
+			"dalga_isabet":
+				ek("kivilcim", u, v, 1.05, 3, {"aci": _rng.randf() * TAU, "bas": 2, "son": 34, "renk": Color(0.9, 0.75, 1.0)})
+				ek("kivilcim_h", u, v, 1.0, 4, {"fps": 22.0})
+			"top_kesildi":
+				ek("kilic", u, v, z, 2, {"aci": aci + 0.8, "fps": 40.0, "ezik": 0.62, "renk": Color(0.9, 0.75, 1.0)})
+				ek("duman_k", u, v, z, 4, {"hiz": Vector3(0, 0, 0.7)})
+				ek("alev_cak", u, v, z, 3, {"takim": 1 - t})
 			"kombo_savur":
 				# kilic savurma hilali: sovalyenin onunde, vurus yonunde; 2. adim ters, 3. buyuk
 				var adim: int = e.get("adim", 1)
+				if e.get("hucum", false):
+					continue
+				if adim >= 3 and _doku.has("l_bitirici"):
+					ek("l_bitirici", u + yon.x * 0.5, v + yon.y * 0.5, 0.0, 2, yan_ek.merged({"fps": 20.0}))
+					continue
 				var on := 1.0 if adim < 3 else 1.25
 				ek("kilic", u + yon.x * on, v + yon.y * on, 1.15, 2 if adim < 3 else 3,
 						{"aci": aci, "cevir": adim == 2, "fps": 40.0 if adim < 3 else 30.0,
@@ -215,6 +291,7 @@ func _olaylar() -> void:
 				ek("toz", u + 0.35, v + 0.35, 0.1, 4, {})
 			"dalis_inis":
 				ek("sok_halka", u, v, 0.05, 4, {"ust": false, "ezik": 0.5, "renk": Color(1, 1, 1, 0.95)})
+				ek("l_dalis", u - yon.x * 0.6, v - yon.y * 0.6, 0.0, 2, yan_ek.merged({"bas": 4, "son": 16, "fps": 24.0}))
 				ek("patlama1", u, v, 0.3, 3, {"takim": t, "fps": 24.0, "ust": false})
 				ek("duman_b", u - 0.9, v + 0.3, 0.3, 2, {"gecikme": 0.05, "hiz": Vector3(-2.2, 0.6, 0.4), "fps": 16.0})
 				ek("duman_b", u + 0.9, v - 0.3, 0.3, 2, {"gecikme": 0.05, "hiz": Vector3(2.2, -0.6, 0.4), "cevir": true, "fps": 16.0})
@@ -235,11 +312,39 @@ func _olaylar() -> void:
 				ek("kivilcim_h", u, v, z, 4, {"fps": 24.0})
 				ek("kilic", u, v, z, 2, {"aci": aci, "fps": 40.0, "ezik": 0.62})
 				ek("elektrik", u, v, z, 2, {"bas": 4, "son": 40})
-			"top_deflect":
-				ek("plazma", u, v, z, 3, {"renk": _takim_renk(t).lerp(Color.WHITE, 0.3)})
-				ek("kivilcim_h", u, v, z, 3, {"fps": 24.0})
 			"toplar_carpisti":
 				_buyuk_patlama(u, v)
+			"heal_basladi":
+				ek("l_heal", u, v, 0.0, 3, {})
+				ek("sok_halka", u, v, 0.05, 2, {"ust": false, "ezik": 0.5, "renk": Color(0.5, 1.0, 0.6)})
+			"heal_kesildi":
+				ek("duman_k", u, v, 1.3, 4, {"hiz": Vector3(0, 0, 0.8), "renk": Color(0.6, 1.0, 0.7)})
+			"heal_bitti":
+				ek("parilti", u, v, 1.6, 4, {"renk": Color(0.6, 1.0, 0.7)})
+				ek("parilti", u + 0.3, v, 1.0, 4, {"gecikme": 0.08, "renk": Color(0.6, 1.0, 0.7)})
+			"ulti_doldu":
+				for q in [oyun.sovalyeler[t], oyun.ruhlar[t]]:
+					if q.ayakta:
+						ek("yukselis", q.u, q.v, 1.2, 3, {"fps": 60.0, "renk": _takim_renk(t).lerp(Color.WHITE, 0.5)})
+			"ulti_basladi":
+				ek("cekim", u, v, 1.2, 3, {"renk": _takim_renk(t).lerp(Color.WHITE, 0.4)})
+				ek("sok_halka", u, v, 0.05, 5, {"ust": false, "ezik": 0.5, "renk": _takim_renk(t)})
+			"ulti_top_verildi":
+				ek("yildiz_patla", u, v, 1.2, 3, {"fps": 80.0, "bas": 4, "son": 30})
+				ek("alev_cak", u, v, 1.2, 5, {"takim": t})
+			"ulti_dalga":
+				ek("alev_patla", u + yon.x * 1.8, v + yon.y * 1.8, 0.4, 3, {"takim": t, "fps": 26.0})
+				ek("halka_patla", u, v, 0.1, 3, {"ust": false, "ezik": 0.5, "fps": 60.0})
+				ek("sok_halka", u, v, 0.05, 6, {"ust": false, "ezik": 0.5, "renk": _takim_renk(t)})
+			"ulti_isabet":
+				if e.get("son", false):
+					_buyuk_patlama(u, v)
+				ek("patlama2", u, v, z, 2, {"fps": 20.0})
+				ek("alev_cak", u, v, z, 5, {"takim": t})
+				ek("kivilcim_h", u, v, z, 4, {"fps": 24.0})
+			"ulti_top_sondu":
+				ek("patlama1", u, v, z, 4, {"takim": t, "fps": 22.0})
+				ek("duman", u, v, z + 0.3, 3, {"gecikme": 0.1, "hiz": Vector3(0, 0, 0.8)})
 			"patlama_isabet":
 				ek("alev_cak", u, v, 1.0, 4, {})
 			"isinlan_cik":
@@ -251,18 +356,6 @@ func _olaylar() -> void:
 				ek("yildiz_patla", u, v, 1.0, 2, {"fps": 80.0, "bas": 4, "son": 30, "renk": _takim_renk(t).lerp(Color.WHITE, 0.4)})
 				ek("parilti", u + 0.3, v, 1.6, 4, {"gecikme": 0.06})
 				ek("parilti", u - 0.3, v, 0.7, 4, {"gecikme": 0.1})
-			"kalkan_basildi":
-				ek("plazma", u, v, 0.9, 3, {"renk": Color(_takim_renk(t).lerp(Color.WHITE, 0.35), 0.55), "fps": 34.0, "ust": false})
-				ek("sok_halka", u, v, 0.05, 3, {"ust": false, "ezik": 0.5, "renk": _takim_renk(t)})
-			"kalkan_emdi":
-				ek("kivilcim_h", u + _rng.randfn(0.0, 0.5), v + _rng.randfn(0.0, 0.5), 1.1, 3,
-						{"renk": _takim_renk(t).lerp(Color.WHITE, 0.4), "fps": 24.0})
-			"kalkan_kirildi":
-				ek("yildiz_patla", u, v, 1.0, 3, {"fps": 70.0, "bas": 3, "son": 30, "renk": _takim_renk(t).lerp(Color.WHITE, 0.4)})
-				ek("elektrik", u, v, 1.0, 3, {"bas": 4, "son": 44})
-				ek("plazma", u, v, 1.0, 4, {"renk": _takim_renk(t).lerp(Color.WHITE, 0.4)})
-			"kalkan_bitti":
-				ek("parilti", u, v, 1.2, 4, {"renk": _takim_renk(t)})
 			"nakavt":
 				ek("kivilcim_h", u, v, 1.1, 3, {"fps": 20.0})
 				ek("elektrik", u, v, 1.1, 2, {"bas": 4, "son": 30})
@@ -311,13 +404,14 @@ func _kare(ad: String, k: int) -> Rect2:
 	return Rect2(float((k % int(g[3])) * int(g[1])), float((k / int(g[3])) * int(g[2])), float(g[1]), float(g[2]))
 
 func _bas(ci: CanvasItem, ad: String, k: int, yer: Vector2, olcek: float, aci: float, cevir: bool, renk: Color,
-		mavi := false, ezik := 1.0) -> void:
+		mavi := false, ezik := 1.0, merkez := Vector2(-1, -1), en := 1.0) -> void:
 	var d: Texture2D = _doku_mavi[ad] if mavi and _doku_mavi.has(ad) else _doku[ad]
 	var g: Array = KAGIT[ad]
 	var fw := float(g[1])
 	var fh := float(g[2])
-	ci.draw_set_transform(yer.round(), aci, Vector2(olcek, olcek * ezik * (-1.0 if cevir else 1.0)))
-	ci.draw_texture_rect_region(d, Rect2(-fw * 0.5, -fh * 0.5, fw, fh), _kare(ad, k), renk)
+	ci.draw_set_transform(yer.round(), aci, Vector2(olcek * en, olcek * ezik * (-1.0 if cevir else 1.0)))
+	var mk := Vector2(fw * 0.5, fh * 0.5) if merkez.x < 0.0 else merkez
+	ci.draw_texture_rect_region(d, Rect2(-mk.x, -mk.y, fw, fh), _kare(ad, k), renk)
 
 func katman_ciz(ci: CanvasItem, ust: bool) -> void:
 	if oyun == null or oyun.arena == null:
@@ -325,12 +419,13 @@ func katman_ciz(ci: CanvasItem, ust: bool) -> void:
 	if ust:
 		_mesaleler(ci)
 		_toplar(ci)
+		_suren(ci)
 	for e in _liste:
 		if e["ust"] != ust or e["gecikme"] > 0.0:
 			continue
 		var k: int = mini(e["bas"] + int(e["t"] * e["fps"]), int(e["son"]) - 1)
 		_bas(ci, e["ad"], k, ekran(e["u"], e["v"], e["z"]) + e["px"], float(e["o"]), e["aci"], e["cevir"], e["renk"],
-				e["takim"] == 0, e["ezik"])
+				e["takim"] == 0, e["ezik"], e["merkez"], e["en"])
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 # Duvar mesalelerinin alevi (golgelendiricideki mesale caginin ustunde)
@@ -370,13 +465,62 @@ func _toplar(ci: CanvasItem) -> void:
 		_bas(ci, "top", k, yer, olcek, aci, false, Color.WHITE, m.takim == 0)
 		if (m.sekti or m.carpismaz > 0.0) and _doku.has("isik_topu"):
 			_bas(ci, "isik_topu", k, yer, 2.0, 0.0, false, Color(1, 1, 1, 0.9))
-	# kalkanin tepesinde donen parilti (kubbe ASCII; sprite yalniz vurgu)
-	for kk in oyun.kalkanlar:
-		if not _doku.has("parilti"):
-			break
-		for j in 3:
-			var a := _t * 3.2 + float(j) * TAU / 3.0
-			var kf := int(_t * 12.0 + j * 3) % 8
-			_bas(ci, "parilti", kf, ekran(kk.u + cos(a) * kk.yaricap * 0.75, kk.v + sin(a) * kk.yaricap * 0.75, 1.15),
-					3.0, 0.0, false, _takim_renk(kk.takim).lerp(Color.WHITE, 0.3))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+# Suren seyler (heal dongusu, bond ulti topu / aurasi / gudumlu toplar)
+func _suren(ci: CanvasItem) -> void:
+	# --- 2. tur: heal dongusu, bond ulti (suren seyler olaydan degil, oyun durumundan cizilir) ---
+	for h in oyun.healler:
+		var ho = oyun.oyuncular[h["hedef"]]
+		_bas(ci, "l_regen", int(_t * 12.0) % 22, ekran(ho.u, ho.v, ho.z), 3.0, 0.0, false, Color.WHITE, false, 1.0, MERKEZ["l_regen"])
+	for ul in oyun.ultiler:
+		var ut: int = ul["takim"]
+		var us = oyun.sovalyeler[ut]
+		if us.ayakta and (us.durum == "ulti_aura" or us.durum == "ulti_savur"):
+			_bas(ci, "l_aura", int(_t * 14.0) % 14, ekran(us.u, us.v, 0.0), 4.0, 0.0, false,
+					_takim_renk(ut).lerp(Color.WHITE, 0.6), false, 1.0, MERKEZ["l_aura"])
+			# kilic alev alir (kilicin ustunde yukari donuk alev)
+			_bas(ci, "top", int(_t * 18.0) % 6, ekran(us.u, us.v, 2.5), 4.0, -PI * 0.5, false, Color.WHITE, ut == 0)
+			_bas(ci, "isik_topu", int(_t * 12.0) % 6, ekran(us.u, us.v, 2.3), 2.0, 0.0, false, Color(1, 1, 1, 0.9))
+		# bag cizgisi (bond): verme aninda ruhtan sovalyeye parlak cizgi, aurada soner
+		var ur = oyun.ruhlar[ut]
+		var bag := 0.0
+		if ul["asama"] == "verme":
+			bag = 1.0
+		elif ul["asama"] == "aura":
+			bag = 1.0 - clampf(ul["asama_t"] / maxf(oyun.denge.ulti_aura_suresi, 0.01), 0.0, 1.0)
+		elif ul["asama"] == "birikim" and ul["mod"] == "tam":
+			bag = 0.35 * clampf(ul["asama_t"] / maxf(oyun.denge.ulti_birikim, 0.01), 0.0, 1.0)
+		if bag > 0.0 and us.ayakta and ur.ayakta:
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var ba := ekran(ur.u, ur.v, 1.5).round()
+			var bb := ekran(us.u, us.v, 1.2).round()
+			var onceki := ba
+			for bi in range(1, 9):
+				var bk := float(bi) / 8.0
+				var bp := ba.lerp(bb, bk) + Vector2(0.0, sin(_t * 40.0 + bi * 1.7) * 5.0 * sin(bk * PI)).round()
+				ci.draw_line(onceki, bp, Color(_takim_renk(ut).lerp(Color.WHITE, 0.3), 0.85 * bag), 9.0)
+				ci.draw_line(onceki, bp, Color(1, 1, 1, bag), 3.0)
+				onceki = bp
+		if ul["asama"] == "birikim" or ul["asama"] == "verme":
+			var tp: Vector3 = ul["top"]
+			var by: float = 3.0 + 6.0 * clampf(ul["asama_t"] / maxf(oyun.denge.ulti_birikim, 0.01), 0.0, 1.0) \
+					if ul["asama"] == "birikim" else 9.0
+			var yr := ekran(tp.x, tp.y, tp.z)
+			_bas(ci, "cekim", int(_t * 18.0) % 9, yr, by * 0.22, 0.0, false, Color(_takim_renk(ut).lerp(Color.WHITE, 0.5), 0.7))
+			_bas(ci, "top", int(_t * 16.0) % 6, yr, by, -PI * 0.5, false, Color.WHITE, ut == 0)
+			_bas(ci, "isik_topu", int(_t * 12.0) % 6, yr, by * 0.45, 0.0, false, Color(1, 1, 1, 0.9))
+	for um in oyun.ulti_toplar:
+		var uh: Vector2 = um["hiz"]
+		var uy := ekran(um["u"], um["v"], um["z"])
+		var uo := 9.0 if um["buyuk"] else 5.5
+		# iz: gidis yonunun tersinde kuculen, solan kopyalar + ara sira kivilcim
+		var un: Vector2 = uh.normalized()
+		for iz in range(4, 0, -1):
+			_bas(ci, "kucuk_top", int(_t * 16.0 + iz) % 6, ekran(um["u"] - un.x * 0.45 * iz, um["v"] - un.y * 0.45 * iz, um["z"]),
+					uo * (1.0 - 0.15 * iz), ekran_acisi(uh), false, Color(1, 1, 1, 0.75 - 0.15 * iz), um["takim"] == 0)
+		if _rng.randf() < 0.3:
+			ek("alev_cak", um["u"] - un.x * 0.6, um["v"] - un.y * 0.6, um["z"], 2, {"takim": um["takim"], "ust": false})
+		_bas(ci, "top", int(_t * 16.0 + um["kimlik"] * 2) % 6, uy, uo, ekran_acisi(uh), false, Color.WHITE, um["takim"] == 0)
+		_bas(ci, "isik_topu", int(_t * 12.0) % 6, uy, uo * 0.4, 0.0, false, Color(1, 1, 1, 0.9))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

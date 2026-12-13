@@ -1,10 +1,11 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://betikler/olum_dansi.gd" id="1"]
 [ext_resource type="Resource" path="res://betikler/dans_denge.tres" id="2"]
 [ext_resource type="Shader" path="res://efektler/dans.gdshader" id="3"]
 [ext_resource type="Script" path="res://betikler/dans_katmani.gd" id="4"]
 [ext_resource type="Script" path="res://betikler/dans_arayuz.gd" id="5"]
+[ext_resource type="Script" path="res://betikler/dans_efekt.gd" id="6"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_zemin"]
 shader = ExtResource("3")
@@ -22,6 +23,9 @@ color = Color(0, 0, 0, 1)
 
 [node name="Karakterler" type="Node2D" parent="."]
 script = ExtResource("4")
+
+[node name="Efektler" type="Node2D" parent="."]
+script = ExtResource("6")
 
 [node name="Arayuz" type="CanvasLayer" parent="."]
 

@@ -51,6 +51,16 @@ var dash_yon := Vector2.RIGHT
 var hedef = null              # yonelme yardiminin buldugu dusman
 var vurulanlar: Array = []    # bu savurusun isledigi hedefler (her hedefe bir kez)
 var isabet_oldu := false
+# --- blok / parry (R1), hucum, kombo dallari, kilic dalgasi (L1) ---
+var blok_t := 0.0             # blok basladigindan beri gecen sure (mukemmel parry penceresi icin)
+var blok_bekleme := 0.0
+var blok_basarili := false    # bu blokta bir sey karsilandi (toparlanma iptal edilebilir)
+var son_parry_t := 999.0      # sunum: son basarili blok / parry'den beri
+var son_parry_mukemmel := false
+var hucum_kalan := 0.0        # hucum kaymasinin kalan suresi
+var kaldirma_t := 0.0         # havaya kaldirildi: gecen sure
+var kaldirma_sure := 0.0      # > 0 ise havada / savunmasiz (z egrisi buradan)
+var dalga_bekleme := 0.0
 
 func _init(p_takim: int, p_sira: int, q: Vector2, d: DengeT) -> void:
 	takim = p_takim
@@ -90,6 +100,21 @@ func havada() -> bool:
 func saldiriyor() -> bool:
 	return evre == "etkin"
 
+# Blok penceresi acik mi (R1): kilic, tekme, dalis, dalga hasar vermez; alev topu geri seker
+func blokta(d: DengeT) -> bool:
+	return ayakta and durum == "blok" and blok_t <= d.blok_penceresi
+
+func kaldirildi() -> bool:
+	return kaldirma_sure > 0.0
+
+# Havaya kaldiran tekme isabet etti: sure boyunca havada ve savunmasiz (vurus alabilir)
+func kaldir(sure: float) -> void:
+	if not ayakta or sure <= 0.0:
+		return
+	sersemlet(sure)
+	kaldirma_t = 0.0
+	kaldirma_sure = sure
+
 # --- vurulma ---
 
 func _eylemi_kes() -> void:
@@ -98,6 +123,7 @@ func _eylemi_kes() -> void:
 	kombo_adim = 0
 	kombo_pencere = 0.0
 	dash_sonrasi = 0.0
+	hucum_kalan = 0.0
 	hedef = null
 
 func sendelet(sure: float) -> void:
@@ -136,6 +162,7 @@ func dusur() -> void:
 	durum_sure = 0.0
 	sendeleme = 0.0
 	dokunulmaz = 0.0
+	kaldirma_sure = 0.0
 	tampon.clear()
 
 func _itme_adimi(dt: float, oyun) -> void:
@@ -168,6 +195,9 @@ func _sayaclar(dt: float, d: DengeT) -> void:
 	dash_bekleme = maxf(0.0, dash_bekleme - dt)
 	tekme_bekleme = maxf(0.0, tekme_bekleme - dt)
 	dash_sonrasi = maxf(0.0, dash_sonrasi - dt)
+	blok_bekleme = maxf(0.0, blok_bekleme - dt)
+	dalga_bekleme = maxf(0.0, dalga_bekleme - dt)
+	son_parry_t += dt
 	dokunulmaz = maxf(0.0, dokunulmaz - dt)
 	son_hasar_t += dt
 	if kombo_pencere > 0.0:
@@ -208,13 +238,28 @@ func guncelle(dt: float, cubuk: Vector2, oyun) -> void:
 	var arena: ArenaT = oyun.arena
 	_sayaclar(dt, d)
 	durum_t += dt
+	if ulti_kilit and ayakta:
+		dokunulmaz = maxf(dokunulmaz, 0.05)
+		tampon.clear()
+		evre_t += dt
+		return
 	_itme_adimi(dt, oyun)
 	if not ayakta:
 		_dus(dt, d)
 		return
+	if kaldirma_sure > 0.0:
+		kaldirma_t += dt
+		var kx := kaldirma_t / kaldirma_sure
+		if kx >= 1.0:
+			kaldirma_sure = 0.0
+			z = 0.0
+			oyun.olay("inis", self, {})
+		else:
+			z = 4.0 * d.kaldirma_tepe * kx * (1.0 - kx)
 	if sendeleme > 0.0:
 		sendeleme -= dt
-		_dus(dt, d)
+		if kaldirma_sure <= 0.0:
+			_dus(dt, d)
 		if sendeleme <= 0.0:
 			sendeleme = 0.0
 			_serbest()
@@ -234,8 +279,43 @@ func guncelle(dt: float, cubuk: Vector2, oyun) -> void:
 				durum = "bekle"
 		"kombo1", "kombo2", "kombo3", "dash_vurus":
 			_kombo_adimi(dt, istek, oyun)
-		"tekme":
+		"tekme", "kaldir":
 			_tekme_adimi(dt, istek, oyun)
+		"blok":
+			blok_t += dt
+			_yuru(dt, istek, d.sovalye_hizi * d.blok_yuruyus, arena)
+			var acik := blok_t <= d.blok_penceresi
+			if (blok_basarili or not acik) and _eylem_dene(istek, oyun):
+				return
+			if durum_t >= durum_sure or (blok_basarili and not acik):
+				_serbest()
+		"hucum":
+			_hucum_adimi(dt, istek, oyun)
+		"dal_zipla":
+			var yx := clampf(durum_t / durum_sure, 0.0, 1.0)
+			z = d.dal_tepe * (1.0 - (1.0 - yx) * (1.0 - yx))
+			var ileri_h: float = d.dal_ileri_hizi
+			if hedef != null and hedef.ayakta:
+				var hf: Vector2 = hedef.p() - p()
+				if hf.length() > 0.2:
+					yon = hf.normalized()
+				ileri_h = minf(ileri_h, maxf(hf.length() - 0.6, 0.0) / maxf(d.dal_yukselis, 0.01) * 0.6)
+			yerlestir(arena.coz(p() + yon * ileri_h * dt, yaricap))
+			if durum_t >= durum_sure:
+				durum = "dalis"
+				durum_t = 0.0
+				durum_sure = z / d.dalis_inis_hizi
+		"dalga":
+			evre_t += dt
+			if evre == "hazirlik":
+				_yuru(dt, istek, d.sovalye_hizi * d.savururken_hiz, arena)
+				if evre_t >= d.dalga_hazirlik:
+					evre_t -= d.dalga_hazirlik
+					evre = "toparlanma"
+					oyun.dalga_at(self)
+			elif evre_t >= d.dalga_toparlanma:
+				_serbest()
+				_eylem_dene(istek, oyun)
 		"dash":
 			var onceki := durum_t - dt
 			var adim := minf(durum_t, durum_sure) - onceki
@@ -284,9 +364,16 @@ func guncelle(dt: float, cubuk: Vector2, oyun) -> void:
 		_:
 			pass
 
+var istek_son := Vector2.ZERO
+
 func _eylem_dene(istek: Vector2, oyun) -> bool:
+	istek_son = istek
 	var d: DengeT = oyun.denge
+	if tamponda("r1", d) and _blok_dene(oyun):
+		return true
 	if tamponda("daire", d) and _dash_dene(istek, oyun):
+		return true
+	if tamponda("l1", d) and _dalga_dene(istek, oyun):
 		return true
 	if tamponda("ucgen", d) and _tekme_dene(istek, oyun):
 		return true
@@ -321,6 +408,186 @@ func _dash_dene(istek: Vector2, oyun) -> bool:
 	oyun.dash.emit(takim)
 	return true
 
+
+# --- bond ulti: animasyon boyunca kilitli ve dokunulmaz (duello.gd yonetir) ---
+var ulti_kilit := false
+
+func ulti_kilitle(yeni_durum: String) -> void:
+	ulti_kilit = true
+	durum = yeni_durum
+	durum_t = 0.0
+	durum_sure = 0.0
+	sendeleme = 0.0
+	itme_kalan = 0.0
+	tampon.clear()
+	_eylemi_kes()
+	z = 0.0
+	kaldirma_sure = 0.0
+	evre_t = 0.0
+
+func ulti_coz() -> void:
+	ulti_kilit = false
+	if ayakta and durum.begins_with("ulti"):
+		durum = "bekle"
+		durum_t = 0.0
+
+# --- blok / parry (R1) ---
+func _blok_dene(oyun) -> bool:
+	var d: DengeT = oyun.denge
+	if blok_bekleme > 0.0 or havada():
+		return false
+	if stamina < d.blok_stamina:
+		return _yetmedi("r1", oyun)
+	tuket("r1")
+	_harca(d.blok_stamina, d)
+	_eylemi_kes()
+	blok_bekleme = d.blok_bekleme
+	blok_t = 0.0
+	blok_basarili = false
+	durum = "blok"
+	durum_t = 0.0
+	durum_sure = d.blok_penceresi + d.blok_toparlanma
+	oyun.kayit["blok"] += 1
+	oyun.olay("blok", self, {"yon": yon})
+	oyun.blok.emit(takim)
+	return true
+
+# duello.gd cagirir: bu blok bir saldiriyi karsiladi
+func blok_tuttu(mukemmel: bool, d: DengeT) -> void:
+	blok_basarili = true
+	son_parry_t = 0.0
+	son_parry_mukemmel = mukemmel
+	if mukemmel:
+		stamina = minf(stamina_ust, stamina + d.parry_stamina_iade)
+		stamina_bekleme = 0.0
+		blok_bekleme = 0.0
+
+# --- kilic dalgasi (L1) ---
+func _dalga_dene(istek: Vector2, oyun) -> bool:
+	var d: DengeT = oyun.denge
+	if dalga_bekleme > 0.0 or havada():
+		return false
+	if stamina < d.dalga_stamina:
+		return _yetmedi("l1", oyun)
+	tuket("l1")
+	_harca(d.dalga_stamina, d)
+	_eylemi_kes()
+	dalga_bekleme = d.dalga_bekleme
+	durum = "dalga"
+	durum_t = 0.0
+	durum_sure = d.dalga_hazirlik + d.dalga_toparlanma
+	evre = "hazirlik"
+	evre_t = 0.0
+	_saldiriya_don(istek, oyun, d.dalga_menzili + 1.0, d.yonelme_acisi)
+	oyun.olay("dalga_hazir", self, {"yon": yon})
+	return true
+
+# --- hucum: dash bitiminde Kare, menzildeki dusmana kilitlenen kayarak vurus ---
+func _hucum_dene(istek: Vector2, oyun) -> bool:
+	var d: DengeT = oyun.denge
+	if d.hucum_menzili <= 0.0:
+		return false
+	var eski := yon
+	if istek.length() > 0.1:
+		yon = istek.normalized()
+	var h = oyun.yakin_dusman(self, d.hucum_menzili, d.hucum_acisi)
+	if h == null or p().distance_to(h.p()) < d.hucum_asgari or stamina < d.hucum_stamina:
+		yon = eski
+		return false
+	tuket("b")
+	_harca(d.hucum_stamina, d)
+	hedef = h
+	yon = (h.p() - p()).normalized()
+	vurulanlar.clear()
+	isabet_oldu = false
+	kombo_adim = 2
+	kombo_pencere = 0.0
+	dash_sonrasi = 0.0
+	durum = "hucum"
+	durum_t = 0.0
+	durum_sure = d.hucum_azami_sure + d.hucum_etkin + d.hucum_toparlanma
+	evre = "kayma"
+	evre_t = 0.0
+	hucum_kalan = d.hucum_azami_sure
+	oyun.olay("hucum", self, {"yon": yon, "hedef_rol": h.rol, "hedef_takim": h.takim})
+	return true
+
+func _hucum_adimi(dt: float, istek: Vector2, oyun) -> void:
+	var d: DengeT = oyun.denge
+	var arena: ArenaT = oyun.arena
+	evre_t += dt
+	if evre == "kayma":
+		hucum_kalan -= dt
+		var vardi := false
+		var ileri: float = d.hucum_hizi * dt
+		if hedef != null and hedef.ayakta:
+			var f: Vector2 = hedef.p() - p()
+			if f.length() > 0.05:
+				yon = f.normalized()
+			var bosluk: float = f.length() - d.hucum_durma
+			if bosluk <= ileri:
+				ileri = maxf(bosluk, 0.0)
+				vardi = true
+		var onceki := p()
+		yerlestir(arena.coz(p() + yon * ileri, yaricap))
+		var takildi: bool = ileri > 0.01 and p().distance_to(onceki) < ileri * 0.4      # kolon / duvar
+		if vardi or takildi or hucum_kalan <= 0.0:
+			evre = "etkin"
+			evre_t = 0.0
+			oyun.olay("kombo_savur", self, {"adim": 2, "yon": yon, "hucum": true})
+			oyun.kombo_savruldu.emit(takim, 2)
+	elif evre == "etkin":
+		if evre_t >= d.hucum_etkin:
+			evre_t -= d.hucum_etkin
+			evre = "toparlanma"
+			oyun.hucum.emit(takim, isabet_oldu)
+	else:
+		_yuru(dt, istek, d.sovalye_hizi * d.savururken_hiz, arena)
+		if tamponda("daire", d) and _dash_dene(istek, oyun):
+			return
+		if evre_t >= d.hucum_toparlanma:
+			_serbest()
+			kombo_adim = 2
+			kombo_pencere = d.kombo_penceresi
+			_eylem_dene(istek, oyun)
+
+# --- kombo dallari: 2. vurustan sonra pencerede Ucgen = havaya kaldiran tekme, Carpi = sicrayip dalis ---
+func _dal_acik() -> bool:
+	return kombo_pencere > 0.0 and kombo_adim == 2
+
+func _kaldir_dene(istek: Vector2, oyun) -> bool:
+	var d: DengeT = oyun.denge
+	if stamina < d.kaldir_stamina:
+		return _yetmedi("ucgen", oyun)
+	tuket("ucgen")
+	_harca(d.kaldir_stamina, d)
+	_eylemi_kes()
+	durum = "kaldir"
+	durum_t = 0.0
+	durum_sure = d.kaldir_hazirlik + d.kaldir_etkin + d.kaldir_toparlanma
+	evre = "hazirlik"
+	evre_t = 0.0
+	_saldiriya_don(istek, oyun, d.yonelme_menzili, d.yonelme_acisi)
+	oyun.olay("kombo_dal", self, {"dal": "kaldir", "yon": yon})
+	oyun.kombo_dal.emit(takim, "kaldir")
+	return true
+
+func _dal_dalis_dene(istek: Vector2, oyun) -> bool:
+	var d: DengeT = oyun.denge
+	if stamina < d.dal_dalis_stamina:
+		return _yetmedi("a", oyun)
+	tuket("a")
+	_harca(d.dal_dalis_stamina, d)
+	_eylemi_kes()
+	durum = "dal_zipla"
+	durum_t = 0.0
+	durum_sure = d.dal_yukselis
+	_saldiriya_don(istek, oyun, d.yonelme_menzili + 1.0, d.yonelme_acisi)
+	oyun.kayit["dal_dalis"] += 1
+	oyun.olay("kombo_dal", self, {"dal": "dalis", "yon": yon})
+	oyun.kombo_dal.emit(takim, "dalis")
+	return true
+
 func _saldiriya_don(istek: Vector2, oyun, menzil: float, aci: float) -> void:
 	if istek.length() > 0.1:
 		yon = istek.normalized()
@@ -338,6 +605,8 @@ func _kombo_dene(istek: Vector2, oyun) -> bool:
 		return false
 	var adim := 1
 	var hazirliksiz := false
+	if dash_sonrasi > 0.0 and _hucum_dene(istek, oyun):
+		return true
 	if dash_sonrasi > 0.0:
 		adim = 2
 		hazirliksiz = true
@@ -400,7 +669,11 @@ func _kombo_adimi(dt: float, istek: Vector2, oyun) -> void:
 
 func _tekme_dene(istek: Vector2, oyun) -> bool:
 	var d: DengeT = oyun.denge
-	if tekme_bekleme > 0.0 or havada():
+	if havada():
+		return false
+	if _dal_acik():
+		return _kaldir_dene(istek, oyun)
+	if tekme_bekleme > 0.0:
 		return false
 	if stamina < d.tekme_stamina:
 		return _yetmedi("ucgen", oyun)
@@ -418,21 +691,28 @@ func _tekme_dene(istek: Vector2, oyun) -> bool:
 
 func _tekme_adimi(dt: float, istek: Vector2, oyun) -> void:
 	var d: DengeT = oyun.denge
+	var kal := durum == "kaldir"
+	var haz: float = d.kaldir_hazirlik if kal else d.tekme_hazirlik
+	var etk: float = d.kaldir_etkin if kal else d.tekme_etkin
+	var top: float = d.kaldir_toparlanma if kal else d.tekme_toparlanma
 	evre_t += dt
 	if evre == "hazirlik":
-		if evre_t >= d.tekme_hazirlik:
-			evre_t -= d.tekme_hazirlik
+		if evre_t >= haz:
+			evre_t -= haz
 			evre = "etkin"
-			oyun.olay("tekme_savur", self, {"yon": yon})
+			oyun.olay("kaldir_savur" if kal else "tekme_savur", self, {"yon": yon})
 	elif evre == "etkin":
-		if evre_t >= d.tekme_etkin:
-			evre_t -= d.tekme_etkin
+		if evre_t >= etk:
+			evre_t -= etk
 			evre = "toparlanma"
-			oyun.tekme.emit(takim, isabet_oldu)
+			if not kal:
+				oyun.tekme.emit(takim, isabet_oldu)
 	else:
 		if tamponda("daire", d) and _dash_dene(istek, oyun):
 			return
-		if evre_t >= d.tekme_toparlanma:
+		if kal and isabet_oldu and evre_t >= top * d.kaldir_iptal_orani and _eylem_dene(istek, oyun):
+			return
+		if evre_t >= top:
 			_serbest()
 			_eylem_dene(istek, oyun)
 
@@ -440,6 +720,8 @@ func _zipla_dene(oyun) -> bool:
 	var d: DengeT = oyun.denge
 	if havada():
 		return false
+	if _dal_acik():
+		return _dal_dalis_dene(istek_son, oyun)
 	if stamina < d.ziplama_stamina:
 		return _yetmedi("a", oyun)
 	tuket("a")

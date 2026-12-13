@@ -855,8 +855,9 @@ func _ekran_al() -> void:
 	ekran_dondur = true
 	await RenderingServer.frame_post_draw
 	if argv.has("--fps-olc"):
-		print("FPS olcumu: ortalama %.1f  (%d kare / %.2f sn)  en uzun kare %.1f ms  karakter cizimi %.2f ms  arayuz %.2f ms" % [
-				kare / gecen, kare, gecen, en_uzun / 1000.0, _katman.cizim_ms, _arayuz.cizim_ms])
+		print("FPS olcumu: ortalama %.1f  (%d kare / %.2f sn)  en uzun kare %.1f ms  karakter cizimi %.2f ms  arayuz %.2f ms  piksel efekt %.3f ms" % [
+				kare / gecen, kare, gecen, en_uzun / 1000.0, _katman.cizim_ms, _arayuz.cizim_ms,
+				$Efektler.cizim_ms if has_node("Efektler") else 0.0])
 	print("sahne %s  faz %s  t %.2f  asama %d  puan %d / %d  bag %s" % [sahne, faz, muzik_t, asama,
 			takim_puani(0), takim_puani(1), str(bag_aktif)])
 	var img := get_viewport().get_texture().get_image()

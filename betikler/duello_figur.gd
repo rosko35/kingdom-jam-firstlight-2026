@@ -190,6 +190,35 @@ const ZAFER := {"egim": -0.06, "burulma": 0.0, "kalca": 0.95, "omuz": 1.46, "ezi
 	"sa": Vector3(-0.25, 0.10, 0.11), "ga": Vector3(0.25, -0.10, 0.11),
 	"ka": 0.20, "ke": 1.46, "er": 0.20, "eh": 0.52, "kalkan": Vector3(-0.50, 0.06, 0.40)}
 
+# --- 13 Aralik: blok / parry, hucum, havaya kaldiran tekme, kilic dalgasi (yer tutucu pozlar) ---
+# Blok: kalkan onde yukarida, kilic geride, dizler kirik, govde kalkana yaslanir
+const BLOK := {"egim": 0.20, "burulma": -0.55, "ezil": 0.90, "kalca": 0.74, "omuz": 1.24,
+	"sa": Vector3(-0.22, 0.34, 0.11), "ga": Vector3(0.22, -0.30, 0.11),
+	"ka": 2.35, "ke": 0.35, "er": 0.34, "eh": -0.18, "kalkan": Vector3(0.02, 0.58, 0.10), "bas_egim": 0.10}
+# Blok tuttu: darbeyle geri yaylanma (kalkan gogse)
+const BLOK_TEPKI := {"egim": -0.14, "burulma": -0.40, "ezil": 0.94, "kalca": 0.72, "omuz": 1.22,
+	"sa": Vector3(-0.22, 0.10, 0.11), "ga": Vector3(0.22, -0.44, 0.11),
+	"ka": 2.10, "ke": 0.50, "er": 0.36, "eh": -0.10, "kalkan": Vector3(0.0, 0.36, 0.06), "bas_egim": -0.06}
+# Mukemmel parry: kalkan disari savrulur, kilic karsi vurusa kalkar
+const PARRY := {"egim": 0.10, "burulma": 0.70, "ezil": 1.06, "uzat": 1.08, "kalca": 0.86, "omuz": 1.40,
+	"sa": Vector3(-0.20, 0.40, 0.11), "ga": Vector3(0.20, -0.30, 0.11),
+	"ka": 0.6, "ke": 1.25, "er": 0.50, "eh": 0.30, "kalkan": Vector3(-0.56, 0.34, 0.20), "kuz": 1.15, "kp": 1.0}
+# Havaya kaldiran tekme: geriye yaslanip dik yukari tekme
+const KALDIR_HAZ := {"egim": 0.30, "burulma": 0.2, "ezil": 0.86, "kalca": 0.70, "omuz": 1.18,
+	"sa": Vector3(-0.18, 0.10, 0.11), "ga": Vector3(0.14, -0.20, 0.20),
+	"ka": 1.9, "ke": -0.2, "er": 0.44, "eh": -0.30, "kalkan": Vector3(-0.36, 0.10, -0.26)}
+const KALDIR_ET := {"egim": -0.52, "burulma": 0.3, "ezil": 1.10, "uzat": 1.06, "kalca": 0.94, "omuz": 1.42, "kz": 0.10,
+	"sa": Vector3(-0.16, -0.12, 0.11), "ga": Vector3(0.06, 0.62, 1.52),
+	"ka": 2.4, "ke": 0.5, "er": 0.58, "eh": 0.10, "kalkan": Vector3(-0.50, -0.16, 0.10), "bas_egim": -0.12}
+# Kilic dalgasi: kilic dik yukarida yuklenir, sonra one dogru yere iner
+const DALGA_YUK := {"egim": -0.10, "burulma": -0.1, "ezil": 1.06, "kalca": 0.86, "omuz": 1.42,
+	"sa": Vector3(-0.20, 0.10, 0.11), "ga": Vector3(0.20, -0.14, 0.11),
+	"ka": 0.0, "ke": 1.57, "er": 0.24, "eh": 0.40, "kalkan": Vector3(0.10, 0.20, 0.30), "kuz": 1.2, "kp": 1.0}
+const DALGA_SAV := {"egim": 0.70, "burulma": 0.12, "ezil": 0.80, "uzat": 1.22, "kalca": 0.64, "omuz": 1.18,
+	"sa": Vector3(-0.24, 0.72, 0.11), "ga": Vector3(0.24, -0.52, 0.11),
+	"ka": 0.0, "ke": -0.55, "er": 0.78, "eh": -0.44, "kalkan": Vector3(-0.10, 0.50, -0.50), "kuz": 1.4, "kp": 1.0,
+	"bas_egim": 0.10}
+
 static func _p(ust: Dictionary) -> Dictionary:
 	var p := DURUS.duplicate()
 	for k in ust:
@@ -226,6 +255,84 @@ static func sovalye_hedef(s, a: Anim, d) -> Dictionary:
 			p["egim"] = 0.70 - 0.14 * k
 			p["ga"] = Vector3(0.14, -0.76 + 0.2 * k, 0.34 - 0.2 * k)
 			return p
+		"blok":
+			var bp := _p(BLOK)
+			if s.son_parry_t < 0.22 and s.blok_basarili:
+				var kk: float = s.son_parry_t / 0.22
+				if s.son_parry_mukemmel:
+					return _ara(_p(PARRY), bp, yumusak((kk - 0.5) / 0.5))
+				return _ara(_p(BLOK_TEPKI), bp, geri_sek(kk))
+			# pencere acikken gergin ve titrek; kapaninca kalkan iner
+			var bk: float = clampf(s.blok_t / maxf(d.blok_penceresi, 0.01), 0.0, 1.0)
+			bp["ezil"] = 0.90 + 0.02 * sin(a.t * 40.0)
+			bp["kalkan"] = Vector3(0.02, 0.58 + 0.06 * cikis(s.blok_t / 0.05), 0.10 + 0.03 * sin(a.t * 30.0))
+			if s.blok_t > d.blok_penceresi:
+				return _ara(bp, _p(DURUS), yumusak((s.blok_t - d.blok_penceresi) / maxf(d.blok_toparlanma, 0.01)))
+			bp["egim"] = 0.20 + 0.06 * bk
+			return bp
+		"hucum":
+			if s.evre == "kayma":
+				var hp := _p(ATIL)
+				hp["uzat"] = 1.5
+				hp["egim"] = 0.78
+				hp["ka"] = 2.6
+				hp["ke"] = 0.1
+				hp["ezil"] = 0.80 + 0.02 * sin(a.t * 60.0)
+				return hp
+			if s.evre == "etkin":
+				return _ara(_p(ATIL), _p(DURTME), cikis(s.evre_t / maxf(d.hucum_etkin, 0.001)))
+			return _ara(_p(DURTME), _p(DURUS), geri_sek(s.evre_t / maxf(d.hucum_toparlanma, 0.001)))
+		"kaldir":
+			var khaz := _p(KALDIR_HAZ)
+			var ket := _p(KALDIR_ET)
+			if s.evre == "hazirlik":
+				return khaz
+			if s.evre == "etkin":
+				return _ara(khaz, ket, cikis(s.evre_t / maxf(d.kaldir_etkin, 0.001)))
+			var kk3: float = s.evre_t / maxf(d.kaldir_toparlanma, 0.001)
+			if kk3 < 0.4:
+				return ket
+			return _ara(ket, _p(DURUS), geri_sek((kk3 - 0.4) / 0.6))
+		"dal_zipla":
+			var dz := _p(GER3)
+			dz["kz"] = 0.0
+			dz["ezil"] = 1.16
+			dz["devir"] = 0.25 * clampf(s.durum_t / maxf(s.durum_sure, 0.01), 0.0, 1.0)
+			return dz
+		"ulti_bekle":
+			# esine doner, topu karsilamaya hazir: kilic geride, hafif nefes
+			var ub := _p(DALGA_YUK)
+			ub["ezil"] = 1.0 + 0.02 * sin(a.t * 14.0)
+			return ub
+		"ulti_aura":
+			# top geldi: aurayla dikilir, kilic yukselir, titrer
+			var ua := _p(DALGA_YUK)
+			var uk: float = clampf(s.evre_t / maxf(d.ulti_aura_suresi, 0.01), 0.0, 1.0)
+			ua["ezil"] = 1.0 + 0.10 * uk + 0.02 * sin(a.t * 80.0)
+			ua["kalca"] = 0.86 + 0.06 * uk
+			ua["egim"] = -0.10 - 0.14 * uk
+			ua["kuz"] = 1.2 + 0.3 * uk
+			return ua
+		"ulti_savur":
+			var usk: float = s.evre_t / maxf(d.ulti_toparlanma, 0.001)
+			if usk < 0.25:
+				return _ara(_p(DALGA_YUK), _p(DALGA_SAV), cikis(usk / 0.25))
+			return _ara(_p(DALGA_SAV), _p(DALGA_YUK), yumusak(clampf((usk - 0.6) / 0.4, 0.0, 1.0)) * 0.4)
+		"dalga":
+			var yuk := _p(DALGA_YUK)
+			if s.evre == "hazirlik":
+				var yk: float = clampf(s.evre_t / maxf(d.dalga_hazirlik, 0.01), 0.0, 1.0)
+				yuk["ezil"] = 1.06 - 0.10 * yk + 0.015 * sin(a.t * 70.0)
+				yuk["kalca"] = 0.86 - 0.10 * yk
+				yuk["egim"] = -0.10 - 0.12 * yk
+				yuk["kuz"] = 1.2 + 0.15 * yk
+				return yuk
+			var sk: float = s.evre_t / maxf(d.dalga_toparlanma, 0.001)
+			if sk < 0.22:
+				return _ara(yuk, _p(DALGA_SAV), cikis(sk / 0.22))
+			if sk < 0.6:
+				return _p(DALGA_SAV)
+			return _ara(_p(DALGA_SAV), _p(DURUS), geri_sek((sk - 0.6) / 0.4))
 		"zipla":
 			return _zipla(s)
 		"dalis":
@@ -261,6 +368,12 @@ static func sovalye_hedef(s, a: Anim, d) -> Dictionary:
 		"sersem":
 			var p4 := _p(SERSEM)
 			var t: float = s.durum_t
+			if s.kaldirma_sure > 0.0:
+				# havaya kaldirildi: sirt ustu savrulur, kollar ve bacaklar acik
+				var hk: float = clampf(s.kaldirma_t / s.kaldirma_sure, 0.0, 1.0)
+				return _p({"egim": -0.30, "devir": -0.9 * sin(hk * PI) - 0.25, "ezil": 1.08, "kalca": 0.86, "omuz": 1.36,
+					"sa": Vector3(-0.26, 0.30, 0.36 + 0.1 * sin(t * 20.0)), "ga": Vector3(0.26, 0.12, 0.44),
+					"ka": 2.2, "ke": 0.4, "er": 0.62, "eh": 0.20, "kalkan": Vector3(-0.56, 0.0, 0.16), "bas_egim": -0.2})
 			p4["yan_egim"] = sin(t * 5.2) * 0.11
 			p4["egim"] = 0.12 + sin(t * 3.4) * 0.09
 			p4["bas_yan"] = sin(t * 5.2 + 1.1) * 0.09
@@ -553,15 +666,35 @@ static func ruh_pozu(r, a: Anim, d) -> Dictionary:
 			p["sx"] = lerpf(0.35, 1.0, e)
 			p["ton"] = Color(tr.r, tr.g, tr.b, 0.75 * (1.0 - k)).lerp(Color(1, 1, 1, 0.75 * (1.0 - k)), 0.5)
 			p["satir"] = 1
-		"kalkan_bas":
-			# kollar acik: genisler, hafif yukselir
+		"ulti_birik":
+			# buyuk topu biriktirir: gerilir, titrer, yukselir
+			p["satir"] = 2
+			p["kare"] = 3
+			var bk := clampf(r.durum_t / 0.6, 0.0, 1.0)
+			p["sx"] = 1.0 + 0.22 * bk + 0.03 * sin(a.t * 60.0)
+			p["sy"] = 1.0 - 0.06 * bk
+			p["yuk"] = RUH_YUK + 0.35 * bk
+			p["titre"] = 0.6 * bk
+			p["ton"] = Color(1.0, 0.75, 0.4, 0.45 * bk)
+			p["egme"] = 0.0
+		"ulti_ver":
+			# topu firlatir: one uzanir, sonra geri yaylanir
+			var vk := clampf(r.durum_t / 0.25, 0.0, 1.0)
+			p["satir"] = 2
+			p["kare"] = 3
+			p["sx"] = lerpf(1.3, 0.95, geri_sek(vk))
+			p["sy"] = lerpf(0.9, 1.04, geri_sek(vk))
+			p["egme"] = clampf((r.yon.x + r.yon.y) * 0.3 * (1.0 - vk), -0.4, 0.4)
+			p["ton"] = Color(1.0, 0.8, 0.5, 0.4 * (1.0 - vk))
+		"heal_bas":
+			# kollar acik: genisler, hafif yukselir (yesil isik)
 			var e2 := geri_sek(k)
 			p["satir"] = 2
 			p["kare"] = 3
 			p["sx"] = lerpf(0.9, 1.20, e2)
 			p["sy"] = lerpf(1.08, 0.96, e2)
 			p["yuk"] = RUH_YUK + 0.20 * sin(k * PI)
-			p["ton"] = Color(tr.r, tr.g, tr.b, 0.55 * (1.0 - k)).lerp(Color(1, 1, 1, 0.5 * (1.0 - k)), 0.4)
+			p["ton"] = Color(0.45, 1.0, 0.6, 0.6 * (1.0 - k))
 			p["egme"] = 0.0
 		"sendele":
 			var hy: Vector2 = r.son_hasar_yon

@@ -4,7 +4,7 @@ extends RefCounted
 # Duello botu (yalniz test / olcum / ekran araci; oyunda `-- --bot`). Tohumlu ve belirlenimci:
 # ayni tohum + ayni zorluk = ayni mac. Oyun kurallarini KOPYALAMAZ; yalniz sahte girdi uretir.
 # Sovalye: kovalar, kombo yapar, gelen topu kilicla sektirir / dash ile kacar / ziplar, duvar yakinsa
-# ya da kalkan varsa tekmeler. Ruh: mesafe tutar, top atar, gelen topa kalkan basar, sikisinca isinlanir.
+# tekmeler. Ruh: mesafe tutar, top atar, kendini / esini iyilestirir, sikisinca isinlanir. Bar dolunca L2 (bond ulti).
 # zorluk 0..1: tepki olasiligi, nisan hatasi, kombo surekliligi.
 # Kullanim: DuelloBot.new(tohum, zorluk).bagla(oyun, [0, 1, 2, 3])
 
@@ -44,6 +44,7 @@ var _yan_t: Array = [0.0, 0.0, 0.0, 0.0]
 var _bas_t: Array = [0.0, 0.0, 0.0, 0.0]
 var _tepki: Array = [{}, {}, {}, {}]
 var _siper: Array = [false, false, false, false]
+var _dal: Array = [-1, -1, -1, -1]      # kombo dali karari: -1 yok, 0 Kare (bitirici), 1 Ucgen (kaldir), 2 Carpi (dalis)
 
 func _init(tohum: int, p_zorluk := 0.7) -> void:
 	zorluk = p_zorluk
@@ -85,6 +86,12 @@ func dusun(oyun, dt: float) -> void:
 		_bas_t[i] -= dt
 		if _tepki[i].size() > 60:
 			_tepki[i].clear()
+		# bond ulti: bar dolunca, ayakta dusman makul mesafedeyken L2 (takimdan biri basar)
+		if oyun.ulti_hazir(o.takim) and not oyun.ulti_suruyor(o.takim) and o.sendeleme <= 0.0:
+			var uh = oyun._ulti_hedef(o.takim, o.p())
+			if uh != null and o.p().distance_to(uh.p()) < 13.0 and rng.randf() < lerpf(0.8, 3.0, _z(i)) * dt:
+				g.bas["l2"] = true
+				continue
 		if o.rol == 0:
 			_sovalye(oyun, i, o, g, dt)
 		else:
@@ -184,7 +191,11 @@ func _sovalye(oyun, i: int, s, g: BotGirdi, dt: float) -> void:
 	if not tehdit.is_empty():
 		var m = tehdit["m"]
 		var tti: float = tehdit["tti"]
-		var sec := _tepki_sec(i, m.kimlik, 3)
+		var sec := _tepki_sec(i, m.kimlik, 4)
+		if sec == 3 and tti <= 0.16 and s.blok_bekleme <= 0.0 and s.stamina >= d.blok_stamina \
+				and (serbest or s.evre == "toparlanma"):
+			g.bas["r1"] = true
+			return
 		if sec == 0 and tti <= 0.13 and serbest and s.stamina >= d.kombo_stamina[0]:
 			g.cubuk = cubuk_yonu(m.p() - sp)
 			g.bas["b"] = true
@@ -208,10 +219,40 @@ func _sovalye(oyun, i: int, s, g: BotGirdi, dt: float) -> void:
 			if taraf2 == 0.0:
 				taraf2 = _yan[i]
 			kacis = yan2 * taraf2
+	# blok: yakindaki dusman sovalye savurmaya hazirlaniyorsa (ya da dalisa geciyorsa) R1
+	if ds.ayakta and serbest and s.blok_bekleme <= 0.0 and s.stamina >= d.blok_stamina \
+			and sp.distance_to(ds.p()) < d.kombo_menzili + 0.9 \
+			and (ds.evre == "hazirlik" or ds.durum == "dalis" or (ds.durum == "hucum" and ds.evre == "kayma")) \
+			and rng.randf() < lerpf(1.5, 9.0, zr) * dt:
+		g.bas["r1"] = true
+		return
 	if hedef == null:
 		return
 	var hp: Vector2 = hedef.p()
 	var mes := sp.distance_to(hp)
+	# kombo dali: 2. vurusta bir kez karar ver
+	if s.kombo_adim != 2:
+		_dal[i] = -1
+	elif _dal[i] < 0:
+		var zar := rng.randf()
+		_dal[i] = 0
+		if zar < 0.28 * zr + 0.06 and s.stamina >= d.kaldir_stamina + d.kombo_stamina[0]:
+			_dal[i] = 1
+		elif zar > 0.86 - 0.1 * zr and s.stamina >= d.dal_dalis_stamina:
+			_dal[i] = 2
+	# hucum: dash bitti, hedef menzilde -> Kare
+	if s.dash_sonrasi > 0.0 and mes <= d.hucum_menzili and mes > d.kombo_menzili - 0.2 and serbest:
+		g.cubuk = cubuk_yonu(hp - sp)
+		if rng.randf() < 0.5 + 0.5 * zr:
+			g.bas["b"] = true
+		return
+	# kilic dalgasi: orta mesafede, gorus acikken
+	if serbest and s.dalga_bekleme <= 0.0 and s.stamina >= d.dalga_stamina + 10.0 and mes > 2.2 \
+			and mes < d.dalga_menzili + 0.6 and hedef.z <= d.yakin_ust_z and arena.gorus(sp, hp, 0.3) \
+			and rng.randf() < lerpf(0.8, 5.0, zr) * dt:
+		g.cubuk = cubuk_yonu(hp + hedef.hiz * 0.2 - sp)
+		g.bas["l1"] = true
+		return
 	# siper: stamina bitince dusman ruhun gorusunden kolonun arkasina cekil, dolunca cik
 	if s.stamina < 20.0:
 		_siper[i] = true
@@ -241,10 +282,10 @@ func _sovalye(oyun, i: int, s, g: BotGirdi, dt: float) -> void:
 		if mes < d.dalis_yaricap * 0.8 and s.z > 0.6 and s.stamina >= d.dalis_stamina:
 			g.bas["b"] = true
 		return
-	var zincir: bool = s.evre == "toparlanma" and s.durum != "tekme" and s.kombo_adim < d.kombo_hasar.size()
+	var zincir: bool = s.evre == "toparlanma" and s.durum != "tekme" and s.durum != "kaldir" and s.durum != "dalga" and s.kombo_adim < d.kombo_hasar.size()
 	if mes <= d.kombo_menzili - 0.2 and hedef.z <= d.yakin_ust_z:
 		g.cubuk = cubuk_yonu(hp - sp)
-		var korunuyor: bool = oyun._koruyan(hedef) != null
+		var korunuyor := false
 		var f := hp - sp
 		var duvar_m: float = d.tekme_itme
 		if f.length() > 0.05:
@@ -253,6 +294,8 @@ func _sovalye(oyun, i: int, s, g: BotGirdi, dt: float) -> void:
 		if serbest and s.tekme_bekleme <= 0.0 and s.stamina >= d.tekme_stamina and tekme_iyi \
 				and rng.randf() < lerpf(4.0, 30.0, zr) * dt:
 			g.bas["ucgen"] = true
+		elif (zincir or s.kombo_pencere > 0.0) and s.kombo_adim == 2 and _dal[i] > 0:
+			g.bas["ucgen" if _dal[i] == 1 else "a"] = true
 		elif zincir or s.dash_sonrasi > 0.0:
 			if rng.randf() >= (1.0 - zr) * 0.1:
 				g.bas["b"] = true
@@ -331,10 +374,7 @@ func _ruh(oyun, i: int, r, g: BotGirdi, dt: float) -> void:
 		hareket = _yon_bul(arena, rp, hedef.p(), r.yaricap)
 	var eylem: bool = r.sendeleme <= 0.0 and r.durum != "isinlan_cik"
 	var sv = oyun.sovalyeler[r.takim]
-	var uzak := Vector2.ZERO           # kalkani KENDINE basmak icin: cubuk kendi sovalyesinden uzaga
-	if sv.ayakta and rp.distance_to(sv.p()) <= d.kalkan_sovalye_menzili and rp.distance_to(sv.p()) > 0.01:
-		uzak = (rp - sv.p()).normalized()
-	var kalkan_hazir: bool = eylem and r.kalkan_bekleme <= 0.0 and r.mana >= d.kalkan_mana
+	var heal_hazir: bool = eylem and r.heal_bekleme <= 0.0 and r.mana >= d.heal_mana
 	var tehdit := _gelen_top(oyun, r, 0.5)
 	if not tehdit.is_empty():
 		var m = tehdit["m"]
@@ -345,10 +385,6 @@ func _ruh(oyun, i: int, r, g: BotGirdi, dt: float) -> void:
 			if taraf == 0.0:
 				taraf = _yan[i]
 			hareket = yan * taraf
-			if sec == 0 and tehdit["tti"] < 0.35 and kalkan_hazir and oyun._koruyan(r) == null:
-				g.cubuk = cubuk_yonu(uzak)
-				g.bas["daire"] = true
-				return
 	g.cubuk = cubuk_yonu(hareket)
 	if not eylem:
 		return
@@ -370,19 +406,16 @@ func _ruh(oyun, i: int, r, g: BotGirdi, dt: float) -> void:
 		g.cubuk = cubuk_yonu(en_yn)
 		g.bas["a"] = true
 		return
-	# sovalyesine kalkan: ona top geliyorsa
-	if kalkan_hazir and uzak != Vector2.ZERO and oyun._koruyan(sv) == null:
-		var st := _gelen_top(oyun, sv, 0.4)
-		if not st.is_empty() and _tepki_sec(i, st["m"].kimlik + 1000000, 1) == 0:
-			g.cubuk = cubuk_yonu(-uzak)
+	# heal: cani daha cok eksilen ese (ya da kendine); hasar keser, o yuzden son hasardan biraz sonra
+	if heal_hazir and rng.randf() < lerpf(1.0, 6.0, zr) * dt:
+		var kendi_eksik: float = r.can_ust - r.can
+		var es_eksik: float = (sv.can_ust - sv.can) if sv.ayakta and rp.distance_to(sv.p()) <= d.heal_menzili else 0.0
+		if es_eksik >= d.heal_toplam * 0.8 and es_eksik >= kendi_eksik and sv.son_hasar_t > 0.5:
+			g.bas["ucgen"] = true
+			return
+		if kendi_eksik >= d.heal_toplam * 0.8 and r.son_hasar_t > 0.6:
 			g.bas["daire"] = true
 			return
-	# dusman sovalye dibinde ve savuruyor: kendine kalkan
-	if ks != null and dk < 2.8 and ks.evre == "hazirlik" and kalkan_hazir and oyun._koruyan(r) == null \
-			and rng.randf() < zr:
-		g.cubuk = cubuk_yonu(uzak)
-		g.bas["daire"] = true
-		return
 	# karsi top: uzaktan gelen topa top atip arada buyuk patlama cikar (kendinden uzakta)
 	var uzak_top := _gelen_top(oyun, r, 1.0)
 	if not uzak_top.is_empty() and r.atis_bekleme <= 0.0 and r.mana >= d.top_mana:

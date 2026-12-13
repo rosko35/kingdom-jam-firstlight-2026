@@ -48,8 +48,10 @@ func _calis() -> void:
 	var sureler: Array = []
 	var toplar: Array = []
 	var patlamalar: Array = []
-	var deflectler: Array = []
+	var ulti_ilk: Array = []           # macta ilk ultiye kadar gecen dovus suresi (raunt sureleri toplami)
+	var ulti_raunt_t: Array = []       # ulti olan rauntlarda ilk ultinin raunt ici zamani
 	var sektirmeler: Array = []
+	var yeni_say := {}
 	var nedenler := {}
 	var bitisler := {}
 	var ilk_dusen := {"sovalye": 0, "ruh": 0}
@@ -85,13 +87,22 @@ func _calis() -> void:
 			var sk := "%d-%d" % [o.raunt_skor[0], o.raunt_skor[1]]
 			skorlar[sk] = skorlar.get(sk, 0) + 1
 			mac_sureleri.append(kare * DT)
+		var gecen := 0.0
+		var ilk_ulti := true
 		for k in o.raunt_kayitlari:
+			if k.get("ulti_t", -1.0) >= 0.0:
+				ulti_raunt_t.append(k["ulti_t"])
+				if ilk_ulti:
+					ilk_ulti = false
+					ulti_ilk.append(gecen + k["ulti_t"])
+			gecen += k["sure"]
 			raunt_kazanma[k["kazanan"]] += 1
 			sureler.append(k["sure"])
 			toplar.append(k["top"])
 			patlamalar.append(k["patlama"])
-			deflectler.append(k["deflect"])
 			sektirmeler.append(k["sektirme"])
+			for ad in ["blok", "parry", "mukemmel", "hucum", "kaldir", "dal_dalis", "dalga", "heal", "heal_kesildi", "ulti", "ulti_isabet"]:
+				yeni_say[ad] = yeni_say.get(ad, 0) + int(k.get(ad, 0))
 			bitisler[k["bitis"]] = bitisler.get(k["bitis"], 0) + 1
 			var ilk := true
 			for nk in k["nakavt"]:
@@ -111,8 +122,14 @@ func _calis() -> void:
 	print("raunt suresi: ort %.1f sn  p10 %.1f  p50 %.1f  p90 %.1f   mac suresi ort %.1f sn (aralar dahil)" % [
 			_ort(sureler), _yuzdelik(sureler, 0.1), _yuzdelik(sureler, 0.5), _yuzdelik(sureler, 0.9),
 			_ort(mac_sureleri)])
-	print("raunt basina: top %.1f  buyuk patlama %.2f  deflect %.2f  kilicla sektirme %.2f" % [_ort(toplar),
-			_ort(patlamalar), _ort(deflectler), _ort(sektirmeler)])
+	print("raunt basina: top %.1f  buyuk patlama %.2f  kilicla sektirme %.2f" % [_ort(toplar),
+			_ort(patlamalar), _ort(sektirmeler)])
+	var rs := maxi(sureler.size(), 1)
+	print("heal / raunt %.2f (kesilen %.2f)   bond ulti / raunt %.2f (iki takim toplam), ulti basina isabet %.2f" % [
+			float(yeni_say.get("heal", 0)) / rs, float(yeni_say.get("heal_kesildi", 0)) / rs, float(yeni_say.get("ulti", 0)) / rs,
+			float(yeni_say.get("ulti_isabet", 0)) / maxf(yeni_say.get("ulti", 0), 1.0)])
+	print("ilk ulti: macta ort %.1f sn dovus (p10 %.1f / p90 %.1f, %d mac); ultili rauntta raunt ici ort %.1f sn" % [
+			_ort(ulti_ilk), _yuzdelik(ulti_ilk, 0.1), _yuzdelik(ulti_ilk, 0.9), ulti_ilk.size(), _ort(ulti_raunt_t)])
 	var toplam := 0
 	for ad in nedenler:
 		toplam += nedenler[ad]
@@ -122,5 +139,9 @@ func _calis() -> void:
 	for ad in adlar:
 		satir += "%s %d (%%%.0f)  " % [ad, nedenler[ad], 100.0 * nedenler[ad] / maxi(toplam, 1)]
 	print("nakavt nedeni (%d): %s" % [toplam, satir])
+	var yeni := ""
+	for ad in ["blok", "parry", "mukemmel", "hucum", "kaldir", "dal_dalis", "dalga"]:
+		yeni += "%s %.2f  " % [ad, float(yeni_say.get(ad, 0)) / maxi(sureler.size(), 1)]
+	print("raunt basina (yeni): " + yeni)
 	print("rauntta ilk dusen: sovalye %d  ruh %d" % [ilk_dusen["sovalye"], ilk_dusen["ruh"]])
 	quit(0)

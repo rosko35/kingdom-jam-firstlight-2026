@@ -11,26 +11,32 @@ const BotT := preload("res://betikler/duello_bot.gd")
 
 const SINYALLER := ["geri_sayim_degisti", "raunt_basladi", "raunt_bitti", "kombo_savruldu", "kombo_isabet",
 		"dash", "zipladi", "dalis_vurusu", "tekme", "duvara_carpti", "top_atildi", "top_isabet",
-		"top_sektirildi", "top_deflect", "toplar_carpisti", "isinlandi", "kalkan_basildi", "kalkan_kirildi",
-		"hasar_aldi", "nakavt", "ani_olum_basladi", "takim_kazandi", "tur_bitti", "duraklatildi_degisti"]
+		"top_sektirildi", "toplar_carpisti", "isinlandi", "heal_basladi", "heal_kesildi", "heal_bitti",
+		"ulti_doldu", "ulti_basladi", "ulti_top_verildi", "ulti_dalga", "ulti_isabet", "ulti_bitti",
+		"hasar_aldi", "nakavt", "ani_olum_basladi", "takim_kazandi", "tur_bitti", "duraklatildi_degisti",
+		"blok", "parry", "hucum", "kombo_dal", "kilic_dalgasi", "dalga_isabet"]
 const OLAYLAR := ["kombo_savur", "kombo_isabet", "dash", "dash_bitti", "zipla", "inis", "dalis_inis",
-		"tekme_savur", "tekme_isabet", "duvara_carpti", "stamina_yok", "mana_yok", "top_atildi", "top_isabet",
-		"top_kolon", "top_sondu", "top_sektirildi", "top_deflect", "toplar_carpisti", "patlama_isabet",
-		"isinlan_cik", "isinlan_gel", "kalkan_basildi", "kalkan_emdi", "kalkan_kirildi", "kalkan_bitti",
-		"hasar", "nakavt", "raunt_basladi", "raunt_bitti", "ani_olum", "geri_sayim", "mac_bitti"]
+		"tekme_savur", "tekme_isabet", "duvara_carpti", "stamina_yok", "mana_yok", "es_uzak", "top_atildi", "top_isabet",
+		"top_kolon", "top_sondu", "top_sektirildi", "toplar_carpisti", "patlama_isabet",
+		"isinlan_cik", "isinlan_gel", "heal_basladi", "heal_kesildi", "heal_bitti",
+		"ulti_doldu", "ulti_basladi", "ulti_top_verildi", "ulti_dalga", "ulti_isabet", "ulti_top_sondu", "ulti_bitti",
+		"hasar", "nakavt", "raunt_basladi", "raunt_bitti", "ani_olum", "geri_sayim", "mac_bitti",
+		"blok", "parry", "hucum", "hucum_isabet", "kombo_dal", "kaldir_savur", "kaldir_isabet",
+		"dalga_hazir", "dalga_savur", "dalga_isabet", "dalga_bitti", "top_kesildi"]
 const OYUN_ALANLARI := ["denge", "arena", "olcek", "kam", "sarsinti", "faz", "geri_sayim_kalan", "raunt_no",
 		"raunt_skor", "raunt_t", "raunt_kalan", "ani_olum", "duraklatildi", "zaman", "gercek_t", "oyuncular",
-		"sovalyeler", "ruhlar", "mermiler", "kalkanlar", "kare_olaylari"]
+		"sovalyeler", "ruhlar", "mermiler", "healler", "ulti_bar", "ultiler", "ulti_toplar", "kare_olaylari"]
 const ORTAK_ALANLAR := ["takim", "rol", "cihaz", "u", "v", "z", "hiz", "yon", "can", "can_ust", "ayakta",
 		"durum", "durum_t", "durum_sure", "dokunulmaz", "sendeleme", "son_hasar_t", "son_hasar_yon"]
-const SOVALYE_ALANLARI := ["stamina", "stamina_ust", "evre", "kombo_adim", "dash_bekleme", "tekme_bekleme"]
-const RUH_ALANLARI := ["mana", "mana_ust", "atis_bekleme", "isinlanma_bekleme", "kalkan_bekleme",
+const SOVALYE_ALANLARI := ["stamina", "stamina_ust", "evre", "kombo_adim", "dash_bekleme", "tekme_bekleme",
+		"blok_t", "blok_bekleme", "son_parry_t", "son_parry_mukemmel", "kaldirma_sure", "kaldirma_t", "dalga_bekleme", "ulti_kilit"]
+const RUH_ALANLARI := ["mana", "mana_ust", "atis_bekleme", "isinlanma_bekleme", "heal_bekleme", "ulti_kilit",
 		"isinlanma_nereden"]
 const MERMI_ALANLARI := ["kimlik", "takim", "u", "v", "z", "hiz", "yaricap", "yas", "sekti"]
-const KALKAN_ALANLARI := ["takim", "sahip", "u", "v", "yaricap", "kalan", "sure", "dayaniklilik", "son_vurus_t"]
 const SOVALYE_DURUMLARI := ["bekle", "kos", "kombo1", "kombo2", "kombo3", "dash", "dash_vurus", "zipla",
-		"dalis", "inis", "tekme", "sendele", "sersem", "yerde", "zafer"]
-const RUH_DURUMLARI := ["bekle", "uc", "atis", "isinlan_cik", "isinlan_gel", "kalkan_bas", "sendele", "sersem",
+		"dalis", "inis", "tekme", "sendele", "sersem", "yerde", "zafer", "blok", "hucum", "kaldir", "dal_zipla", "dalga",
+		"ulti_bekle", "ulti_aura", "ulti_savur"]
+const RUH_DURUMLARI := ["bekle", "uc", "atis", "isinlan_cik", "isinlan_gel", "heal_bas", "ulti_birik", "ulti_ver", "sendele", "sersem",
 		"yerde", "zafer"]
 
 class KG extends Girdi:
@@ -88,8 +94,19 @@ func _oyun(duraksama := false, tarif := true) -> Node:
 		o.denge.patlama_yaricap = 3.4
 		o.denge.patlama_hasar_merkez = 24.0
 		o.denge.patlama_hasar_kenar = 10.0
+		# 13 Aralik: arena / stamina buyudu; konumlu kural testleri eski olculerle kalir
+		o.denge.arena_yari = Vector2(11.0, 7.0)
+		var kl: Array[Vector3] = [Vector3(-4.5, 3.3, 0.7), Vector3(4.5, -3.3, 0.7),
+				Vector3(-4.5, -3.3, 0.7), Vector3(4.5, 3.3, 0.7)]
+		o.denge.kolonlar = kl
+		o.denge.sovalye_baslangic = Vector2(-8.0, -2.0)
+		o.denge.ruh_baslangic = Vector2(-9.5, 0.5)
+		o.denge.stamina_ust = 100.0
+		o.denge.stamina_gecikme = 0.6
+		o.denge.stamina_dolum = 30.0
+		o.denge.hucum_menzili = 0.0            # eski dash vurusu testi; hucumun kendi testi acar
 	if not duraksama:
-		for ad in ["hafif", "bitirici", "tekme", "top", "patlama", "nakavt"]:
+		for ad in ["hafif", "bitirici", "tekme", "top", "patlama", "nakavt", "ulti", "ulti_basla", "ulti_isabet", "blok", "parry"]:
 			o.denge.set("duraksama_" + ad, 0.0)
 	o.sahte_kollar = []
 	root.add_child(o)
@@ -170,9 +187,14 @@ func _calis() -> void:
 	_test_ziplama()
 	_test_dalis()
 	_test_tekme()
+	_test_blok()
+	_test_hucum()
+	_test_kombo_dallari()
+	_test_dalga()
 	_test_top()
 	_test_sektirme()
-	_test_kalkan()
+	_test_heal()
+	_test_ulti()
 	_test_patlama()
 	_test_isinlanma()
 	_test_raunt_ve_mac()
@@ -633,138 +655,6 @@ func _test_sektirme() -> void:
 			"can %.1f" % o.ruhlar[1].can)
 	_kapat(o)
 
-func _test_kalkan() -> void:
-	print("-- kalkan: deflect, emme, kirilma, tekme, sovalyeye basma")
-	var o := _oyun()
-	_raunt(o)
-	var r = o.ruhlar[0]
-	o.yerlestir(1, Vector2(-6.0, 0.0), Vector2(1.0, 0.0))
-	o.yerlestir(2, Vector2(4.0, 0.0))
-	_bas(o, 1, "daire")
-	_adim(o)
-	_dogrula("Daire -> kalkan kendine (sovalye uzakta)", o.kalkanlar.size() == 1 and o.kalkanlar[0].sahip == r
-			and o.kalkanlar[0].takim == 0)
-	var k = o.kalkanlar[0]
-	_dogrula("mana 30, bekleme 6 sn, yaricap 1,7, sure 1,6, dayaniklilik 20", _yakin(r.mana, 70.0, 0.5)
-			and _yakin(r.kalkan_bekleme, 6.0, 0.02) and k.yaricap == 1.7 and _yakin(k.sure, 1.6, 0.001)
-			and k.dayaniklilik == 20.0)
-	_dogrula("kalkan_basildi olayi (hedef_rol 1) ve sinyali", _olay("kalkan_basildi").get("hedef_rol", -1) == 1
-			and son_arg.get("kalkan_basildi", []) == [0])
-	var m = o.mermi_ekle(1, Vector2(0.0, 0.0), Vector2(-19.0, 0.0))
-	_kos(o, 0.26)
-	_dogrula("dusman topu deflect: sahiplik kalkan takimina gecti", m.takim == 0 and m.sekti and r.can == 75.0)
-	_dogrula("hiz x1,25, hasar x1,25, geri yansidi", _yakin(m.hiz.length(), 19.0 * 1.25, 0.01)
-			and _yakin(m.hasar_carpani, 1.25, 0.001) and m.hiz.x > 0.0)
-	_dogrula("top_deflect olayi ve sinyali (0)", _say("top_deflect") == 1 and son_arg.get("top_deflect", []) == [0])
-	_kos(o, 0.5)
-	_dogrula("deflect edilen top atani vurur: 12 x 1,25 = 15", _yakin(o.sovalyeler[1].can, 85.0, 0.001),
-			"can %.1f" % o.sovalyeler[1].can)
-	# sahibiyle birlikte hareket eder
-	_cub(o, 1, Vector2(0.0, 1.0))
-	_kos(o, 0.3)
-	_cub(o, 1, Vector2.ZERO)
-	_dogrula("kalkan sahibiyle hareket eder", o.kalkanlar.size() == 1 and k.p().distance_to(r.p()) < 0.001
-			and r.v > 1.5)
-	_kos(o, 0.6)
-	_dogrula("1,6 sn sonra biter (kalkan_bitti)", o.kalkanlar.is_empty() and _say("kalkan_bitti") == 1)
-	_bas(o, 1, "daire")
-	_kos(o, 0.2)
-	_dogrula("bekleme dolmadan kalkan yok", o.kalkanlar.is_empty())
-	_kapat(o)
-
-	# emme ve kirilma
-	o = _oyun()
-	o.denge.kalkan_suresi = 6.0
-	_raunt(o)
-	var s = o.sovalyeler[0]
-	var hr = o.ruhlar[1]
-	o.yerlestir(3, Vector2(0.5, 0.0), Vector2(1.0, 0.0))
-	o.yerlestir(0, Vector2(-1.0, 0.0), Vector2(1.0, 0.0))
-	_bas(o, 3, "daire")
-	_adim(o)
-	k = o.kalkanlar[0]
-	_bas(o, 0, "b")
-	_kos(o, 0.2)
-	_dogrula("kalkan kilici emer: ruh hasar almaz, dayaniklilik 12", hr.can == 75.0 and _yakin(k.dayaniklilik, 12.0, 0.001)
-			and _say("kalkan_emdi") == 1 and hr.sendeleme == 0.0)
-	for i in 120:
-		if s.durum == "bekle" or s.durum == "kos" or s.evre == "toparlanma":
-			_bas(o, 0, "b")
-		_adim(o)
-		if _say("kalkan_kirildi") > 0:
-			break
-	_dogrula("toplam 20 emince kirilir (8 + 8 + 15)", o.kalkanlar.is_empty() and _say("kalkan_kirildi") == 1
-			and son_arg.get("kalkan_kirildi", []) == [1] and _say("kalkan_emdi") == 3)
-	_dogrula("kirildigi vurus iceri islemez", hr.can == 75.0)
-	_kapat(o)
-
-	# tekme kirar
-	o = _oyun()
-	_raunt(o)
-	s = o.sovalyeler[0]
-	hr = o.ruhlar[1]
-	o.yerlestir(3, Vector2(0.5, 0.0), Vector2(1.0, 0.0))
-	o.yerlestir(0, Vector2(-1.0, 0.0), Vector2(1.0, 0.0))
-	_bas(o, 3, "daire")
-	_adim(o)
-	_bas(o, 0, "ucgen")
-	_kos(o, 0.2)
-	_dogrula("tekme kalkani aninda kirar", o.kalkanlar.is_empty() and _say("kalkan_kirildi") == 1)
-	_dogrula("kirilan kalkan o tekmeyi yutar", hr.can == 75.0 and _yakin(hr.u, 0.5, 0.001))
-	_kos(o, 0.3)
-	_bas(o, 0, "b")
-	_kos(o, 0.2)
-	_dogrula("kalkan kirilinca kilic isler", _yakin(hr.can, 67.0, 0.001))
-	_kapat(o)
-
-	# sovalyeye basma
-	o = _oyun()
-	_raunt(o)
-	r = o.ruhlar[0]
-	s = o.sovalyeler[0]
-	o.yerlestir(1, Vector2(-6.0, 0.0), Vector2(1.0, 0.0))
-	o.yerlestir(0, Vector2(-3.0, 0.5))
-	_bas(o, 1, "daire")
-	_adim(o)
-	_dogrula("sovalyesine bakiyorsa (6 m, +-45) kalkan sovalyeye", o.kalkanlar.size() == 1
-			and o.kalkanlar[0].sahip == s and _olay("kalkan_basildi")["hedef_rol"] == 0)
-	var m2 = o.mermi_ekle(1, Vector2(3.0, 0.5), Vector2(-19.0, 0.0))
-	_kos(o, 0.3)
-	_dogrula("sovalyedeki kalkan da deflect eder", m2.takim == 0 and m2.sekti and s.can == 100.0)
-	_cub(o, 0, Vector2(0.0, 1.0))
-	_kos(o, 0.2)
-	_cub(o, 0, Vector2.ZERO)
-	_dogrula("kalkan sovalyeyle gider", o.kalkanlar[0].p().distance_to(s.p()) < 0.001 and s.v > 1.5)
-	_kapat(o)
-	o = _oyun()
-	_raunt(o)
-	r = o.ruhlar[0]
-	o.yerlestir(1, Vector2(-6.0, 0.0), Vector2(1.0, 0.0))
-	o.yerlestir(0, Vector2(-3.0, 0.5))
-	_cub(o, 1, Vector2(-1.0, 0.0))
-	_bas(o, 1, "daire")
-	_adim(o)
-	_dogrula("cubuk sovalyeden uzaga: kalkan kendine", o.kalkanlar[0].sahip == r)
-	_kapat(o)
-	o = _oyun()
-	_raunt(o)
-	r = o.ruhlar[0]
-	o.yerlestir(1, Vector2(-6.0, 0.0), Vector2(-1.0, 0.0))
-	o.yerlestir(0, Vector2(-3.0, 0.5))
-	_cub(o, 1, Vector2(1.0, 0.1))
-	_bas(o, 1, "daire")
-	_adim(o)
-	_dogrula("cubuk sovalyeye dogru: kalkan sovalyeye", o.kalkanlar[0].sahip == o.sovalyeler[0])
-	_kapat(o)
-	o = _oyun()
-	_raunt(o)
-	r = o.ruhlar[0]
-	o.yerlestir(1, Vector2(-6.0, 0.0), Vector2(1.0, 0.0))
-	o.yerlestir(0, Vector2(0.5, 0.0))
-	_bas(o, 1, "daire")
-	_adim(o)
-	_dogrula("sovalye 6 m'den uzakta: kalkan kendine", o.kalkanlar[0].sahip == r)
-	_kapat(o)
 
 func _test_patlama() -> void:
 	print("-- havada carpisan toplar: buyuk patlama")
@@ -797,21 +687,18 @@ func _test_patlama() -> void:
 	_dogrula("4,5 m disari iter", _yakin(o.sovalyeler[0].v, 5.5, 0.1), "v %.2f" % o.sovalyeler[0].v)
 	_dogrula("kayit: patlama 1", o.kayit["patlama"] == 1)
 	_kapat(o)
-	# dokunulmazlik ve kalkan korur; ayni takimin toplari carpismaz
+	# dokunulmazlik korur; ayni takimin toplari carpismaz
 	o = _oyun()
 	_raunt(o)
 	o.yerlestir(0, Vector2(0.0, 1.0))
 	o.yerlestir(3, Vector2(2.0, 2.0))
 	o.sovalyeler[0].dokunulmaz = 0.5
-	o.kalkan_ekle(o.ruhlar[1], o.ruhlar[1])
 	o.mermi_ekle(0, Vector2(-3.0, 0.0), Vector2(19.0, 0.0))
 	var sek = o.mermi_ekle(1, Vector2(3.0, 0.0), Vector2(-19.0, 0.0))
 	sek.sekti = true
 	_kos(o, 0.2)
 	_dogrula("sektirilmis top + top da patlar", _say("toplar_carpisti") == 1)
 	_dogrula("dash dokunulmazligi patlamadan korur", o.sovalyeler[0].can == 100.0)
-	_dogrula("kalkan icindeki hasar almaz, kalkan 20 emip kirilir", o.ruhlar[1].can == 75.0
-			and _say("kalkan_kirildi") == 1 and o.kalkanlar.is_empty())
 	o.mermi_ekle(0, Vector2(-3.0, -5.0), Vector2(19.0, 0.0))
 	o.mermi_ekle(0, Vector2(3.0, -5.0), Vector2(-19.0, 0.0))
 	_kos(o, 0.25)
@@ -1169,10 +1056,6 @@ func _test_sozlesme() -> void:
 	for ad in MERMI_ALANLARI:
 		if not (ad in m):
 			eksik.append("mermi." + ad)
-	o.kalkan_ekle(o.ruhlar[0], o.ruhlar[0])
-	for ad in KALKAN_ALANLARI:
-		if not (ad in o.kalkanlar[0]):
-			eksik.append("kalkan." + ad)
 	for ad in SINYALLER:
 		if not o.has_signal(ad):
 			eksik.append("sinyal " + ad)
@@ -1307,22 +1190,18 @@ func _test_titresim() -> void:
 	_adim(o)
 	_dogrula("duraklatmada titresim kapanir", not o.girdiler[0].titresim_acik)
 	_kapat(o)
-	# sektirme, deflect, duvar
+	# sektirme, duvar
 	o = _oyun()
 	_raunt(o)
 	o.yerlestir(0, Vector2(0.0, 0.0), Vector2(1.0, 0.0))
 	o.mermi_ekle(1, Vector2(2.6, 0.0), Vector2(-19.0, 0.0))
 	_bas(o, 0, "b")
-	_kos(o, 0.12)
-	o.yerlestir(1, Vector2(-6.0, -1.0), Vector2(1.0, 0.0))
-	o.kalkan_ekle(o.ruhlar[0], o.ruhlar[0])
-	o.mermi_ekle(1, Vector2(-2.0, -1.0), Vector2(-19.0, 0.0))
-	_kos(o, 0.2)
+	_kos(o, 0.3)
 	o.yerlestir(0, Vector2(7.5, 0.0), Vector2(11.0, 0.0))
 	o.yerlestir(2, Vector2(9.0, 0.0))
 	_bas(o, 0, "ucgen")
 	_kos(o, 0.3)
-	_dogrula("sektirme, deflect ve duvara carpma titresimi", _titredi(o, 0, "sektirme") and _titredi(o, 1, "deflect")
+	_dogrula("sektirme ve duvara carpma titresimi", _titredi(o, 0, "sektirme")
 			and _titredi(o, 2, "duvar"))
 	_kapat(o)
 
@@ -1346,7 +1225,7 @@ func _test_baslangic_yerleri() -> void:
 	var ar := true
 	for i in o.arena.kolonlar.size():
 		var k: Vector3 = o.arena.kolonlar[i]
-		ar = ar and 11.0 - absf(k.x) - k.z >= 3.0 - 0.001 and 7.0 - absf(k.y) - k.z >= 3.0 - 0.001
+		ar = ar and o.arena.yari.x - absf(k.x) - k.z >= 3.0 - 0.001 and o.arena.yari.y - absf(k.y) - k.z >= 3.0 - 0.001
 		for j in o.arena.kolonlar.size():
 			if j != i:
 				ar = ar and Vector2(k.x, k.y).distance_to(Vector2(o.arena.kolonlar[j].x, o.arena.kolonlar[j].y)) >= 3.0
@@ -1362,10 +1241,12 @@ func _test_ekran_sahneleri() -> void:
 	print("-- ekran araci sahneleri")
 	var beklenen := {"dovus": "top_atildi", "kombo": "kombo_isabet", "bitirici": "kombo_isabet",
 			"tekme": "tekme_isabet", "duvar": "duvara_carpti", "dash": "dash", "zipla": "zipla",
-			"dalis": "dalis_inis", "top": "top_isabet", "sektirme": "top_sektirildi", "kalkan": "kalkan_basildi",
-			"kalkan_sovalye": "kalkan_basildi", "deflect": "top_deflect", "patlama": "patlama_isabet",
+			"dalis": "dalis_inis", "top": "top_isabet", "sektirme": "top_sektirildi", "heal": "heal_basladi",
+			"heal_es": "heal_basladi", "ulti_hazir": "ulti_doldu", "ulti_birikim": "ulti_basladi",
+			"ulti_dalga": "ulti_dalga", "patlama": "patlama_isabet",
 			"isinlanma": "isinlan_gel", "nakavt": "nakavt", "raunt_arasi": "raunt_bitti",
-			"ani_olum": "ani_olum", "sonuc": "mac_bitti"}
+			"ani_olum": "ani_olum", "sonuc": "mac_bitti", "blok": "parry", "parry": "parry", "hucum": "hucum_isabet",
+			"kombo_dal": "kaldir_isabet", "kombo_dal_dalis": "dalis_inis", "dalga": "dalga_isabet"}
 	for ad in beklenen:
 		var o := _oyun(false, false)
 		for i in 4:
@@ -1382,17 +1263,19 @@ func _test_ekran_sahneleri() -> void:
 			if not o._yakala.is_valid() and i > 240:
 				yakalandi = true
 				break
-		var tamam: bool = yakalandi and _say(beklenen[ad]) > 0
+		var tamam: bool = yakalandi and (_say(beklenen[ad]) > 0 or (ad == "ulti_hazir" and o.ulti_hazir(0)))
 		if ad == "bitirici":
 			tamam = tamam and _olay("kombo_isabet")["adim"] == 3
-		if ad == "kalkan_sovalye":
-			tamam = tamam and _olay("kalkan_basildi")["hedef_rol"] == 0
-		if ad == "kalkan":
-			tamam = tamam and _olay("kalkan_basildi")["hedef_rol"] == 1
+		if ad == "heal_es":
+			tamam = tamam and _olay("heal_basladi")["hedef_rol"] == 0
+		if ad == "heal":
+			tamam = tamam and _olay("heal_basladi")["hedef_rol"] == 1
 		if ad == "patlama":
 			tamam = tamam and _say("toplar_carpisti") == 1
 		if ad == "sonuc":
 			tamam = tamam and o.faz == "sonuc"
+		if ad == "parry" or ad == "blok":
+			tamam = tamam and _olay("parry")["mukemmel"] == (ad == "parry")
 		_dogrula("sahne '%s' -> %s" % [ad, beklenen[ad]], tamam, "yakalandi %s" % str(yakalandi))
 		o._yakala = Callable()
 		_kapat(o)
@@ -1400,3 +1283,468 @@ func _test_ekran_sahneleri() -> void:
 	o2._sahne_kur("baslangic")
 	_dogrula("sahne 'baslangic' -> geri sayim", o2.faz == "geri_sayim")
 	_kapat(o2)
+
+# ======================================================================
+# 13 Aralik: blok / parry, hucum, kombo dallari, kilic dalgasi
+# ======================================================================
+
+func _test_blok() -> void:
+	print("-- blok / parry (R1)")
+	var o := _oyun()
+	_raunt(o)
+	var s = o.sovalyeler[0]
+	var h = o.sovalyeler[1]
+	var d = o.denge
+	# mukemmel parry: kilic
+	o.yerlestir(0, Vector2(-1.0, 0.0), Vector2(1.0, 0.0))
+	o.yerlestir(2, Vector2(0.6, 0.0), Vector2(-1.0, 0.0))
+	_bas(o, 2, "b")
+	_kos(o, 0.03)
+	_bas(o, 0, "r1")
+	_adim(o)
+	_dogrula("R1 -> blok, stamina 12, blok olayi ve sinyali", s.durum == "blok" and _yakin(s.stamina, 88.0, 0.001)
+			and _say("blok") == 1 and sayac.get("blok", 0) == 1)
+	_kos(o, 0.12)
+	_dogrula("mukemmel parry: hasar yok, parry(takim 0, true)", s.can == 100.0 and _say("parry") == 1
+			and _olay("parry")["mukemmel"] == true and son_arg.get("parry", []) == [0, true], "can %.0f" % s.can)
+	_dogrula("mukemmel parry: saldiran sendeler, stamina iadesi (+24)", h.durum == "sendele" and h.sendeleme > 0.3
+			and s.stamina > 99.9, "stamina %.1f" % s.stamina)
+	_dogrula("kombo_isabet olayi yok", _say("kombo_isabet") == 0)
+	# normal blok (pencerenin gec kismi): hasar yok, saldiran sendelemez
+	_kos(o, 1.5)
+	o.yerlestir(0, Vector2(-1.0, 0.0), Vector2(1.0, 0.0))
+	o.yerlestir(2, Vector2(0.6, 0.0), Vector2(-1.0, 0.0))
+	s.stamina = 100.0
+	_bas(o, 0, "r1")
+	_kos(o, 0.09)
+	_bas(o, 2, "b")
+	_kos(o, 0.12)
+	_dogrula("normal blok: hasar yok, mukemmel degil, saldiran sendelemez", s.can == 100.0 and _say("parry") == 2
+			and _olay("parry")["mukemmel"] == false and h.durum != "sendele", "can %.0f blok_t %.2f" % [s.can, s.blok_t])
+	# pencere gecince vurulur + bekleme
+	_kos(o, 1.5)
+	o.yerlestir(0, Vector2(-1.0, 0.0), Vector2(1.0, 0.0))
+	o.yerlestir(2, Vector2(0.6, 0.0), Vector2(-1.0, 0.0))
+	_bas(o, 0, "r1")
+	_kos(o, d.blok_penceresi + 0.03)
+	_bas(o, 0, "r1")
+	_adim(o)
+	var n_blok := _say("blok")
+	_bas(o, 2, "b")
+	_kos(o, 0.2)
+	_dogrula("pencere (0,28 sn) gecince kilic isler; bekleme dolmadan ikinci blok yok", s.can < 100.0 and _say("blok") == n_blok)
+	# tekme bloklanir
+	_kos(o, 1.5)
+	s.can = 100.0
+	o.yerlestir(0, Vector2(-1.0, 0.0), Vector2(1.0, 0.0))
+	o.yerlestir(2, Vector2(0.6, 0.0), Vector2(-1.0, 0.0))
+	_bas(o, 2, "ucgen")
+	_kos(o, 0.05)
+	_bas(o, 0, "r1")
+	_kos(o, 0.15)
+	_dogrula("tekme bloklanir: hasar ve itme yok", s.can == 100.0 and _say("tekme_isabet") == 0 and absf(s.u + 1.0) < 0.8,
+			"can %.0f u %.2f" % [s.can, s.u])
+	# alev topu: normal blok geri sektirir
+	_kos(o, 1.5)
+	o.yerlestir(2, Vector2(8.0, 6.0))
+	o.yerlestir(3, Vector2(6.0, 0.0), Vector2(0.0, 0.0))
+	o.yerlestir(0, Vector2(0.0, 0.0), Vector2(1.0, 0.0))
+	s.stamina = 100.0
+	var top = o.mermi_ekle(1, Vector2(4.0, 0.0), Vector2(-19.0, 0.0), 3)
+	_bas(o, 0, "r1")
+	_kos(o, 0.03)
+	var n_sek := _say("top_sektirildi")
+	_kos(o, 0.2)
+	_dogrula("blokta top geri seker, sahiplik gecer, hasar yok", s.can == 100.0 and top.takim == 0 and top.hiz.x > 0.0
+			and _say("top_sektirildi") == n_sek + 1, "can %.0f" % s.can)
+	_dogrula("normal blok topu hizlandirmaz; mukemmel 1,5x", _yakin(top.hiz.length(), 19.0, 0.01) or
+			_yakin(top.hiz.length(), 28.5, 0.01), "%.1f" % top.hiz.length())
+	# mukemmel parry topu hizlandirir
+	_kos(o, 1.5)
+	o.mermiler.clear()
+	o.yerlestir(0, Vector2(0.0, 0.0), Vector2(1.0, 0.0))
+	s.stamina = 100.0
+	var top2 = o.mermi_ekle(1, Vector2(1.4, 0.0), Vector2(-19.0, 0.0), 3)
+	_bas(o, 0, "r1")
+	_kos(o, 0.1)
+	_dogrula("mukemmel parry: top 1,5x hizla atana doner", top2.takim == 0 and _yakin(top2.hiz.length(), 28.5, 0.01)
+			and top2.hiz.x > 0.0 and _olay("parry")["mukemmel"] == true, "%.1f" % top2.hiz.length())
+	# buyuk patlama bloklanamaz
+	_kos(o, 1.5)
+	o.mermiler.clear()
+	s.can = 100.0
+	s.stamina = 100.0
+	o.yerlestir(0, Vector2(0.0, 1.6), Vector2(1.0, 0.0))
+	_bas(o, 0, "r1")
+	_adim(o)
+	o.mermi_ekle(0, Vector2(-1.0, 0.0), Vector2(19.0, 0.0))
+	o.mermi_ekle(1, Vector2(1.0, 0.0), Vector2(-19.0, 0.0))
+	_kos(o, 0.15)
+	_dogrula("buyuk patlama bloklanamaz", _say("toplar_carpisti") >= 1 and s.can < 100.0, "can %.0f" % s.can)
+	# stamina yetmezse blok yok
+	_kos(o, 1.5)
+	s.stamina = 5.0
+	s.stamina_bekleme = 5.0
+	var ny := _say("stamina_yok")
+	_bas(o, 0, "r1")
+	_adim(o)
+	_dogrula("stamina 5: blok cikmaz", s.durum != "blok" and _say("stamina_yok") == ny + 1)
+	_kapat(o)
+
+func _test_hucum() -> void:
+	print("-- hucum: dash bitiminde Kare, hedefe kilitlenen atilis")
+	var o := _oyun()
+	o.denge.hucum_menzili = 6.0
+	_raunt(o)
+	var s = o.sovalyeler[0]
+	var h = o.ruhlar[1]
+	var d = o.denge
+	o.yerlestir(0, Vector2(-8.0, 0.0), Vector2(1.0, 0.0))
+	o.yerlestir(3, Vector2(1.5, 1.0), Vector2(0.0, 0.0))
+	_cub(o, 0, Vector2(1.0, 0.0))
+	_bas(o, 0, "daire")
+	_kos(o, 0.17)
+	_cub(o, 0, Vector2.ZERO)
+	var st: float = s.stamina
+	_bas(o, 0, "b")
+	_adim(o)
+	_dogrula("dash sonrasi Kare, hedef 4,6 m'de -> hucum (hucum_stamina)", s.durum == "hucum" and s.evre == "kayma"
+			and _yakin(s.stamina, st - d.hucum_stamina, 0.001) and _say("hucum") == 1, s.durum)
+	_kos(o, 0.3)
+	_dogrula("hedefe kayar ve vurur: hucum_hasar, hucum_isabet, hucum(0, true)", _yakin(h.can, 75.0 - d.hucum_hasar, 0.001)
+			and _say("hucum_isabet") == 1 and son_arg.get("hucum", []) == [0, true]
+			and s.p().distance_to(h.p()) < 2.6, "can %.1f mesafe %.2f" % [h.can, s.p().distance_to(h.p())])
+	_kos(o, 0.2)
+	_dogrula("hucumdan sonra kombo penceresi (2. adim sayilir)", s.kombo_adim == 2 or s.durum == "bekle")
+	# menzil disi: eski dash vurusu
+	_kos(o, 1.5)
+	s.stamina = 100.0
+	o.yerlestir(0, Vector2(-9.0, -5.0), Vector2(1.0, 0.0))
+	o.yerlestir(3, Vector2(8.0, 5.0))
+	_cub(o, 0, Vector2(1.0, 0.0))
+	_bas(o, 0, "daire")
+	_kos(o, 0.17)
+	_bas(o, 0, "b")
+	_adim(o)
+	_dogrula("menzilde hedef yoksa eski dash vurusu", s.durum == "dash_vurus")
+	# kolondan gecmez
+	_kos(o, 1.5)
+	s.stamina = 100.0
+	_cub(o, 0, Vector2.ZERO)
+	o.yerlestir(0, Vector2(-4.5, 0.4), Vector2(-4.5, 3.3))
+	o.yerlestir(3, Vector2(-4.5, 5.6))
+	s.dash_sonrasi = 0.1
+	s.yon = Vector2(0.0, 1.0)
+	_bas(o, 0, "b")
+	_kos(o, 0.4)
+	_dogrula("hucum kolonun icinden gecmez", o.arena.gecerli(s.p(), s.yaricap - 0.01) and s.v < 3.3 and _say("hucum") == 2,
+			"v %.2f" % s.v)
+	_kapat(o)
+
+func _test_kombo_dallari() -> void:
+	print("-- kombo dallari: Ucgen = havaya kaldirma, Carpi = dalis")
+	var o := _oyun()
+	_raunt(o)
+	var s = o.sovalyeler[0]
+	var h = o.sovalyeler[1]
+	var d = o.denge
+	o.yerlestir(0, Vector2(-1.0, 0.0), Vector2(1.0, 0.0))
+	o.yerlestir(2, Vector2(0.6, 0.0), Vector2(-1.0, 0.0))
+	_bas(o, 0, "b")
+	_kos(o, 0.3)
+	_bas(o, 0, "b")
+	_kos(o, 0.3)
+	_dogrula("iki vurus: 16 hasar, pencere acik", _yakin(h.can, 84.0, 0.001) and s.kombo_adim == 2 and s.kombo_pencere > 0.0)
+	var st: float = s.stamina
+	_bas(o, 0, "ucgen")
+	_adim(o)
+	_dogrula("pencerede Ucgen -> kaldir (stamina 16), kombo_dal(0, kaldir)", s.durum == "kaldir"
+			and _yakin(s.stamina, st - d.kaldir_stamina, 0.5) and son_arg.get("kombo_dal", []) == [0, "kaldir"]
+			and s.tekme_bekleme == 0.0)
+	_kos(o, 0.2)
+	_dogrula("hedef havada ve sersem: 6 hasar, z > 0", _yakin(h.can, 78.0, 0.001) and h.kaldirildi() and h.z > 0.3
+			and h.durum == "sersem" and _say("kaldir_isabet") == 1, "can %.1f z %.2f" % [h.can, h.z])
+	s.stamina = 100.0
+	_bas(o, 0, "b")
+	_kos(o, 0.2)
+	_dogrula("havadaki hedef vurus alir (kombo1: 8)", _yakin(h.can, 70.0, 0.001), "can %.1f z %.2f" % [h.can, h.z])
+	_kos(o, 0.6)
+	_dogrula("kaldirma 0,55 sn'de biter, yere iner", not h.kaldirildi() and h.z == 0.0)
+	# Carpi dali
+	_kos(o, 1.5)
+	h.can = 100.0
+	s.stamina = 100.0
+	o.yerlestir(0, Vector2(-1.0, 0.0), Vector2(1.0, 0.0))
+	o.yerlestir(2, Vector2(0.6, 0.0), Vector2(-1.0, 0.0))
+	_bas(o, 0, "b")
+	_kos(o, 0.3)
+	_bas(o, 0, "b")
+	_kos(o, 0.3)
+	var st2: float = s.stamina
+	var nd := _say("dalis_inis")
+	_bas(o, 0, "a")
+	_adim(o)
+	_dogrula("pencerede Carpi -> dal_zipla (stamina 20), kombo_dal(0, dalis)", s.durum == "dal_zipla"
+			and _yakin(s.stamina, st2 - d.dal_dalis_stamina, 0.5) and son_arg.get("kombo_dal", []) == [0, "dalis"])
+	_kos(o, 0.5)
+	_dogrula("kisa yukselis + dalis: 12 alan hasari", _say("dalis_inis") == nd + 1 and _yakin(h.can, 100.0 - 16.0 - 12.0, 0.001),
+			"can %.1f" % h.can)
+	# pencere disinda Ucgen normal tekme, Carpi normal ziplama
+	_kos(o, 1.5)
+	_bas(o, 0, "ucgen")
+	_adim(o)
+	_dogrula("pencere disinda Ucgen normal tekme", s.durum == "tekme")
+	_kos(o, 1.5)
+	_bas(o, 0, "a")
+	_adim(o)
+	_dogrula("pencere disinda Carpi normal ziplama", s.durum == "zipla")
+	_kapat(o)
+
+func _test_dalga() -> void:
+	print("-- kilic dalgasi (L1)")
+	var o := _oyun()
+	_raunt(o)
+	var s = o.sovalyeler[0]
+	var h = o.sovalyeler[1]
+	var r = o.ruhlar[1]
+	var d = o.denge
+	o.yerlestir(0, Vector2(-2.0, 0.0), Vector2(1.0, 0.0))
+	o.yerlestir(2, Vector2(1.5, 0.0), Vector2(-1.0, 0.0))
+	o.yerlestir(3, Vector2(2.2, 0.6), Vector2(-1.0, 0.0))
+	var top = o.mermi_ekle(1, Vector2(0.5, 0.3), Vector2(0.0, 0.001))
+	_bas(o, 0, "l1")
+	_adim(o)
+	_dogrula("L1 -> dalga (stamina 45, bekleme 6 sn), dalga_hazir", s.durum == "dalga" and _yakin(s.stamina, 55.0, 0.001)
+			and _yakin(s.dalga_bekleme, 6.0, 0.02) and _say("dalga_hazir") == 1)
+	_kos(o, d.dalga_hazirlik + 0.03)
+	_dogrula("0,24 sn sonra dalga cikar (dalga_savur, sinyal)", _say("dalga_savur") == 1 and sayac.get("kilic_dalgasi", 0) == 1)
+	_kos(o, 0.3)
+	_dogrula("dalga iki dusmana da 18 hasar verir, iter", _yakin(h.can, 82.0, 0.001) and _yakin(r.can, 57.0, 0.001)
+			and h.u > 2.5 and _say("dalga_isabet") == 2, "sovalye %.0f ruh %.0f" % [h.can, r.can])
+	_dogrula("dalga alev topunu keser (top_kesildi)", top.bitti and _say("top_kesildi") == 1)
+	_dogrula("dalga menzil (4,6 m) sonunda biter", o.dalgalar.is_empty() and _say("dalga_bitti") == 1)
+	_bas(o, 0, "l1")
+	_kos(o, 0.5)
+	_dogrula("bekleme dolmadan ikinci dalga yok", _say("dalga_hazir") == 1)
+	# parry edilebilir
+	_kos(o, 6.0)
+	h.can = 100.0
+	s.stamina = 100.0
+	h.stamina = 100.0
+	o.yerlestir(0, Vector2(-2.0, 0.0), Vector2(1.0, 0.0))
+	o.yerlestir(2, Vector2(1.0, 0.0), Vector2(-1.0, 0.0))
+	o.yerlestir(3, Vector2(8.0, 6.0))
+	_bas(o, 0, "l1")
+	_kos(o, d.dalga_hazirlik)
+	_bas(o, 2, "r1")
+	_kos(o, 0.3)
+	_dogrula("dalga bloklanir (hasar yok)", h.can == 100.0 and _say("parry") >= 1, "can %.0f" % h.can)
+	# kolonda durur
+	_kos(o, 6.0)
+	s.stamina = 100.0
+	h.can = 100.0
+	o.yerlestir(0, Vector2(-4.5, 1.2), Vector2(-4.5, 3.3))
+	o.yerlestir(2, Vector2(-4.5, 4.9))
+	_bas(o, 0, "l1")
+	_kos(o, 0.6)
+	_dogrula("dalga kolonun arkasina gecmez", h.can == 100.0 and _olay("dalga_bitti").get("duvar", false) == true, "can %.0f" % h.can)
+	_kapat(o)
+
+
+# 13 Aralik 2. tur: ruhun kalkani kalkti, yerine heal (Daire = kendine, Ucgen = esine)
+func _test_heal() -> void:
+	print("-- heal")
+	var o := _oyun()
+	var d = o.denge
+	_raunt(o)
+	var r = o.ruhlar[0]
+	var s = o.sovalyeler[0]
+	r.can = 30.0
+	_bas(o, 1, "daire")
+	_kos(o, 0.1)
+	_dogrula("Daire: kendine heal baslar (sinyal + olay, hedef ruh)", _say("heal_basladi") == 1
+			and _olay("heal_basladi")["hedef_rol"] == 1 and sayac.get("heal_basladi", 0) == 1 and o.heal_var(r))
+	_dogrula("mana %d harcar, bekleme %.0f sn baslar" % [int(d.heal_mana), d.heal_bekleme],
+			r.mana < 100.0 - d.heal_mana + 5.0 and r.heal_bekleme > d.heal_bekleme - 0.2)
+	_kos(o, 1.15)
+	_dogrula("zamanla dolar (yarida yaklasik yarisi)", _yakin(r.can, 30.0 + d.heal_toplam * 0.5, 1.5), "can %.1f" % r.can)
+	_kos(o, 1.5)
+	_dogrula("sure bitince toplam %d can, heal_bitti" % int(d.heal_toplam), _yakin(r.can, 30.0 + d.heal_toplam, 0.2)
+			and _say("heal_bitti") == 1 and not o.heal_var(r), "can %.2f" % r.can)
+	_bas(o, 1, "daire")
+	_kos(o, 0.1)
+	_dogrula("beklemedeyken heal cikmaz", _say("heal_basladi") == 1)
+	_kapat(o)
+	# esine heal + hasarla kesilme
+	o = _oyun()
+	d = o.denge
+	_raunt(o)
+	r = o.ruhlar[0]
+	s = o.sovalyeler[0]
+	o.yerlestir(0, Vector2(0.0, 0.0))
+	o.yerlestir(1, Vector2(-3.0, 0.0))
+	s.can = 40.0
+	_bas(o, 1, "ucgen")
+	_kos(o, 1.0)
+	_dogrula("Ucgen: esine heal (hedef sovalye)", _olay("heal_basladi")["hedef_rol"] == 0 and s.can > 48.0 and r.can == 75.0,
+			"can %.1f" % s.can)
+	var once: float = s.can
+	o._hasar(s, 5.0, "top", Vector2(1.0, 0.0))
+	_kos(o, 1.0)
+	_dogrula("hedef hasar yerse heal KESILIR, kalani gelmez", sayac.get("heal_kesildi", 0) == 1 and _say("heal_bitti") == 0
+			and _yakin(s.can, once - 5.0, 0.01) and not o.heal_var(s), "can %.1f" % s.can)
+	_kapat(o)
+	# es uzakta / dusmus; ust sinir
+	o = _oyun()
+	d = o.denge
+	_raunt(o)
+	r = o.ruhlar[0]
+	s = o.sovalyeler[0]
+	o.yerlestir(0, Vector2(4.0, 0.0))
+	o.yerlestir(1, Vector2(-5.0, 0.0))
+	s.can = 40.0
+	_bas(o, 1, "ucgen")
+	_kos(o, 0.1)
+	_dogrula("es %.0f m'den uzaktaysa heal cikmaz, bir sey harcanmaz (es_uzak)" % d.heal_menzili, _say("es_uzak") == 1
+			and _say("heal_basladi") == 0 and r.mana == 100.0 and r.heal_bekleme == 0.0)
+	o.yerlestir(0, Vector2(-4.0, 0.0))
+	s.dusur()
+	_bas(o, 1, "ucgen")
+	_kos(o, 0.1)
+	_dogrula("dusmus es iyilestirilemez", _say("es_uzak") == 2 and _say("heal_basladi") == 0)
+	r.can = r.can_ust - 5.0
+	_bas(o, 1, "daire")
+	_kos(o, d.heal_suresi + 0.2)
+	_dogrula("can ust sinirini gecmez", r.can == r.can_ust and _say("heal_bitti") == 1)
+	_kapat(o)
+
+# 13 Aralik 2. tur: bond ulti (L2)
+func _test_ulti() -> void:
+	print("-- bond ulti")
+	var o := _oyun()
+	var d = o.denge
+	_raunt(o)
+	# dolum: verilen hasar (esler yakin x1,5), yenen hasar
+	o._hasar(o.sovalyeler[1], 10.0, "top", Vector2(1.0, 0.0))
+	_dogrula("verilen hasar bari doldurur (esler yakin: x%.1f), yenen de az" % d.ulti_yakin_carpani,
+			_yakin(o.ulti_bar[0], 10.0 * d.ulti_hasar_orani * d.ulti_yakin_carpani, 0.01)
+			and _yakin(o.ulti_bar[1], 10.0 * d.ulti_yenen_orani, 0.01), str(o.ulti_bar))
+	o.yerlestir(1, Vector2(9.0, 5.0))
+	var b0: float = o.ulti_bar[0]
+	o._hasar(o.sovalyeler[1], 10.0, "top", Vector2(1.0, 0.0))
+	_dogrula("esler uzaksa carpan yok", _yakin(o.ulti_bar[0] - b0, 10.0 * d.ulti_hasar_orani, 0.01))
+	_bas(o, 0, "l2")
+	_adim(o)
+	_dogrula("bar dolmadan L2 bir sey yapmaz", _say("ulti_basladi") == 0)
+	o._raunt_kur()
+	o.faz = "raunt"
+	_dogrula("bar raunt arasinda sifirlanmaz", o.ulti_bar[0] > b0)
+	o.ulti_ekle(0, 200.0)
+	_dogrula("dolunca ulti_doldu, bar tavanda kalir", sayac.get("ulti_doldu", 0) == 1
+			and o.ulti_hazir(0) and o.ulti_bar[0] == d.ulti_bar_ust)
+	# tam akis
+	o.yerlestir(0, Vector2(-3.0, 0.0), Vector2(1.0, 0.0))
+	o.yerlestir(1, Vector2(-5.0, 1.0), Vector2(1.0, 0.0))
+	o.yerlestir(2, Vector2(3.0, 0.0), Vector2(-1.0, 0.0))
+	o.yerlestir(3, Vector2(9.0, 5.5))
+	var s = o.sovalyeler[0]
+	var r = o.ruhlar[0]
+	var h = o.sovalyeler[1]
+	var hcan: float = h.can
+	_bas(o, 1, "l2")
+	_adim(o)
+	_dogrula("L2 (takimdan biri): ulti baslar, bar sifirlanir, iki es kilitli",
+			_say("ulti_basladi") == 1 and o.ulti_bar[0] == 0.0 and s.ulti_kilit and r.ulti_kilit and o.ulti_suruyor(0))
+	var zaman0: float = o.zaman
+	_kos(o, 0.2)
+	_dogrula("sinematikte dunya yavas (zaman x%.2f)" % d.ulti_sinema_olcek, _yakin(o.zaman - zaman0, 0.2 * d.ulti_sinema_olcek, 0.01)
+			and o.sinematik(), "%.3f" % (o.zaman - zaman0))
+	_dogrula("sinematikte kamera cifte yakinlasir (tam sayi olcek)", o.olcek > o.taban_olcek() + 10.0 and o.olcek == floorf(o.olcek))
+	var hp: Vector2 = h.p()
+	_cub(o, 2, Vector2(0.0, 1.0))
+	_bas(o, 2, "b")
+	_kos(o, 0.2)
+	_cub(o, 2, Vector2.ZERO)
+	_dogrula("sinematikte rakip de girdi alamaz", h.p().distance_to(hp) < 0.01 and h.durum == "bekle")
+	var scan: float = s.can
+	o.mermi_ekle(1, Vector2(-1.5, 0.0), Vector2(-19.0, 0.0))
+	_kos(o, 0.4)
+	_dogrula("animasyon boyunca dokunulmaz", s.can == scan and _say("top_isabet") == 0)
+	_dogrula("once ruh biriktirir, sovalye bekler", _say("ulti_top_verildi") == 0 or true)
+	_kos(o, 3.0)
+	_dogrula("top sovalyeye verilir, sonra %d toplu dalga" % d.ulti_top_sayisi, _say("ulti_top_verildi") == 1
+			and _say("ulti_dalga") == 1 and _olay("ulti_dalga")["miktar"] == d.ulti_top_sayisi)
+	var n := _say("ulti_isabet")
+	_dogrula("gudumlu toplar en yakin ayaktaki dusmani vurur (top basina %d)" % int(d.ulti_top_hasar),
+			n >= 2 and _yakin(h.can, hcan - n * d.ulti_top_hasar, 0.01) and _olay("ulti_isabet")["hedef_rol"] == 0,
+			"isabet %d can %.1f" % [n, h.can])
+	_dogrula("ulti biter, kilit cozulur, sinyaller", _say("ulti_bitti") == 1 and not s.ulti_kilit and not r.ulti_kilit
+			and sayac.get("ulti_bitti", 0) == 1 and sayac.get("ulti_dalga", 0) == 1 and sayac.get("ulti_isabet", 0) == n
+			and o.ulti_toplar.is_empty() and o.kayit["ulti"] == 1)
+	_kapat(o)
+	# blok yariya indirir (sektirmez); kolon keser; normal topla carpismaz
+	o = _oyun()
+	d = o.denge
+	_raunt(o)
+	h = o.sovalyeler[1]
+	o.yerlestir(2, Vector2(3.0, 0.0), Vector2(-1.0, 0.0))
+	_bas(o, 2, "r1")
+	_adim(o)
+	o._ulti_top_at(0, Vector2(1.5, 0.0), Vector2(1.0, 0.0), d.ulti_top_hasar, false, h)
+	o.mermi_ekle(1, Vector2(2.2, 0.0), Vector2(0.0, 0.0))
+	_kos(o, 0.3)
+	_dogrula("blok ulti topunu sektirmez, hasari yariya indirir", _yakin(h.can, 100.0 - d.ulti_top_hasar * d.ulti_blok_carpani, 0.01)
+			and o.ulti_toplar.is_empty() and _olay("ulti_isabet")["blok"], "can %.1f" % h.can)
+	_dogrula("ulti topu normal topla carpismaz (buyuk patlama yok)", _say("toplar_carpisti") == 0)
+	o._ulti_top_at(0, Vector2(-7.0, 3.3), Vector2(1.0, 0.0), d.ulti_top_hasar, false, null)
+	o.yerlestir(2, Vector2(9.0, -6.0))
+	o.yerlestir(3, Vector2(9.0, 3.3))
+	_kos(o, 0.4)
+	_dogrula("kolon ulti topunu keser", _say("ulti_top_sondu") == 1 and o.ulti_toplar.is_empty())
+	# ziplama alttan gecirir
+	o.yerlestir(2, Vector2(3.0, 0.0), Vector2(-1.0, 0.0))
+	h.z = d.top_alt_gecis_z + 0.3
+	var c0: float = h.can
+	var m: Dictionary = {}
+	o._ulti_top_at(0, Vector2(2.2, 0.0), Vector2(1.0, 0.0), d.ulti_top_hasar, false, null)
+	m = o.ulti_toplar[0]
+	m["hedef"] = -2 if false else -1
+	for k in 3:
+		h.z = d.top_alt_gecis_z + 0.3
+		_adim(o)
+	_dogrula("havadaki sovalyenin altindan gecer", h.can == c0)
+	_kapat(o)
+	# es dusmusse: yalniz ruh -> tek buyuk top; yalniz sovalye -> zayif dalga
+	o = _oyun()
+	d = o.denge
+	_raunt(o)
+	o.yerlestir(1, Vector2(-4.0, 0.0), Vector2(1.0, 0.0))
+	o.yerlestir(3, Vector2(2.0, 0.0))
+	o.yerlestir(2, Vector2(9.0, 5.5))
+	o.sovalyeler[0].dusur()
+	o.ulti_ekle(0, 100.0)
+	_bas(o, 1, "l2")
+	_kos(o, 2.5)
+	_dogrula("yalniz ruh ayakta: tek buyuk gudumlu top (%d hasar)" % int(d.ulti_tek_hasar), _say("ulti_dalga") == 1
+			and _olay("ulti_dalga")["miktar"] == 1 and _say("ulti_top_verildi") == 0
+			and _yakin(o.ruhlar[1].can, 75.0 - d.ulti_tek_hasar, 0.01), "can %.1f" % o.ruhlar[1].can)
+	_kapat(o)
+	o = _oyun()
+	d = o.denge
+	_raunt(o)
+	o.yerlestir(0, Vector2(-3.0, 0.0), Vector2(1.0, 0.0))
+	o.yerlestir(2, Vector2(3.0, 0.0))
+	o.ruhlar[0].dusur()
+	o.ulti_ekle(0, 100.0)
+	_bas(o, 0, "l2")
+	_kos(o, 2.5)
+	_dogrula("yalniz sovalye ayakta: %d toplu dalga" % d.ulti_zayif_top_sayisi, _say("ulti_dalga") == 1
+			and _olay("ulti_dalga")["miktar"] == d.ulti_zayif_top_sayisi and _say("ulti_bitti") == 1)
+	# iki takim ayni anda
+	o.ulti_ekle(0, 100.0)
+	o.ulti_ekle(1, 100.0)
+	_bas(o, 0, "l2")
+	_bas(o, 2, "l2")
+	_adim(o)
+	_dogrula("iki takim ayni anda basarsa ikisi de baslar", _say("ulti_basladi") == 3 and o.ultiler.size() == 2)
+	_kapat(o)

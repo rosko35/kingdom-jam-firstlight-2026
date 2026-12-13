@@ -2,7 +2,7 @@ extends Control
 
 # Duello gostergeleri (YER TUTUCU; son hali Emirhan'in). Tek ekran, ortak gotik stil (arayuz_stil.gd):
 # - Sol ust mavi, sag ust kirmizi takim paneli: sovalye ve ruh icin AYRI can cubugu (geciken beyaz hasar
-#   izi), stamina / mana, bekleme gostergeleri (dash, tekme / isinlanma, kalkan), raunt puan taslari.
+#   izi), stamina / mana, bekleme gostergeleri (dash, tekme / isinlanma, heal), bond ulti bari, raunt puan taslari.
 # - Ust ortada raunt no ve kalan sure (son 10 sn kirmizi), ANI OLUM rozeti.
 # - Ortada geri sayim 3-2-1, "DOVUS!", raunt sonu, ANI OLUM, sonuc (puan 5 / 2), duraklatma.
 # - Ilk 5 sn altta tus ipuclari (cizilmis tus sekilleri).
@@ -11,8 +11,8 @@ extends Control
 
 const Stil = preload("res://betikler/arayuz_stil.gd")
 
-const PANEL_EN := 560.0
-const PANEL_BOY := 128.0
+const PANEL_EN := 600.0
+const PANEL_BOY := 190.0
 const TAKIM := [Color("#4aa8ff"), Color("#ff5a4a")]
 const STAMINA := Color("#f2d060")
 const MANA := Color("#b48cff")
@@ -22,6 +22,8 @@ var yazi: SystemFont
 var _iz: Array = [0.0, 0.0, 0.0, 0.0]         # geciken can izi
 var _sahip: Array = [null, null, null, null]
 var _vuruldu: Array = [0.0, 0.0, 0.0, 0.0]    # cubuk sarsilmasi
+var _sinema := 0.0                            # bond ulti sinematigi (0..1): bantlar, kararma, baslik
+var _sinema_takim := 0
 var _son_gercek := -1.0
 var _dovus_t := 99.0                           # "DOVUS!" yazisi icin (gercek zaman)
 var _raunt_sonu := {}                          # {kazanan, no, neden, t}
@@ -43,6 +45,10 @@ func _process(_dt: float) -> void:
 		_son_gercek = oyun.gercek_t
 		_dovus_t += dt
 		_ani_t += dt
+		var sin_var: bool = oyun.faz == "raunt" and oyun.sinematik()
+		if sin_var:
+			_sinema_takim = oyun.sinema_takim()
+		_sinema = move_toward(_sinema, 1.0 if sin_var else 0.0, dt * (5.0 if sin_var else 7.0))
 		if not _raunt_sonu.is_empty():
 			_raunt_sonu["t"] += dt
 		for i in oyun.oyuncular.size():
@@ -84,9 +90,12 @@ func _draw() -> void:
 	if oyun == null or oyun.arena == null or oyun.oyuncular.size() < 4:
 		return
 	_kenar()
-	for t in 2:
-		_panel(t)
-	_orta_ust()
+	if _sinema > 0.01:
+		_sinema_ciz()
+	if _sinema < 0.2:                    # sinematikte HUD panelleri cekilir
+		for t in 2:
+			_panel(t)
+		_orta_ust()
 	match oyun.faz:
 		"geri_sayim":
 			var n := int(oyun.geri_sayim_kalan) if typeof(oyun.geri_sayim_kalan) == TYPE_INT else int(ceil(oyun.geri_sayim_kalan))
@@ -109,7 +118,9 @@ func _draw() -> void:
 		var c2 := Color("#ff3a2a").lerp(Color.WHITE, 0.5 + 0.5 * sin(_ani_t * 26.0))
 		Stil.gotik_orta(self, "Ani Ölüm", 960.0, 420.0, Color(c2, a2), 120, 12)
 		_orta_x("ILK ISABET KAZANIR", 960.0, 470.0, Color(Stil.KEMIK, a2), 22)
-	if oyun.faz == "raunt" and oyun.raunt_no == 1 and oyun.raunt_t < 5.0 and not oyun.ani_olum:
+	if _sinema >= 0.2:
+		pass
+	elif oyun.faz == "raunt" and oyun.raunt_no == 1 and oyun.raunt_t < 5.0 and not oyun.ani_olum:
 		_ipuclari(clampf((5.0 - oyun.raunt_t) * 2.0, 0.0, 1.0))
 	elif oyun.faz == "geri_sayim" and oyun.raunt_no == 1:
 		_ipuclari(1.0)
@@ -119,6 +130,33 @@ func _draw() -> void:
 		Stil.panel(self, r, Stil.ALTIN, 18)
 		Stil.gotik_orta(self, "Duraklatıldı", 960.0, 535.0, Stil.KEMIK, 64, 8)
 		_orta_x("OPTIONS: DEVAM", 960.0, 580.0, Stil.SOLUK.lerp(Color.WHITE, 0.3), 16)
+
+# --- bond ulti sinematigi: sinema bantlari, kenar kararmasi, takim renginde baslik (duz cizim) ---
+func _sinema_ciz() -> void:
+	var k := _sinema
+	var e := 1.0 - pow(1.0 - k, 3.0)
+	var tr: Color = TAKIM[_sinema_takim]
+	var koyu := Color(0.0, 0.0, 0.01, 0.78 * k)
+	var bos := Color(0.0, 0.0, 0.01, 0.0)
+	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(520, 0), Vector2(520, 1080), Vector2(0, 1080)]),
+			PackedColorArray([koyu, bos, bos, koyu]))
+	draw_polygon(PackedVector2Array([Vector2(1920, 0), Vector2(1400, 0), Vector2(1400, 1080), Vector2(1920, 1080)]),
+			PackedColorArray([koyu, bos, bos, koyu]))
+	var bant := roundf(124.0 * e)
+	draw_polygon(PackedVector2Array([Vector2(0, bant), Vector2(1920, bant), Vector2(1920, bant + 150.0), Vector2(0, bant + 150.0)]),
+			PackedColorArray([Color(koyu, 0.6 * k), Color(koyu, 0.6 * k), bos, bos]))
+	draw_polygon(PackedVector2Array([Vector2(0, 1080.0 - bant), Vector2(1920, 1080.0 - bant), Vector2(1920, 930.0 - bant),
+			Vector2(0, 930.0 - bant)]), PackedColorArray([Color(koyu, 0.6 * k), Color(koyu, 0.6 * k), bos, bos]))
+	draw_rect(Rect2(0.0, 0.0, 1920.0, bant), Color(0, 0, 0, 1))
+	draw_rect(Rect2(0.0, 1080.0 - bant, 1920.0, bant), Color(0, 0, 0, 1))
+	draw_rect(Rect2(0.0, bant, 1920.0, 3.0), Color(tr, 0.9 * k))
+	draw_rect(Rect2(0.0, 1080.0 - bant - 3.0, 1920.0, 3.0), Color(tr, 0.9 * k))
+	var nb := 0.5 + 0.5 * sin(oyun.gercek_t * 14.0)
+	var boy := int(round(lerpf(150.0, 112.0, clampf(k * 1.6, 0.0, 1.0))))
+	Stil.gotik_orta(self, "Bond Ulti!", 960.0, bant + 118.0, Color(tr.lerp(Color.WHITE, 0.3 + 0.3 * nb), k), boy, 12)
+	_orta_x("%s  -  K%d SOVALYE  +  K%d RUH" % [["MAVI", "KIRMIZI"][_sinema_takim], _sinema_takim * 2 + 1, _sinema_takim * 2 + 2],
+			960.0, bant + 156.0, Color(Stil.KEMIK, k), 22)
+	Stil.susleme(self, 960.0, bant + 176.0, Color(tr.lerp(Stil.ALTIN, 0.5), 0.9 * k), 6, 18)
 
 # --- takim paneli ---
 func _panel(t: int) -> void:
@@ -145,7 +183,27 @@ func _panel(t: int) -> void:
 			draw_colored_polygon(ic, bc)
 		draw_polyline(PackedVector2Array([k[0], k[1], k[2], k[3], k[0]]), Stil.ALTIN if dolu else Color(Stil.SOLUK, 0.9), 2.0)
 	for rol in 2:
-		_oyuncu_satiri(t, rol, x0 + 22.0, 72.0 + rol * 26.0)
+		_oyuncu_satiri(t, rol, x0 + 22.0, 74.0 + rol * 46.0)
+	# bond ulti bari (takimin ortak bari; dolunca parlar)
+	var ub := Rect2(x0 + 122.0, 172.0, PANEL_EN - 262.0, 16.0)
+	var uo: float = clampf(oyun.ulti_bar[t] / maxf(oyun.denge.ulti_bar_ust, 1.0), 0.0, 1.0)
+	var hazir: bool = oyun.ulti_hazir(t)
+	var nb := 0.5 + 0.5 * sin(oyun.gercek_t * 9.0)
+	_yaz("BOND ULTI", Vector2(x0 + 22.0, 186.0), Stil.ALTIN if hazir else Stil.SOLUK.lerp(Color.WHITE, 0.35), 15)
+	draw_rect(ub.grow(2.0), Color(0.02, 0.02, 0.04, 0.9))
+	draw_rect(ub, Color(0.12, 0.10, 0.14))
+	var uc := tr.lerp(Stil.ALTIN, 0.55)
+	if hazir:
+		uc = Stil.ALTIN.lerp(Color.WHITE, nb * 0.7)
+		draw_rect(ub.grow(3.0 + nb * 3.0), Color(Stil.ALTIN, 0.35 + 0.5 * nb), false, 3.0)
+		draw_rect(ub.grow(8.0 + nb * 3.0), Color(Stil.ALTIN, 0.12 + 0.15 * nb), false, 3.0)
+	draw_rect(Rect2(ub.position, Vector2(ub.size.x * uo, ub.size.y)), uc)
+	draw_rect(Rect2(ub.position, Vector2(ub.size.x * uo, 4.0)), Color(1, 1, 1, 0.3))
+	if hazir:
+		_tus_sekli(Vector2(ub.end.x + 26.0, 180.0), "l2", 10.0)
+		_yaz("HAZIR", Vector2(ub.end.x + 46.0, 186.0), Color(Stil.ALTIN.lerp(Color.WHITE, nb * 0.6)), 15)
+	else:
+		_yaz("%%%d" % int(uo * 100.0), Vector2(ub.end.x + 14.0, 186.0), Stil.SOLUK.lerp(Color.WHITE, 0.4), 14)
 
 func _oyuncu_satiri(t: int, rol: int, x: float, y: float) -> void:
 	var ix := t * 2 + rol
@@ -157,9 +215,10 @@ func _oyuncu_satiri(t: int, rol: int, x: float, y: float) -> void:
 		sars = Vector2(sin(oyun.gercek_t * 90.0) * 3.0, 0.0) * (_vuruldu[ix] / 0.18)
 	var yer := Vector2(x, y) + sars
 	var ayakta: bool = o.ayakta
-	_yaz("SOVALYE" if rol == 0 else "RUH", yer + Vector2(0.0, 14.0), Stil.KEMIK if ayakta else Stil.SOLUK, 13)
+	_yaz("SOVALYE" if rol == 0 else "RUH", yer + Vector2(0.0, 18.0), Stil.KEMIK if ayakta else Stil.SOLUK, 14)
+	_yaz("STAMINA" if rol == 0 else "MANA", yer + Vector2(0.0, 37.0), Color(STAMINA if rol == 0 else MANA, 0.85), 11)
 	# can
-	var cb := Rect2(yer + Vector2(78.0, 1.0), Vector2(250.0, 13.0))
+	var cb := Rect2(yer + Vector2(78.0, 0.0), Vector2(290.0, 24.0))
 	draw_rect(cb.grow(2.0), Color(0.01, 0.01, 0.02, 0.95))
 	draw_rect(cb, Color(0.17, 0.15, 0.19))
 	var oran: float = clampf(o.can / maxf(o.can_ust, 1.0), 0.0, 1.0)
@@ -174,23 +233,32 @@ func _oyuncu_satiri(t: int, rol: int, x: float, y: float) -> void:
 	for i in range(1, 4):
 		draw_rect(Rect2(cb.position + Vector2(cb.size.x * i / 4.0, 0.0), Vector2(1.0, cb.size.y)), Color(0, 0, 0, 0.45))
 	if not ayakta:
-		_yaz("NAKAVT", cb.position + Vector2(96.0, 12.0), Color("#ff8a6a"), 13)
+		_orta_x("NAKAVT", cb.position.x + cb.size.x * 0.5, cb.position.y + 18.0, Color("#ff8a6a"), 16)
+	else:
+		var cm := "%d / %d" % [int(ceil(o.can)), int(o.can_ust)]
+		draw_string_outline(yazi, Vector2(roundf(cb.position.x + cb.size.x * 0.5 - _en(cm, 16) * 0.5), cb.position.y + 18.0), cm,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0.02, 0.02, 0.04, 0.95))
+		_orta_x(cm, cb.position.x + cb.size.x * 0.5, cb.position.y + 18.0, Color("#fff8e8"), 16)
 	# stamina / mana
 	var ik: float = (o.stamina / maxf(o.stamina_ust, 1.0)) if rol == 0 else (o.mana / maxf(o.mana_ust, 1.0))
-	var ib := Rect2(yer + Vector2(78.0, 17.0), Vector2(250.0, 4.0))
+	var ib := Rect2(yer + Vector2(78.0, 29.0), Vector2(290.0, 10.0))
+	draw_rect(ib.grow(2.0), Color(0.01, 0.01, 0.02, 0.95))
 	draw_rect(ib, Color(0.1, 0.09, 0.12))
 	draw_rect(Rect2(ib.position, Vector2(ib.size.x * clampf(ik, 0.0, 1.0), ib.size.y)), STAMINA if rol == 0 else MANA)
 	# beklemeler
-	var bx := yer.x + 344.0
+	var bx := yer.x + 384.0
 	if rol == 0:
-		_bekleme(Vector2(bx, yer.y), "DASH", o.dash_bekleme, d.dash_bekleme, STAMINA)
-		_bekleme(Vector2(bx + 92.0, yer.y), "TEKME", o.tekme_bekleme, d.tekme_bekleme, STAMINA)
+		# dort dar kutu (ruhun iki kutusuyla ayni toplam en): dash, tekme, blok (R1), kilic dalgasi (L1)
+		_bekleme(Vector2(bx, yer.y + 2.0), "DSH", o.dash_bekleme, d.dash_bekleme, STAMINA, 41.0)
+		_bekleme(Vector2(bx + 45.0, yer.y + 2.0), "TKM", o.tekme_bekleme, d.tekme_bekleme, STAMINA, 41.0)
+		_bekleme(Vector2(bx + 90.0, yer.y + 2.0), "BLK", o.blok_bekleme, d.blok_bekleme, Color("#9ad0ff"), 41.0)
+		_bekleme(Vector2(bx + 135.0, yer.y + 2.0), "DLG", o.dalga_bekleme, d.dalga_bekleme, Color("#c89aff"), 41.0)
 	else:
-		_bekleme(Vector2(bx, yer.y), "ISINLAN", o.isinlanma_bekleme, d.isinlanma_bekleme, MANA)
-		_bekleme(Vector2(bx + 92.0, yer.y), "KALKAN", o.kalkan_bekleme, d.kalkan_bekleme, MANA)
+		_bekleme(Vector2(bx, yer.y + 2.0), "ISINLAN", o.isinlanma_bekleme, d.isinlanma_bekleme, MANA)
+		_bekleme(Vector2(bx + 92.0, yer.y + 2.0), "HEAL", o.heal_bekleme, d.heal_bekleme, Color("#6adf8a"))
 
-func _bekleme(yer: Vector2, ad: String, kalan: float, toplam: float, renk: Color) -> void:
-	var r := Rect2(yer + Vector2(0.0, 1.0), Vector2(84.0, 20.0))
+func _bekleme(yer: Vector2, ad: String, kalan: float, toplam: float, renk: Color, en := 84.0) -> void:
+	var r := Rect2(yer + Vector2(0.0, 1.0), Vector2(en, 20.0))
 	var hazir := kalan <= 0.0
 	draw_rect(r, Color(0.02, 0.02, 0.04, 0.9))
 	if not hazir:
@@ -274,6 +342,9 @@ func _tus_sekli(m: Vector2, ad: String, r: float) -> void:
 			draw_rect(Rect2(m - Vector2(r, r) * 0.55, Vector2(r, r) * 1.1), Color("#ff8ad8"), false, 2.5)
 		"daire":
 			draw_arc(m, r * 0.62, 0.0, TAU, 18, Color("#ff5a4a"), 2.5)
+		"r1", "l1", "l2":
+			draw_rect(Rect2(m - Vector2(r + 2.0, r * 0.6), Vector2(r * 2.0 + 4.0, r * 1.2)), Color("#d8d0c0"), false, 2.0)
+			_orta_x(ad.to_upper(), m.x, m.y + 4.0, Color("#f0e8d8"), 11)
 		"ucgen":
 			var p := PackedVector2Array([m + Vector2(0, -r * 0.7), m + Vector2(r * 0.68, r * 0.5), m + Vector2(-r * 0.68, r * 0.5),
 					m + Vector2(0, -r * 0.7)])
@@ -281,24 +352,28 @@ func _tus_sekli(m: Vector2, ad: String, r: float) -> void:
 
 func _ipuclari(a: float) -> void:
 	var satirlar := [
-		["SOVALYE", [["b", "KOMBO"], ["a", "ZIPLA (havada KARE: DALIS)"], ["daire", "DASH"], ["ucgen", "TEKME"]]],
-		["RUH", [["b", "ALEV TOPU"], ["a", "ISINLAN"], ["daire", "KALKAN (esine)"]]],
+		["SOVALYE", [["b", "KOMBO"], ["a", "ZIPLA (havada KARE: DALIS)"], ["daire", "DASH (sonra KARE: HUCUM)"], ["ucgen", "TEKME"]]],
+		["", [["r1", "BLOK / PARRY"], ["l1", "KILIC DALGASI"], ["", "2 vurustan sonra:"], ["ucgen", "HAVAYA KALDIR"], ["a", "DALIS"]]],
+		["RUH", [["b", "ALEV TOPU"], ["a", "ISINLAN"], ["daire", "HEAL"], ["ucgen", "ESINE HEAL"], ["l2", "BOND ULTI (bar dolunca, iki es de basabilir)"]]],
 	]
-	var r := Rect2(410.0, 978.0, 1100.0, 80.0)
+	var r := Rect2(390.0, 950.0, 1140.0, 110.0)
 	draw_rect(r, Color(0.02, 0.02, 0.04, 0.72 * a))
 	draw_rect(r, Color(Stil.ALTIN, 0.6 * a), false, 1.0)
-	for s in 2:
-		var y := 1006.0 + s * 32.0
-		var x := 432.0
-		x += _yaz(satirlar[s][0], Vector2(x, y), Color(Stil.ALTIN, a), 16) + 22.0
-		if s == 1:
-			x = 432.0 + _en("SOVALYE", 16) + 22.0
+	for s in satirlar.size():
+		var y := 978.0 + s * 32.0
+		var x := 412.0
+		if satirlar[s][0] != "":
+			_yaz(satirlar[s][0], Vector2(x, y), Color(Stil.ALTIN, a), 16)
+		x = 412.0 + _en("SOVALYE", 16) + 22.0
 		for cift in satirlar[s][1]:
+			if cift[0] == "":
+				x += _yaz(cift[1], Vector2(x, y), Color(Stil.ALTIN, a * 0.9), 14) + 14.0
+				continue
 			if a > 0.5:
 				_tus_sekli(Vector2(x + 12.0, y - 6.0), cift[0], 9.0)
 			x += 32.0
 			x += _yaz(cift[1], Vector2(x, y), Color(Stil.KEMIK, a), 15) + 26.0
-	_orta_x("Iki alev topu carpisirsa BUYUK PATLAMA  -  kilicla vurulan top geri seker", 960.0, 970.0, Color(Stil.KEMIK, a * 0.9), 14)
+	_orta_x("Iki alev topu carpisirsa BUYUK PATLAMA  -  kilic ve blok alev topunu geri sektirir  -  hasar yiyen heal kesilir", 960.0, 942.0, Color(Stil.KEMIK, a * 0.9), 14)
 
 # --- ekran hissi: dusuk canda takim kenari kizarir; son vurusta kazanan renginde vurgu ---
 func _kenar() -> void:

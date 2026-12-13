@@ -63,7 +63,7 @@ const SABIT_KAMERA := true
 
 # Donus: [olcek (px/m), kam (dunya pikseli; ekran = izdusum * olcek - kam, sarsinti dahil)]
 static func gorus(oyun) -> Array:
-	if not SABIT_KAMERA:
+	if not SABIT_KAMERA or oyun.kamera_sinemada:      # bond ulti sinematigi: kisa sureli yakin kamera
 		return [oyun.olcek, oyun.kam - oyun.sarsinti]
 	var ol: float = oyun.taban_olcek()
 	var merkez := Vector2(0.0, -oyun.denge.kamera_ust_z * IZ * 0.5)

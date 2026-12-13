@@ -119,6 +119,10 @@ func _ready() -> void:
 		kt.oyun = self
 		kt.yari = t
 		_katmanlar.append(kt)
+		# piksel sprite efekt katmani (yalniz sunum; kosu_efekt.gd). Sahne dugumu yoksa atlanir.
+		var ef := get_node_or_null("Yari%d/Efektler" % t)
+		if ef != null:
+			ef.kur(self, t)
 	_katmanlar[1].kaynak = _katmanlar[0]
 	_arayuz = $Arayuz/Gosterge
 	_arayuz.oyun = self

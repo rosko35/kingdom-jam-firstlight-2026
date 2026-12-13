@@ -11,11 +11,11 @@ var z := 1.0
 var hiz := Vector2.ZERO
 var yaricap := 0.35
 var yas := 0.0
-var sekti := false            # kilicla sektirildi ya da kalkanla deflect edildi
+var sekti := false            # kilicla ya da blokla sektirildi
 var yol := 0.0                # son atis / sekmeden beri gidilen yol (menzil)
 var hasar_carpani := 1.0
 var bitti := false
-var carpismaz := 0.0          # sektirme / deflect sonrasi baska topla carpismama suresi (kalan)
+var carpismaz := 0.0          # sektirme sonrasi baska topla carpismama suresi (kalan)
 var atan := -1                # oyuncular dizisindeki sira (son sahip)
 
 func p() -> Vector2:

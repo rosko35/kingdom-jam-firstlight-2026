@@ -12,12 +12,17 @@ extends RefCounted
 const DT := 1.0 / 60.0
 var o: Node
 var katmanlar: Array = []
+var efektler: Array = []          # piksel efekt katmanlari (kosu_efekt.gd)
 var kirp_m := Vector2(-1, -1)     # kirpimin merkezi (tam ekran pikseli); verilmezse mavi kosucu
 var _bayrak := {}
 
 func _init(p_oyun: Node) -> void:
 	o = p_oyun
 	katmanlar = [o.get_node("Yari0/Karakterler"), o.get_node("Yari1/Karakterler")]
+	for t in 2:
+		var ef := o.get_node_or_null("Yari%d/Efektler" % t)
+		if ef != null:
+			efektler.append(ef)
 
 static func _arg_s(argv: PackedStringArray, ad: String) -> String:
 	var i := argv.find(ad)
@@ -44,6 +49,8 @@ func sar(sure: float, kosul := Callable()) -> bool:
 		o._process(DT)
 		for kt in katmanlar:
 			kt._process(DT)
+		for ef in efektler:
+			ef._process(DT)
 		if kosul.is_valid() and kosul.call():
 			sonuc = true
 			break
@@ -428,6 +435,8 @@ func calis(argv: PackedStringArray) -> void:
 		var p95: float = sureler[int(sureler.size() * 0.95)] / 1000.0 if not sureler.is_empty() else 0.0
 		print("FPS olcumu: ortalama %.1f  (%d kare / %.2f sn)  en uzun kare %.1f ms  p95 %.1f ms  karakter cizimi %.2f / %.2f ms  arayuz %.2f ms" % [
 				kare / gecen, kare, gecen, en_uzun / 1000.0, p95, katmanlar[0].cizim_ms, katmanlar[1].cizim_ms, o._arayuz.cizim_ms])
+		if efektler.size() == 2:
+			print("piksel efekt cizimi %.3f / %.3f ms  oynayan kagitlar %s %s" % [efektler[0].cizim_ms, efektler[1].cizim_ms, str(efektler[0].kullanilan), str(efektler[1].kullanilan)])
 	print("sahne %s  faz %s  t %.2f  v %.1f / %.1f  olum %d / %d  kam %s %s" % [sahne, o.faz, o.zaman,
 			o.kosucular[0].v, o.kosucular[1].v, o.kosucular[0].olum_sayisi, o.kosucular[1].olum_sayisi, o.kam[0], o.kam[1]])
 	for t in 2:

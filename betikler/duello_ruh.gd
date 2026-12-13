@@ -1,7 +1,7 @@
 class_name DuelloRuh
 extends RefCounted
 
-# Duello ruhu (menzilli buyucu): alev topu (Kare), isinlanma (Carpi), kalkan (Daire).
+# Duello ruhu (menzilli buyucu): alev topu (Kare), isinlanma (Carpi), kalkan kendine (Daire), esine (Ucgen).
 # Suzulur ama kolonlardan ve duvarlardan gecemez. Durum makinesi burada; top / kalkan / hasar duello.gd'de.
 
 const DengeT := preload("res://betikler/duello_denge.gd")
@@ -39,7 +39,7 @@ var mana := 100.0
 var mana_ust := 100.0
 var atis_bekleme := 0.0
 var isinlanma_bekleme := 0.0
-var kalkan_bekleme := 0.0
+var heal_bekleme := 0.0
 var isinlanma_nereden := Vector2.ZERO
 var isinlanma_nereye := Vector2.ZERO
 
@@ -140,7 +140,7 @@ func _itme_adimi(dt: float, oyun) -> void:
 func _sayaclar(dt: float, d: DengeT) -> void:
 	atis_bekleme = maxf(0.0, atis_bekleme - dt)
 	isinlanma_bekleme = maxf(0.0, isinlanma_bekleme - dt)
-	kalkan_bekleme = maxf(0.0, kalkan_bekleme - dt)
+	heal_bekleme = maxf(0.0, heal_bekleme - dt)
 	dokunulmaz = maxf(0.0, dokunulmaz - dt)
 	son_hasar_t += dt
 	if ayakta:
@@ -162,6 +162,10 @@ func guncelle(dt: float, cubuk: Vector2, ates_basili: bool, oyun) -> void:
 	var arena: ArenaT = oyun.arena
 	_sayaclar(dt, d)
 	durum_t += dt
+	if ulti_kilit and ayakta:
+		dokunulmaz = maxf(dokunulmaz, 0.05)
+		tampon.clear()
+		return
 	_itme_adimi(dt, oyun)
 	if not ayakta:
 		return
@@ -182,7 +186,7 @@ func guncelle(dt: float, cubuk: Vector2, ates_basili: bool, oyun) -> void:
 			oyun.olay("isinlan_gel", self, {"yon": yon})
 		return
 	var hk := 1.0
-	if durum == "atis" or durum == "kalkan_bas" or durum == "isinlan_gel":
+	if durum == "atis" or durum == "heal_bas" or durum == "isinlan_gel":
 		if durum_t >= durum_sure:
 			_serbest()
 		elif durum != "isinlan_gel":
@@ -198,8 +202,10 @@ func guncelle(dt: float, cubuk: Vector2, ates_basili: bool, oyun) -> void:
 	# --- eylemler ---
 	if tamponda("a", d) and _isinlan(istek, oyun):
 		return
-	if tamponda("daire", d):
-		_kalkan(istek, oyun)
+	if tamponda("ucgen", d):
+		_heal("ucgen", oyun)
+	elif tamponda("daire", d):
+		_heal("daire", oyun)
 	var yeni := tamponda("b", d)
 	if (yeni or ates_basili) and atis_bekleme <= 0.0:
 		if mana < d.top_mana:
@@ -238,29 +244,51 @@ func _isinlan(istek: Vector2, oyun) -> bool:
 	oyun.isinlandi.emit(takim)
 	return true
 
-func _kalkan(istek: Vector2, oyun) -> bool:
+
+# Daire = kendine heal, Ucgen = esine heal (13 Aralik, takim karari). Bekleme ve mana ortak.
+# Es dusmus ya da menzil disindaysa heal cikmaz, bir sey harcanmaz ("es_uzak" olayi).
+func _heal(ad: String, oyun) -> bool:
 	var d: DengeT = oyun.denge
-	if kalkan_bekleme > 0.0:
+	if heal_bekleme > 0.0:
 		return false
-	if mana < d.kalkan_mana:
-		return _mana_yok("daire", oyun)
-	tuket("daire")
-	mana -= d.kalkan_mana
-	kalkan_bekleme = d.kalkan_bekleme
-	# Hedef: cubuk varsa cubuk yonu, yoksa bakis yonu kendi sovalyesini gosteriyorsa sovalye; degilse kendisi.
 	var hedef = self
-	var s = oyun.sovalyeler[takim]
-	if s.ayakta:
-		var f: Vector2 = s.p() - p()
-		var bakis := istek.normalized() if istek.length() > 0.1 else yon
-		if f.length() <= d.kalkan_sovalye_menzili and f.length() > 0.01 \
-				and absf(bakis.angle_to(f)) <= deg_to_rad(d.kalkan_sovalye_acisi):
-			hedef = s
-	durum = "kalkan_bas"
+	if ad == "ucgen":
+		var s = oyun.sovalyeler[takim]
+		if not s.ayakta or s.p().distance_to(p()) > d.heal_menzili:
+			tuket(ad)
+			oyun.olay("es_uzak", self, {})
+			return false
+		hedef = s
+	if mana < d.heal_mana:
+		return _mana_yok(ad, oyun)
+	tuket(ad)
+	mana -= d.heal_mana
+	heal_bekleme = d.heal_bekleme
+	durum = "heal_bas"
 	durum_t = 0.0
-	durum_sure = d.kalkan_pozu
-	oyun.kalkan_ekle(self, hedef)
+	durum_sure = d.heal_pozu
+	if hedef != self and hedef.p().distance_to(p()) > 0.1:
+		yon = (hedef.p() - p()).normalized()
+	oyun.heal_ekle(self, hedef)
 	return true
+
+# --- bond ulti: animasyon boyunca kilitli ve dokunulmaz (duello.gd yonetir) ---
+var ulti_kilit := false
+
+func ulti_kilitle(yeni_durum: String) -> void:
+	ulti_kilit = true
+	durum = yeni_durum
+	durum_t = 0.0
+	durum_sure = 0.0
+	sendeleme = 0.0
+	itme_kalan = 0.0
+	tampon.clear()
+
+func ulti_coz() -> void:
+	ulti_kilit = false
+	if ayakta and durum.begins_with("ulti"):
+		durum = "bekle"
+		durum_t = 0.0
 
 func _ates(istek: Vector2, oyun) -> void:
 	var d: DengeT = oyun.denge

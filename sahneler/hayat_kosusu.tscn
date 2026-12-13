@@ -1,10 +1,11 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://betikler/hayat_kosusu.gd" id="1"]
 [ext_resource type="Resource" path="res://betikler/kosu_denge.tres" id="2"]
 [ext_resource type="Shader" path="res://efektler/kosu.gdshader" id="3"]
 [ext_resource type="Script" path="res://betikler/kosu_katmani.gd" id="4"]
 [ext_resource type="Script" path="res://betikler/kosu_arayuz.gd" id="5"]
+[ext_resource type="Script" path="res://betikler/kosu_efekt.gd" id="6"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_zemin0"]
 shader = ExtResource("3")
@@ -42,6 +43,9 @@ mouse_filter = 2
 [node name="Karakterler" type="Node2D" parent="Yari0"]
 script = ExtResource("4")
 
+[node name="Efektler" type="Node2D" parent="Yari0"]
+script = ExtResource("6")
+
 [node name="Yari1" type="Control" parent="."]
 clip_contents = true
 layout_mode = 3
@@ -53,6 +57,9 @@ mouse_filter = 2
 
 [node name="Karakterler" type="Node2D" parent="Yari1"]
 script = ExtResource("4")
+
+[node name="Efektler" type="Node2D" parent="Yari1"]
+script = ExtResource("6")
 
 [node name="Arayuz" type="CanvasLayer" parent="."]
 
