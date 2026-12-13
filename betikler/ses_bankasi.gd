@@ -167,6 +167,11 @@ const SESLER := {
 	&"tatil_hediye": [preload("res://sesler/tatil_hediye.mp3")],
 	&"tatil_muzik": [preload("res://sesler/tatil_muzik.mp3")],  # dongu (~187 sn)
 	&"tatil_dalga": [preload("res://sesler/tatil_dalga.mp3")],  # deniz ortami, 40 sn kesintisiz dongu
+	&"menu_lobi_muzik": [preload("res://sesler/menu_lobi_muzik.mp3")],      # lobi / ana menu muzigi, dongu (~313 sn)
+	&"menu_yukleme_muzik": [preload("res://sesler/menu_yukleme_muzik.mp3")], # yukleme / ogretici ekrani muzigi, dongu (~128 sn)
+	&"menu_gezinme": [preload("res://sesler/menu_gezinme.mp3")],
+	&"menu_onay": [preload("res://sesler/menu_onay.mp3")],
+	&"menu_geri": [preload("res://sesler/menu_geri.mp3")],
 }
 
 ## Ses basina duzey ayari (dB). Dosyalar degistirilmeden sesleri dengelemek icin.
@@ -299,6 +304,11 @@ const SES_DB := {
 	&"tatil_hediye": -7.0,
 	&"tatil_muzik": -17.0,  # kosu_muzik ile ayni etkin seviye
 	&"tatil_dalga": -12.0,  # muzigin altinda, hafif
+	&"menu_lobi_muzik": -7.0,
+	&"menu_yukleme_muzik": -7.0,
+	&"menu_gezinme": 0.0,
+	&"menu_onay": 0.0,
+	&"menu_geri": 0.0,
 }
 
 ## Efekt bus'u yerine kendi bus'unda calan sesler (seritten bagimsiz).
@@ -310,6 +320,8 @@ const SES_BUS := {
 	&"kosu_muzik": &"Muzik",
 	&"duello_muzik": &"Muzik",
 	&"tatil_muzik": &"Muzik",
+	&"menu_lobi_muzik": &"Muzik",
+	&"menu_yukleme_muzik": &"Muzik",
 }
 
 ## Perdesi oynatilmayan seslerin (dongu ve tur akisi sesleri) listesi.
@@ -323,6 +335,7 @@ const SABIT_PERDE := [
 	&"savas_yukleniyor", &"savas_duello_basladi", &"savas_son_vurus", &"savas_olay_uyari",
 	&"dans_mukemmel", &"dans_iyi", &"dans_kacti", &"dans_yanlis", &"dans_tutma", &"dans_carpan", &"dans_bag_basladi", &"dans_figur", &"dans_asama", &"dans_figur_bozuldu", &"dans_final_bozuldu", &"dans_muzik",
 	&"kosu_muzik", &"kosu_kapi", &"duello_muzik", &"tatil_muzik", &"tatil_dalga",
+	&"menu_lobi_muzik", &"menu_yukleme_muzik", &"menu_gezinme", &"menu_onay", &"menu_geri",
 ]
 
 

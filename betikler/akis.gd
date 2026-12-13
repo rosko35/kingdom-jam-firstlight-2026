@@ -68,6 +68,10 @@ func _ready() -> void:
 	_ipucu.visible = false
 	_ipucu.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	katman.add_child(_ipucu)
+	# Lobi ve yukleme ekrani sesleri (Emirhan): kalici, sahne degisince kendisi gecer
+	var menu_ses := MenuSesYonetici.new()
+	menu_ses.name = "MenuSes"
+	add_child(menu_ses)
 	for i in 4:
 		_girdiler.append(Girdi.new(i, i))
 	var argv := OS.get_cmdline_user_args()

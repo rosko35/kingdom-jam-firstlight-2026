@@ -119,6 +119,9 @@
 | Muzik | duello_muzik.mp3 | Pixabay (331music fantasy adventure trailer) | Pixabay Lisansi |
 | Ses | zafer_galibiyet.mp3 | Pixabay (eaglaxle gaming victory) | Pixabay Lisansi |
 | Muzik | tatil_muzik.mp3 | Pixabay (deltax music vice city vibes) | Pixabay Lisansi |
+| Muzik | menu_lobi_muzik.mp3 (lobi / ana menu, Pixabay: onetent pads with flute) | Pixabay | Pixabay Lisansi |
+| Muzik | menu_yukleme_muzik.mp3 (yukleme ekrani, Pixabay: nojisuma light blocking) | Pixabay | Pixabay Lisansi |
+| Ses efekti | menu_gezinme.mp3 (Pixabay: aceeldon click button), menu_onay.mp3 (Pixabay: joe_bou_khalil micro transient balloon burst), menu_geri.mp3 (Pixabay: forwhateverreason bassy selection ui); kesildi, seviyesi ayarlandi | Pixabay | Pixabay Lisansi |
 | Ses | tatil_dalga.mp3 | Pixabay (stereogenicstudio beach 02; 40 sn dongu) | Pixabay Lisansi |
 | Ses | tatil_altin.mp3 | Pixabay (freesound_community coin pickup) | Pixabay Lisansi |
 | Ses | tatil_altin_ver.mp3 | Pixabay (koiroylers get coin) | Pixabay Lisansi |
