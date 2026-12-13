@@ -64,6 +64,7 @@ func _kapandi_acik(t: int, sira: int) -> bool:
 	return int(floor(gecen * KAPANDI_HZ * 2.0)) % 2 == 0
 
 func _yaz(metin: String, yer: Vector2, c: Color, boy := 16) -> void:
+	draw_string_outline(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 4, Color(0.02, 0.02, 0.04, 0.85 * c.a))   # seffaf HUD: ince koyu kontur
 	draw_string(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
 
 # Dugme adi oyuncunun kol tipine gore (13 Aralik, Emre): ixler = oyuncu siralari (0 mavi sovalye, 1 mavi ruh,
@@ -79,6 +80,13 @@ func _tus(ad: String, ixler: Array) -> String:
 		if not adlar.has(s):
 			adlar.append(s)
 	return "/".join(adlar)
+
+# --- beceri karolari (13 Aralik, Emre): MMORPG tarzi ikon karosu, altinda oyuncunun kol tipine gore dugme adi ---
+var ipuclari_goster := false                   # yazili tus ipuclari kapali (true = eski alt satirlar)
+func _beceri_karosu(x: float, y: float, ikon_ad: String, tus: String, ix: int, kalan: float, toplam: float, tr: Color, etkin := true) -> void:
+	var oran := clampf(kalan / maxf(toplam, 0.001), 0.0, 1.0)
+	SkillKaro.ciz(self, Vector2(x, y), 48.0, ikon_ad, oran, maxf(kalan, 0.0), tr.lerp(Color.WHITE, 0.35), yazi, etkin)
+	_orta_x(_tus(tus, [ix]), x + 24.0, y + 66.0, Color("#e8ded4") if etkin else Color("#8a8090"), 14)
 
 func _orta_x(metin: String, x: float, y: float, c: Color, boy := 16) -> void:
 	var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
@@ -97,11 +105,11 @@ func _draw() -> void:
 		var n := int(ceil(oyun.geri_sayim))
 		Stil.gotik_orta(self, str(n) if n > 0 else "BASLA", 960.0, YERLESIM["geri_sayim_y"] + 8.0, Color("#d8c4ff"), 120, 12)
 		Stil.susleme(self, 960.0, YERLESIM["geri_sayim_y"] + 48.0, Color("#b49ad0", 0.85), 6, 18)
-	elif oyun.durum == "oyun" and oyun.oyun_zamani < 5.0:
+	elif ipuclari_goster and oyun.durum == "oyun" and oyun.oyun_zamani < 5.0:
 		_ipuclari()
 	elif oyun.durum == "sonuc":
 		_sonuc()
-	if oyun.duraklatildi:
+	if oyun.duraklatildi and not oyun.has_node("DuraklatmaMenusu"):     # secenekli menu varsa o cizer
 		Stil.panel(self, YERLESIM["duraklat"], Color("#9a84c8"), 18, Color(0, 0, 0, 0.85))
 		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 518.0, Color("#d8c4ff"), 56, 0)
 		_orta_x("%s ile devam" % _tus("options", [0, 1, 2, 3]), 960.0, 560.0, Color("#9a8fa8"), 18)
@@ -115,8 +123,8 @@ func _panel(t: int) -> void:
 	var sol: float = x0 + YERLESIM["panel_sol"]
 	var pr: Rect2 = YERLESIM["panel"]
 	var pr2 := Rect2(x0 + pr.position.x, pr.position.y, pr.size.x, pr.size.y)
-	Stil.panel(self, pr2, c.darkened(0.15), 18, Color(0, 0, 0, 0.62))
-	Stil.ust_susleme(self, pr2, c, 18, "†")
+	# seffaf HUD (13 Aralik, Emre): panel zemini ve cercevesi yok
+	#Stil.ust_susleme(self, pr2, c, 18, "†")
 	Stil.gotik_yaz(self, "%s TAKIM" % oyun._ad(t), Vector2(sol, YERLESIM["ad_y"] + 4.0), c.lerp(Color.WHITE, 0.1), 32, 3)
 	# muhur sayaci: [x] kirik, [ ] saglam; kapanan yuva 1,2 sn kirmizi [!]. Iki yarida da ayni x:
 	# en genis takim adinin sonu + bosluk (sabit +220 KIRMIZI adina cok dar kaliyordu).
@@ -139,10 +147,17 @@ func _panel(t: int) -> void:
 	var ab: int = YERLESIM["alt_boy"]
 	var kalkan: String = "hazir" if s.kalkan_bekleme <= 0.0 else "%.1f sn" % s.kalkan_bekleme
 	var kiv: String = "hazir" if r.kivilcim_bekleme <= 0.0 else "%.1f sn" % r.kivilcim_bekleme
-	_yaz("kalkan %s" % kalkan, Vector2(sol, ay),
-			Color("#e8ded4") if s.kalkan_bekleme <= 0.0 else Color("#8a8090"), ab)
-	_yaz("kivilcim %s" % kiv, Vector2(sol + YERLESIM["kivilcim_x"], ay),
-			Color("#ffe08a") if r.kivilcim_bekleme <= 0.0 else Color("#8a8090"), ab)
+	if ipuclari_goster:                        # eski yazili beklemeler
+		_yaz("kalkan %s" % kalkan, Vector2(sol, ay),
+				Color("#e8ded4") if s.kalkan_bekleme <= 0.0 else Color("#8a8090"), ab)
+		_yaz("kivilcim %s" % kiv, Vector2(sol + YERLESIM["kivilcim_x"], ay),
+				Color("#ffe08a") if r.kivilcim_bekleme <= 0.0 else Color("#8a8090"), ab)
+	elif oyun.durum == "oyun":
+		# yarinin sol altinda: sovalye kalkan darbesi (blok ikonu), ruh sahte kivilcim (alev topu ikonu)
+		var ktr: Color = Figur.TAKIM_RENGI[t]
+		var kx := YARI_EN * t + 36.0
+		_beceri_karosu(kx, 984.0, "blok", "kare", t * 2, s.kalkan_bekleme, oyun.denge.kalkan_beklemesi, ktr)
+		_beceri_karosu(kx + 56.0, 984.0, "alev_topu", "carpi", t * 2 + 1, r.kivilcim_bekleme, oyun.denge.kivilcim_beklemesi, ktr)
 	_yaz("isik %.1f m" % r.yaricap, Vector2(sol + YERLESIM["isik_x"], ay), Color("#a8b4c8"), ab)
 	# ruh nerede / rakip ruh burada
 	var uyari := ""
@@ -171,7 +186,7 @@ func _sure() -> void:
 	var k: float = oyun.kalan_sure()
 	var metin := "%d:%02d" % [int(k) / 60, int(k) % 60]
 	var sr: Rect2 = YERLESIM["sure"]
-	Stil.panel(self, sr, Color("#8a74b0"), 14, Color(0, 0, 0, 0.85))
+	# seffaf HUD: sure kutusunun zemini yok
 	_orta_x(metin, 960.0, YERLESIM["sure_y"], Color("#ff8a6a") if k < 15.0 else Color("#e8ded4"), YERLESIM["sure_boy"])
 
 func _ipuclari() -> void:

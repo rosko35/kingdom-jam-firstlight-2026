@@ -1,0 +1,29 @@
+ANA MENU VE AYARLAR - ASEPRITE + PNG SHEET (A Bond Beyond Death / First Light)
+==============================================================================
+Her parca: .aseprite (katmanli, etiketli animasyon) + _sheet.png (en fazla 8 sutun) + .json (kare boyu,
+kare sayisi, sutun/satir, kare_ms, etiketler, katmanlar). Kareler oyundaki cizim koduyla (Godot) birebir
+cekildi; saydamlik siyah + beyaz zemin farkindan cikarildi (parilti ve golgeler yari saydam kalir).
+Katmanlar: govde (cerceve, zemin, parilti, elmaslar) ve yazi (ayri; kapatip bos buton kullanilabilir).
+
+1_ana_menu_butonlari/  menu_buton_oyuna_basla / _ayarlar / _cikis   (kare 506x115, 50 ms = 20 kare/sn)
+   normal (1) | parilti_giris (12: imlec gelir, altin parlar, isik seridi gecer, %4 buyur)
+   parilti_dongu (20: secili kaldikca 1 sn'lik dikissiz dongu, elmaslar nabiz atar)
+   basilma (5: kucukce iceri basar) | parilti_cikis (4)
+2_ayarlar_sekmeleri/   sekme_ses / _goruntu / _kontroller, alt_sekme_dualsense / _klavye, buton_geri
+   normal | secili (acik sekme) | parilti_giris (12) | parilti_cikis (4)
+3_kaydirici_ve_seciciler/  kaydirici_ses: normal (%80) | dolum (%0 -> %100, 21 kare) | odak_giris
+   secici_ekran: tam_ekran | pencere | odak_giris      secici_titresim: acik | kapali | odak_giris
+4_ayarlar_paneli/  ayarlar_paneli: her sekme bir kare (ses, goruntu, kontroller_dualsense, kontroller_klavye)
+   katmanlar: panel (cerceve, baslik, yazilar, kontrol tablosu) + denetimler (sekmeler, kaydiricilar, Geri).
+   Arkadaki %55 siyah karartma dahil degil. json'daki ekran_konumu_sol_ust: 1920x1080 ekrandaki yeri.
+5_oyun_adi_ve_logo/  oyun_adi: "A Bond Beyond Death" (Grenze Gotisch, butonlarla ayni yazi), 4 sn isik nabzi,
+   24 kare; ekranin tam ortasina gelir (json'da konum).
+   first_light_logo: gotik fener + titreyen ruh alevi + "First Light", 8 kare x 110 ms.
+   katmanlar: isik (hale), alev (cam + alev), fener (altin govde), yazi. Sag alt koseye konur.
+6_arkaplan/  menu_arkaplan_hareketli.aseprite: 1920x1080, 12 kare/sn, 288 kare = 24 sn dikissiz dongu.
+   Boyut yuzunden Indexed (256 renk) kaydedildi; gorunus RGB ile ayni (ortalama fark ~1/255).
+   Aseprite'ta acmak biraz surebilir (~600 MB bellek). PNG sheet yok (288 tam ekran kare tek resme sigmaz).
+   menu_arkaplan_sabit.png: ilk kare, tam renk. menu_arkaplan_oyundaki_video.ogv: oyunda donen video (15 fps).
+
+Fontlar: Grenze Gotisch (SIL OFL, repoda arayuz/yazi/, CREDITS'te). Fener logosu ve butonlar bizim cizimimiz,
+dis asset yok. Taslak yapay zekayla uretildi (Claude); Kaan Aseprite'ta duzenleyebilir.

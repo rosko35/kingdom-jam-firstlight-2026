@@ -1,0 +1,36 @@
+{
+ "dosya": "ayarlar_paneli_sheet.png",
+ "kare_en": 1169,
+ "kare_boy": 798,
+ "kare_sayisi": 4,
+ "sutun": 4,
+ "satir": 1,
+ "kare_ms": 500,
+ "katmanlar": [
+  "panel",
+  "denetimler"
+ ],
+ "etiketler": {
+  "ses": [
+   0,
+   0
+  ],
+  "goruntu": [
+   1,
+   1
+  ],
+  "kontroller_dualsense": [
+   2,
+   2
+  ],
+  "kontroller_klavye": [
+   3,
+   3
+  ]
+ },
+ "ekran_konumu_sol_ust": [
+  376,
+  137
+ ],
+ "not": "ekran_konumu_sol_ust: panelin 1920x1080 ekrandaki yeri. Karartma (siyah %55) dahil degil."
+}

@@ -38,6 +38,8 @@ func _draw() -> void:
 	_ilerleme()
 	_koseler()
 	_bildirimler()
+	if oyun.faz != "sonuc":
+		_karolar()
 	if oyun.faz == "geri_sayim":
 		var n := int(ceil(oyun.geri_sayim))
 		for t in 2:
@@ -51,7 +53,8 @@ func _draw() -> void:
 			Stil.gotik_orta(self, "KOS!", 480.0 + 960.0 * t, 570.0, c, 112, 12)
 	if oyun.faz == "sonuc":
 		_sonuc()
-	if oyun.duraklatildi:
+	# secenekli duraklatma menusu varsa (DuraklatmaMenusu) kendi yazimizi ve karartmayi cizme
+	if oyun.duraklatildi and not oyun.has_node("DuraklatmaMenusu"):
 		draw_rect(Rect2(0, 0, 1920, 1080), Color(0, 0, 0, 0.45))
 		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 524.0, Color.WHITE, 64, 10)
 		Stil.susleme(self, 960.0, 550.0, Color(Stil.ALTIN, 0.7), 8, 14)
@@ -80,8 +83,8 @@ func _roller(t: int) -> void:
 
 func _ilerleme() -> void:
 	var p: KosuParkur = oyun.parkur
-	draw_rect(CUBUK.grow(4.0), Color(0, 0, 0, 0.7))
-	draw_rect(CUBUK, Color("#22202e"))
+	# seffaf HUD (13 Aralik, Emre): koyu zemin yok; cubugun bos kismi yari saydam
+	draw_rect(CUBUK, Color(0, 0, 0, 0.35))
 	for j in range(1, p.cpler.size()):
 		var k: Dictionary = p.kayalar[p.cpler[j]]
 		var x := CUBUK.position.x + CUBUK.size.x * p.ilerleme((float(k["v0"]) + float(k["v1"])) * 0.5)
@@ -111,8 +114,10 @@ func _koseler() -> void:
 		var satir2 := "%s %.1f sn   olum %d" % ["BITTI" if k.bitirdi else "", sure, k.olum_sayisi]
 		var en := 250.0
 		var sol := 16.0 if t == 0 else 1920.0 - 16.0 - en
-		Stil.panel(self, Rect2(sol - 6.0, 8.0, en + 12.0, 52.0), c.darkened(0.2), 14, Color(0, 0, 0, 0.6))
+		# seffaf HUD: kutu ve cerceve yok, yazi ince koyu konturla
+		draw_string_outline(yazi, Vector2(sol, 28.0), satir1, HORIZONTAL_ALIGNMENT_LEFT, en, 17, 5, Color(0, 0, 0, 0.85))
 		draw_string(yazi, Vector2(sol, 28.0), satir1, HORIZONTAL_ALIGNMENT_LEFT, en, 17, c)
+		draw_string_outline(yazi, Vector2(sol, 51.0), satir2.strip_edges(), HORIZONTAL_ALIGNMENT_LEFT, en, 16, 5, Color(0, 0, 0, 0.85))
 		draw_string(yazi, Vector2(sol, 51.0), satir2.strip_edges(), HORIZONTAL_ALIGNMENT_LEFT, en, 16,
 				Color("#ffb0a0") if k.olum_sayisi > 0 else Color("#d8dce8"))
 
@@ -171,3 +176,48 @@ func _yeniden_notu(p: Vector2) -> void:
 		x = p.x - yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x * 0.5
 	draw_string_outline(yazi, Vector2(x, p.y), metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, Color(0, 0, 0, SOLUK.a * 0.85))
 	draw_string(yazi, Vector2(x, p.y), metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, SOLUK)
+
+# --- Beceri karolari (13 Aralik, Emre: MMORPG beceri cubugu tarzi; yazili ipuclarinin yerine) ---
+# Yari basina alt kenarda: SOL altta kosucunun atilmasi (dash), SAG altta o yarida bulunan sovalye
+# ruhunun iki karosu: ruh hamlesi (isinlanma) ve yardim (blok). Ruh yari degistirince karolari da gecer.
+# Karonun altinda o oyuncunun kol tipine gore tus ikonu. Cerceve takim renginde. Yalniz gosterge.
+const KARO_BOY := 44.0
+const KARO_ARA := 10.0
+const KARO_KENAR := 18.0
+const KARO_TUS := 26
+
+func _karolar() -> void:
+	var kat = oyun.get_node_or_null("Yari0/Karakterler")
+	if kat == null:
+		return
+	var d = oyun.denge
+	var y := 1080.0 - KARO_KENAR - KARO_TUS - 6.0 - KARO_BOY
+	for s in 2:
+		var x0 := 960.0 * s
+		# kosucu: atilma
+		var k = oyun.kosucular[s]
+		_karo(kat, Vector2(x0 + KARO_KENAR, y), "dash", k.atilma_bekleme, d.atilma_beklemesi, s, s * 2 + 1, "kare", true)
+		# bu yaridaki sovalye ruhlari (sagdan sola)
+		var x := x0 + 960.0 - KARO_KENAR - KARO_BOY
+		for t in 2:
+			var tc = oyun.tuzakcilar[t]
+			if tc.oda != s:
+				continue
+			var rakipte: bool = tc.rakip_kopruda()
+			_karo(kat, Vector2(x, y), "blok", tc.yardim_bekleme, d.yardim_beklemesi, t, t * 2, "kare", not rakipte)
+			x -= KARO_BOY + KARO_ARA
+			_karo(kat, Vector2(x, y), "isinlanma", tc.hamle_bekleme, d.hamle_beklemesi, t, t * 2, "kare", rakipte)
+			x -= KARO_BOY + KARO_ARA * 2.5
+
+func _karo(kat, p: Vector2, ad: String, kalan: float, toplam: float, takim: int, yuva: int, tus: String, etkin: bool) -> void:
+	var c: Color = Figur.TAKIM_RENGI[takim].lerp(Color.WHITE, 0.2)
+	c.a = 0.9 if etkin else 0.4
+	SkillKaro.ciz(self, p, KARO_BOY, ad, kalan / maxf(toplam, 0.01) if kalan > 0.0 else 0.0, kalan, c, yazi, etkin)
+	var tip: String = kat.kol_tip[yuva]
+	var dk: Texture2D = kat.tus_doku(tip, tus, KARO_TUS)
+	if dk != null:
+		var tr: Color = kat.tus_rengi(tip, tus)
+		tr.a = 1.0 if etkin else 0.4
+		var m := Vector2(p.x + KARO_BOY * 0.5, p.y + KARO_BOY + 6.0 + KARO_TUS * 0.5).round()
+		draw_circle(m, KARO_TUS * 0.5 + 1.0, Color(0.05, 0.06, 0.1, 0.9 * tr.a))
+		draw_texture(dk, m - Vector2(KARO_TUS, KARO_TUS) * 0.5, tr)

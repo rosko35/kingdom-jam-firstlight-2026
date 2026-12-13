@@ -625,7 +625,11 @@ func _yazilari_ciz_v() -> void:
 		draw_string(v_yazi_kalin, yer, yz["metin"], HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
 
 # Ilk 5 sn tus ipuclari: her karakterin ustunde
+# 13 Aralik (Emre): yazili ipuclari kapali (yalniz cizim; denge alanlari ve ipucu suresi ayni). true = eski hal.
+const YAZILI_IPUCU := false
 func _ipuclari_v() -> void:
+	if not YAZILI_IPUCU:
+		return
 	var a: float = oyun.ipucu_orani()
 	if a <= 0.0:
 		return

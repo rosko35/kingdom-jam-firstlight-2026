@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="KINGDOMJAM"
-run/main_scene="res://sahneler/alev_diyari.tscn"
+run/main_scene="res://sahneler/kol_menusu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 

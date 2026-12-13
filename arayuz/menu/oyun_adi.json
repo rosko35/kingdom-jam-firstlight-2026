@@ -1,0 +1,23 @@
+{
+ "dosya": "oyun_adi_sheet.png",
+ "kare_en": 869,
+ "kare_boy": 116,
+ "kare_sayisi": 24,
+ "sutun": 8,
+ "satir": 3,
+ "kare_ms": 167,
+ "katmanlar": [
+  "baslik"
+ ],
+ "etiketler": {
+  "nabiz": [
+   0,
+   23
+  ]
+ },
+ "ekran_konumu_sol_ust": [
+  526,
+  498
+ ],
+ "not": "ekran_konumu_sol_ust: 1920x1080 ekranda yazinin yeri (ortada)."
+}

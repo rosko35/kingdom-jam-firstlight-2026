@@ -36,6 +36,7 @@ func kur(o: Node) -> void:
 # --- kol tipine gore dugme ikonlari (13 Aralik, Emre): her oyuncu kendi kolunun (PS / Xbox) ikonunu gorur ---
 const IKON_ADI := {"a": "carpi", "b": "kare", "daire": "daire", "ucgen": "ucgen", "r1": "r1", "l1": "l1", "l2": "l2", "options": "options"}
 const PS_RENK := {"carpi": Color("#6aa8ff"), "kare": Color("#ff8ad8"), "daire": Color("#ff5a4a"), "ucgen": Color("#5ae08a")}
+var ipuclari_goster := false                   # 13 Aralik, Emre: yazili tus ipuclari kapali (true = eski alt satirlar)
 var _tipler := ["ps", "ps", "ps", "ps"]         # oyuncu sirasi -> "ps" / "xbox" (saniyede bir yenilenir)
 var _tip_t := -99.0
 var _ikonlar: Array = []                       # bu karede basilacak ikonlar: [doku, Rect2, renk]
@@ -144,6 +145,7 @@ func _process(_dt: float) -> void:
 	queue_redraw()
 
 func _yaz(metin: String, yer: Vector2, c: Color, boy := 16) -> float:
+	draw_string_outline(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 4, Color(0.02, 0.02, 0.04, 0.85 * c.a))   # seffaf HUD: ince koyu kontur
 	draw_string(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
 	return yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 
@@ -162,6 +164,9 @@ func _draw() -> void:
 	if _sinema < 0.2:                    # sinematikte HUD panelleri cekilir
 		for t in 2:
 			_panel(t)
+		if oyun.faz != "sonuc":
+			for t in 2:
+				_beceri_cubugu(t)
 		_orta_ust()
 	match oyun.faz:
 		"geri_sayim":
@@ -185,13 +190,13 @@ func _draw() -> void:
 		var c2 := Color("#ff3a2a").lerp(Color.WHITE, 0.5 + 0.5 * sin(_ani_t * 26.0))
 		Stil.gotik_orta(self, "Ani Ölüm", 960.0, 420.0, Color(c2, a2), 120, 12)
 		_orta_x("ILK ISABET KAZANIR", 960.0, 470.0, Color(Stil.KEMIK, a2), 22)
-	if _sinema >= 0.2:
+	if _sinema >= 0.2 or not ipuclari_goster:
 		pass
 	elif oyun.faz == "raunt" and oyun.raunt_no == 1 and oyun.raunt_t < 5.0 and not oyun.ani_olum:
 		_ipuclari(clampf((5.0 - oyun.raunt_t) * 2.0, 0.0, 1.0))
 	elif oyun.faz == "geri_sayim" and oyun.raunt_no == 1:
 		_ipuclari(1.0)
-	if oyun.duraklatildi:
+	if oyun.duraklatildi and not oyun.has_node("DuraklatmaMenusu"):     # secenekli menu varsa o cizer
 		draw_rect(Rect2(0, 0, 1920, 1080), Color(0.01, 0.01, 0.03, 0.55))
 		var r := Rect2(660, 440, 600, 170)
 		Stil.panel(self, r, Stil.ALTIN, 18)
@@ -236,7 +241,7 @@ func _panel(t: int) -> void:
 	var x0 := 24.0 if t == 0 else 1920.0 - 24.0 - PANEL_EN
 	var r := Rect2(x0, 18.0, PANEL_EN, PANEL_BOY)
 	var tr: Color = TAKIM[t]
-	Stil.panel(self, r, Color(tr, 0.9), 14, Color(0.035, 0.028, 0.045, 0.78), false)
+	# seffaf HUD (13 Aralik, Emre): panel zemini ve cercevesi yok; yalniz barlar ve yazilar
 	# baslik ve raunt taslari
 	Stil.gotik_yaz(self, Stil.takim_adi(t), Vector2(x0 + 22.0, 58.0), tr.lerp(Color.WHITE, 0.25), 34, 4)
 	var hedef: int = oyun.denge.kazanma_raunt
@@ -263,9 +268,8 @@ func _panel(t: int) -> void:
 	var hazir: bool = oyun.ulti_hazir(t)
 	var nb := 0.5 + 0.5 * sin(oyun.gercek_t * 9.0)
 	_yaz("BOND ULTI", Vector2(x0 + 22.0, 186.0), Stil.ALTIN if hazir else Stil.SOLUK.lerp(Color.WHITE, 0.35), 15)
-	draw_rect(ub.grow(2.0), Color(0.02, 0.02, 0.04, 0.9))
-	draw_rect(ub, Color(0.12, 0.10, 0.14))
-	var uc := tr.lerp(Stil.ALTIN, 0.55)
+	draw_rect(ub, Color(0, 0, 0, 0.35))
+	var uc := Color(tr.lerp(Stil.ALTIN, 0.55), 0.88)
 	if hazir:
 		uc = Stil.ALTIN.lerp(Color.WHITE, nb * 0.7)
 		draw_rect(ub.grow(3.0 + nb * 3.0), Color(Stil.ALTIN, 0.35 + 0.5 * nb), false, 3.0)
@@ -296,9 +300,8 @@ func _oyuncu_satiri(t: int, rol: int, x: float, y: float) -> void:
 	_yaz("SOVALYE" if rol == 0 else "RUH", yer + Vector2(0.0, 18.0), Stil.KEMIK if ayakta else Stil.SOLUK, 14)
 	_yaz("STAMINA" if rol == 0 else "MANA", yer + Vector2(0.0, 37.0), Color(STAMINA if rol == 0 else MANA, 0.85), 11)
 	# can
-	var cb := Rect2(yer + Vector2(78.0, 0.0), Vector2(290.0, 24.0))
-	draw_rect(cb.grow(2.0), Color(0.01, 0.01, 0.02, 0.95))
-	draw_rect(cb, Color(0.17, 0.15, 0.19))
+	var cb := Rect2(yer + Vector2(78.0, 0.0), Vector2(478.0, 24.0))
+	draw_rect(cb, Color(0, 0, 0, 0.35))
 	var oran: float = clampf(o.can / maxf(o.can_ust, 1.0), 0.0, 1.0)
 	var iz: float = clampf(_iz[ix] / maxf(o.can_ust, 1.0), 0.0, 1.0)
 	if iz > oran:
@@ -306,7 +309,7 @@ func _oyuncu_satiri(t: int, rol: int, x: float, y: float) -> void:
 	var cc := tr.lerp(Color.WHITE, 0.12)
 	if ayakta and oran < 0.25 and fmod(oyun.gercek_t, 0.3) < 0.15:
 		cc = Color("#ff3a2a")
-	draw_rect(Rect2(cb.position, Vector2(cb.size.x * oran, cb.size.y)), cc)
+	draw_rect(Rect2(cb.position, Vector2(cb.size.x * oran, cb.size.y)), Color(cc, 0.88))
 	draw_rect(Rect2(cb.position, Vector2(cb.size.x * oran, 3.0)), Color(1, 1, 1, 0.28))
 	for i in range(1, 4):
 		draw_rect(Rect2(cb.position + Vector2(cb.size.x * i / 4.0, 0.0), Vector2(1.0, cb.size.y)), Color(0, 0, 0, 0.45))
@@ -319,41 +322,47 @@ func _oyuncu_satiri(t: int, rol: int, x: float, y: float) -> void:
 		_orta_x(cm, cb.position.x + cb.size.x * 0.5, cb.position.y + 18.0, Color("#fff8e8"), 16)
 	# stamina / mana
 	var ik: float = (o.stamina / maxf(o.stamina_ust, 1.0)) if rol == 0 else (o.mana / maxf(o.mana_ust, 1.0))
-	var ib := Rect2(yer + Vector2(78.0, 29.0), Vector2(290.0, 10.0))
-	draw_rect(ib.grow(2.0), Color(0.01, 0.01, 0.02, 0.95))
-	draw_rect(ib, Color(0.1, 0.09, 0.12))
-	draw_rect(Rect2(ib.position, Vector2(ib.size.x * clampf(ik, 0.0, 1.0), ib.size.y)), STAMINA if rol == 0 else MANA)
-	# beklemeler
-	var bx := yer.x + 384.0
-	if rol == 0:
-		# dort dar kutu (ruhun iki kutusuyla ayni toplam en): dash, tekme, blok (R1), kilic dalgasi (L1)
-		# alti karo (ruhun dort karosuyla ayni toplam en): her karoda o oyuncunun kolundaki dugme, altinda beceri adi
-		_karo(Vector2(bx, yer.y), ix, "b", "KMB", 0.0, 1.0, STAMINA, 28.0)
-		_karo(Vector2(bx + 30.0, yer.y), ix, "a", "ZPL", 0.0, 1.0, STAMINA, 28.0)
-		_karo(Vector2(bx + 60.0, yer.y), ix, "daire", "DSH", o.dash_bekleme, d.dash_bekleme, STAMINA, 28.0)
-		_karo(Vector2(bx + 90.0, yer.y), ix, "ucgen", "TKM", o.tekme_bekleme, d.tekme_bekleme, STAMINA, 28.0)
-		_karo(Vector2(bx + 120.0, yer.y), ix, "r1", "BLK", o.blok_bekleme, d.blok_bekleme, Color("#9ad0ff"), 28.0)
-		_karo(Vector2(bx + 150.0, yer.y), ix, "l1", "DLG", o.dalga_bekleme, d.dalga_bekleme, Color("#c89aff"), 28.0)
-	else:
-		_karo(Vector2(bx, yer.y), ix, "b", "TOP", 0.0, 1.0, MANA, 43.0)
-		_karo(Vector2(bx + 45.0, yer.y), ix, "a", "ISINLA", o.isinlanma_bekleme, d.isinlanma_bekleme, MANA, 43.0)
-		_karo(Vector2(bx + 90.0, yer.y), ix, "daire", "HEAL", o.heal_bekleme, d.heal_bekleme, Color("#6adf8a"), 43.0)
-		_karo(Vector2(bx + 135.0, yer.y), ix, "ucgen", "ES HEAL", o.heal_bekleme, d.heal_bekleme, Color("#6adf8a"), 43.0)
+	var ib := Rect2(yer + Vector2(78.0, 29.0), Vector2(478.0, 10.0))
+	draw_rect(ib, Color(0, 0, 0, 0.35))
+	draw_rect(Rect2(ib.position, Vector2(ib.size.x * clampf(ik, 0.0, 1.0), ib.size.y)), Color(STAMINA if rol == 0 else MANA, 0.88))
 
-# Beceri karosu: hazirken dugme ikonu (oyuncunun kol tipi), beklemede kalan sure; altinda kisa ad
-func _karo(yer: Vector2, ix: int, tus: String, ad: String, kalan: float, toplam: float, renk: Color, en: float) -> void:
-	var r := Rect2(yer + Vector2(0.0, 1.0), Vector2(en, 24.0))
-	var hazir := kalan <= 0.0
-	draw_rect(r, Color(0.02, 0.02, 0.04, 0.9))
-	if not hazir:
-		var k := clampf(1.0 - kalan / maxf(toplam, 0.001), 0.0, 1.0)
-		draw_rect(Rect2(r.position, Vector2(r.size.x * k, r.size.y)), Color(renk, 0.28))
-	draw_rect(r, Color(renk, 0.95) if hazir else Color(Stil.SOLUK, 0.8), false, 1.0)
-	if hazir:
-		_kol_ikon(r.get_center(), ix, tus, 8.0)
-	else:
-		_orta_x("%.1f" % kalan, r.get_center().x, r.position.y + 17.0, Stil.SOLUK.lerp(Color.WHITE, 0.4), 12)
-	_orta_x(ad, r.get_center().x, r.end.y + 12.0, renk.lerp(Color.WHITE, 0.3) if hazir else Stil.SOLUK.lerp(Color.WHITE, 0.25), 9)
+# --- beceri cubugu (13 Aralik, Emre): MMORPG tarzi ikon karolari, ekranin alt koselerinde ---
+# Mavi sol alt, kirmizi sag alt; solda sovalyenin dort becerisi, saginda ruhun dordu. Her karonun altinda
+# o oyuncunun kol tipine gore dugme ikonu. Bekleme: ikon grilesir, asagidan yukari dolar (SkillKaro).
+const KARO := 48.0
+const KARO_ARA := 8.0
+const GRUP_ARA := 28.0
+const CUBUK_EN := 4.0 * 48.0 * 2.0 + 6.0 * 8.0 + 28.0      # 460
+func _beceri_cubugu(t: int) -> void:
+	var d = oyun.denge
+	var tr: Color = TAKIM[t]
+	var x0 := 36.0 if t == 0 else 1920.0 - 36.0 - CUBUK_EN
+	var y0 := 984.0
+	for rol in 2:
+		var ix := t * 2 + rol
+		var o = oyun.oyuncular[ix]
+		var gx := x0 + rol * (4.0 * KARO + 3.0 * KARO_ARA + GRUP_ARA)
+		_yaz("SOVALYE" if rol == 0 else "RUH", Vector2(gx, y0 - 7.0), Color(Stil.KEMIK if o.ayakta else Stil.SOLUK, 0.85), 12)
+		var liste: Array
+		if rol == 0:
+			liste = [["dash", "daire", o.dash_bekleme, d.dash_bekleme, d.dash_stamina, true],
+				["tekme", "ucgen", o.tekme_bekleme, d.tekme_bekleme, d.tekme_stamina, true],
+				["blok", "r1", o.blok_bekleme, d.blok_bekleme, d.blok_stamina, true],
+				["kilic_dalgasi", "l1", o.dalga_bekleme, d.dalga_bekleme, d.dalga_stamina, true]]
+		else:
+			liste = [["alev_topu", "b", 0.0, 1.0, d.top_mana, false],
+				["isinlanma", "a", o.isinlanma_bekleme, d.isinlanma_bekleme, d.isinlanma_mana, true],
+				["heal", "daire", o.heal_bekleme, d.heal_bekleme, d.heal_mana, true],
+				["heal", "ucgen", o.heal_bekleme, d.heal_bekleme, d.heal_mana, true]]
+		var kaynak: float = o.stamina if rol == 0 else o.mana
+		for n in liste.size():
+			var b: Array = liste[n]
+			var kx := gx + n * (KARO + KARO_ARA)
+			var kalan: float = maxf(b[2], 0.0)
+			var oran := clampf(kalan / maxf(b[3], 0.001), 0.0, 1.0)
+			var etkin: bool = o.ayakta and kaynak >= float(b[4])
+			SkillKaro.ciz(self, Vector2(kx, y0), KARO, b[0], oran, kalan if b[5] else 0.0, tr.lerp(Color.WHITE, 0.35), yazi, etkin)
+			_kol_ikon(Vector2(kx + KARO * 0.5, y0 + KARO + 18.0), ix, b[1], 9.0, 1.0 if o.ayakta else 0.45)
 
 func _bekleme(yer: Vector2, ad: String, kalan: float, toplam: float, renk: Color, en := 84.0) -> void:
 	var r := Rect2(yer + Vector2(0.0, 1.0), Vector2(en, 20.0))
@@ -369,7 +378,6 @@ func _bekleme(yer: Vector2, ad: String, kalan: float, toplam: float, renk: Color
 # --- ust orta: raunt ve sure ---
 func _orta_ust() -> void:
 	var r := Rect2(960.0 - 110.0, 18.0, 220.0, 92.0)
-	Stil.panel(self, r, Stil.ALTIN, 14, Color(0.035, 0.028, 0.045, 0.78), false)
 	var kalan: float = maxf(oyun.raunt_kalan, 0.0)
 	if oyun.faz == "geri_sayim":
 		kalan = oyun.denge.raunt_suresi

@@ -1,0 +1,39 @@
+{
+ "dosya": "menu_buton_ayarlar_sheet.png",
+ "kare_en": 506,
+ "kare_boy": 115,
+ "kare_sayisi": 42,
+ "sutun": 8,
+ "satir": 6,
+ "kare_ms": 50,
+ "katmanlar": [
+  "govde",
+  "yazi"
+ ],
+ "etiketler": {
+  "normal": [
+   0,
+   0
+  ],
+  "parilti_giris": [
+   1,
+   12
+  ],
+  "parilti_dongu": [
+   13,
+   32
+  ],
+  "basilma": [
+   33,
+   37
+  ],
+  "parilti_cikis": [
+   38,
+   41
+  ]
+ },
+ "ekran_konumu_sol_ust": [
+  3,
+  11
+ ]
+}

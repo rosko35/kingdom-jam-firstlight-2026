@@ -119,7 +119,8 @@ func _draw() -> void:
 			_tamam_seridi()
 		"sonuc":
 			_sonuc()
-	if oyun.duraklatildi:
+	# secenekli duraklatma menusu (oyunun "DuraklatmaMenusu" cocugu) varsa kendi yazimizi ve karartmamizi cizmeyiz
+	if oyun.duraklatildi and not oyun.has_node("DuraklatmaMenusu"):
 		draw_rect(Rect2(0, 0, 1920, 1080), Color(0, 0, 0, 0.45))
 		_golgeli("DURAKLATILDI", 960.0, 540.0, Color.WHITE, 48)
 		_golgeli("%s ile devam" % duraklat_adi(), 960.0, 590.0, Color("#d0c0e0"), 18, 4)
@@ -146,7 +147,7 @@ func _giris() -> void:
 # "Esin bunu takdir edecek". 3. satir: duz beyaz, orantili aciklama (1-2 satir) ve kucuk sari altin sayaci.
 # Etkin gorev tam opak; siradaki soluk; biten gorevde portrenin ustunde tik ve kart soluk.
 
-const KART_ZEMIN2 := Color(0.106, 0.141, 0.251, 0.88)    # ~#1B2440
+const KART_ZEMIN2 := Color(0.106, 0.141, 0.251, 0.6)     # seffaf HUD (13 Aralik, Emre): 0,88 -> 0,6;    # ~#1B2440
 const KART_EN2 := 420.0
 const KART_ARA := 8.0
 const KART_PAY := 12.0
@@ -359,7 +360,11 @@ func _portre_pisir() -> void:
 		liste.append(ImageTexture.create_from_image(p))
 	_portre_dokulari = liste
 
+# 13 Aralik (Emre): yazili ipuclari kapali (yalniz cizim; denge alanlari ve ipucu suresi ayni). true = eski hal.
+const YAZILI_IPUCU := false
 func _alt_ipucu() -> void:
+	if not YAZILI_IPUCU:
+		return
 	var a: float = oyun.ipucu_orani()
 	if a <= 0.0:
 		return

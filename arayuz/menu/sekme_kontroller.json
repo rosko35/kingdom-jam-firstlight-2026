@@ -1,0 +1,35 @@
+{
+ "dosya": "sekme_kontroller_sheet.png",
+ "kare_en": 270,
+ "kare_boy": 84,
+ "kare_sayisi": 18,
+ "sutun": 8,
+ "satir": 3,
+ "kare_ms": 50,
+ "katmanlar": [
+  "govde",
+  "yazi"
+ ],
+ "etiketler": {
+  "normal": [
+   0,
+   0
+  ],
+  "secili": [
+   1,
+   1
+  ],
+  "parilti_giris": [
+   2,
+   13
+  ],
+  "parilti_cikis": [
+   14,
+   17
+  ]
+ },
+ "ekran_konumu_sol_ust": [
+  5,
+  5
+ ]
+}

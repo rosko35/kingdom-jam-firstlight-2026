@@ -1,0 +1,25 @@
+{
+ "dosya": "first_light_logo_sheet.png",
+ "kare_en": 211,
+ "kare_boy": 219,
+ "kare_sayisi": 8,
+ "sutun": 8,
+ "satir": 1,
+ "kare_ms": 110,
+ "katmanlar": [
+  "isik",
+  "alev",
+  "fener",
+  "yazi"
+ ],
+ "etiketler": {
+  "titreme": [
+   0,
+   7
+  ]
+ },
+ "ekran_konumu_sol_ust": [
+  45,
+  6
+ ]
+}

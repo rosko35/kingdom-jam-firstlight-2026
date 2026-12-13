@@ -111,9 +111,22 @@ func _yazilari_ciz() -> void:
 # sovalye isi cubugunun ustunde, ruh kendi ustunde ve sovalyenin etiketine binerse yukari kayar.
 # Yuva: 0 mavi sovalye, 1 mavi ruh, 2 kirmizi sovalye, 3 kirmizi ruh. Tipler ilk cizimde bir kez okunur.
 const PS_TUS_RENGI := {"carpi": Color("#7ab8ff"), "kare": Color("#ff8ad0")}
+# 13 Aralik (Emre): yazili tus ipuclari kalkti (atilma karosu arayuz.gd'de). Geri acmak icin bu bayrak.
+const IPUCU_GOSTER := false
 const IPUCU_IKON := 20
 var _kol_tip: Array = []
 var _tus_doku := {}
+
+# arayuz.gd (atilma karosu) icin: yuvanin tus ikonu ve rengi (IPUCU_IKON px)
+func tus_ikonu(yuva: int, ad: String) -> Texture2D:
+	if _kol_tip.is_empty():
+		kol_tiplerini_oku()
+	return _tus_dokusu(_kol_tip[yuva], ad)
+
+func tus_rengi(yuva: int, ad: String) -> Color:
+	if _kol_tip.is_empty():
+		kol_tiplerini_oku()
+	return KolAyari.XBOX_RENK.get(ad, Color.WHITE) if _kol_tip[yuva] == "xbox" else PS_TUS_RENGI.get(ad, Color.WHITE)
 
 func kol_tiplerini_oku() -> void:
 	# ekran araci: -- --kol-tipi ps,xbox,xbox,ps (yuva sirasiyla; yalniz hata ayiklama)
@@ -142,6 +155,8 @@ func _tus_dokusu(tip: String, ad: String) -> Texture2D:
 	return sonuc
 
 func _ipuclari() -> void:
+	if not IPUCU_GOSTER:
+		return
 	if oyun.durum != "oyun" or oyun.zaman >= 5.5:
 		return
 	if _kol_tip.is_empty():
