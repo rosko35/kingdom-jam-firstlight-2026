@@ -3,6 +3,7 @@ extends Control
 # Plan 10: ilerleme cubugu, takim etiketleri, geri sayim, sonuc. Ilk 5 sn tus ipuclari karakter_katmani.gd icinde (karakterlerin ustunde).
 
 const Stil = preload("res://betikler/arayuz_stil.gd")
+const IkonIpucu = preload("res://betikler/ikon_ipucu.gd")
 
 var oyun: Node = null
 var yazi: SystemFont
@@ -62,7 +63,7 @@ func _draw() -> void:
 	if oyun.duraklatildi and not oyun.has_node("DuraklatmaMenusu"):
 		Stil.panel(self, Rect2(660.0, 440.0, 600.0, 145.0), Stil.ALTIN.darkened(0.2), 18, Color(0, 0, 0, 0.85))
 		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 515.0, Color("#ffd27a"), 56, 0)
-		_orta("%s ile devam" % _tus_adlari("options"), 560.0, Color("#9a8f8a"), 18)
+		IkonIpucu.ciz(self, 960.0, 560.0, [["options", "Devam"]], IkonIpucu.menu_tipi(), true, 18, Color("#9a8f8a"), 34.0)
 
 func _ilerleme() -> void:
 	# ekranin ust ortasinda: iki sovalye ve lav tek cizgide

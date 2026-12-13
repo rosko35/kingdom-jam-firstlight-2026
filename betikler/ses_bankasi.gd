@@ -306,7 +306,7 @@ const SES_DB := {
 	&"tatil_dalga": -12.0,  # muzigin altinda, hafif
 	&"menu_lobi_muzik": -7.0,
 	&"menu_yukleme_muzik": -7.0,
-	&"menu_gezinme": 0.0,
+	&"menu_gezinme": -9.0,      # 13 Aralik (Emre): gezinme sesi fazla geldi, kisildi (0 -> -9 dB)
 	&"menu_onay": 0.0,
 	&"menu_geri": 0.0,
 }

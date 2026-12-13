@@ -88,6 +88,11 @@ func _ready() -> void:
 	fm.shader = load("res://efektler/tatil_figur.gdshader")
 	_katman.material = fm
 	_katman.oyun = self
+	# piksel efekt katmani (13 Aralik, Emre): Leira PixelFX sprite efektleri, yalniz sunum
+	var pe := Node2D.new()
+	pe.name = "Efektler"
+	pe.set_script(load("res://betikler/tatil_efekt.gd"))
+	add_child(pe)
 	_katman.dolgu_kademesi = 10
 	_arayuz = $Arayuz/Gosterge
 	_arayuz.oyun = self

@@ -10,6 +10,7 @@ extends Control
 # - Sonucta ortada kucuk sonuc kutusu; duraklatma yazisi. Dugmeler ve sayaclar dunyada (kosu_katmani.gd).
 
 const Stil = preload("res://betikler/arayuz_stil.gd")
+const IkonIpucu = preload("res://betikler/ikon_ipucu.gd")
 
 var oyun: Node = null
 var yazi: Font
@@ -61,7 +62,7 @@ func _draw() -> void:
 		Stil.susleme(self, 960.0, 550.0, Color(Stil.ALTIN, 0.7), 8, 14)
 		if not oyun._kopuk_kollar.is_empty():
 			_orta("Kol koptu: %s" % str(oyun._kopuk_kollar), Vector2(960.0, 580.0), 24, Color("#ffb0a0"))
-		_orta("Options: Devam", Vector2(960.0, 620.0), 24, SOLUK)
+		IkonIpucu.ciz(self, 960.0, 620.0, [["options", "Devam"]], IkonIpucu.menu_tipi(), true, 24, SOLUK)
 	cizim_ms = lerpf(cizim_ms, (Time.get_ticks_usec() - t0) / 1000.0, 0.1)
 
 # Oyunun buyuk harfli metinlerini gotik icin Bas Harf Buyuk + Turkce harfe cevirir.

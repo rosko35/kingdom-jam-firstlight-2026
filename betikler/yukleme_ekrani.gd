@@ -175,6 +175,7 @@ const EGRI := [[0.0, 0.0], [1.1, 0.17], [2.0, 0.21], [3.4, 0.46], [4.3, 0.5], [6
 const CADI_SES := "res://sesler/cadi/%s.wav"
 
 var zaman := 0.0
+var _kum_saati: Texture2D = null
 var hazir := [false, false, false, false]
 var _girdiler: Array = []
 var _gecildi := false
@@ -254,6 +255,8 @@ func _process(dt: float) -> void:
 		if yuklendi() and g.yeni_basildi("a") and not hazir[i]:
 			hazir[i] = true
 			g.titret(0.3, 0.0, 0.08)
+		elif yuklendi() and g.yeni_basildi("daire") and hazir[i]:
+			hazir[i] = false      # 13 Aralik (Emre): geri tusu (Daire / B) haziri geri alir
 		if g.yeni_basildi("options"):
 			_gec()
 	if _otomatik and yuklendi():
@@ -457,6 +460,14 @@ func _tus_en(ad: String) -> float:
 # Tus simgesi (Olum Dansi'ndaki gibi cizilmis sekil, ASCII degil). Renkler Olum Dansi ile ayni:
 # Carpi mavi, Kare pembe, Daire kirmizi, Ucgen yesil; omuz tuslari yazili hap.
 func _tus(tur: String, m: Vector2, r: float, a := 1.0) -> void:
+	if tur == "OPT":   # Options / Menu: kol_ikon logosu (ilk bagli kolun tipi)
+		var kollar := Input.get_connected_joypads()
+		var tip := "ps" if kollar.is_empty() else KolAyari.cihaz_tipi(kollar[0])
+		var doku := KolAyari.ikon_tip(tip, "options")
+		if doku != null:
+			var b := r * 2.0
+			draw_texture_rect(doku, Rect2(m - Vector2(b, b) * 0.5, Vector2(b, b)), false, Color(0.92, 0.92, 0.96, a))
+			return
 	if tur.length() > 1:
 		var kutu := Rect2(m - Vector2(21.0, r), Vector2(42.0, r * 2.0))
 		draw_rect(kutu, Color(0.08, 0.07, 0.1, a))
@@ -495,9 +506,16 @@ func _alt(v: Dictionary, vurgu: Color) -> void:
 		var n := 60
 		var gen := hucre.x * n
 		var x0 := roundf(EN * 0.5 - gen * 0.5)
-		Stil.cubuk(self, Vector2(x0, y0), n, o, vurgu, 22, Color(1, 1, 1, 0.14))
+		# 13 Aralik (Emre): yukleme cubugu yerine Leira PixelFX "Hourglass rewind" kum saati (56x56 kare, 37 kare, 12 fps, dongu)
+		if _kum_saati == null and ResourceLoader.exists("res://efektler/piksel/leira_original_hourglass_rewind.png"):
+			_kum_saati = load("res://efektler/piksel/leira_original_hourglass_rewind.png")
+		if _kum_saati != null:
+			var kare := int(zaman * 12.0) % 30
+			draw_texture_rect_region(_kum_saati, Rect2(roundf(EN * 0.5 - 56.0), y0 - 54.0, 112.0, 112.0), Rect2(kare * 56, 0, 56, 56))
+		else:
+			Stil.cubuk(self, Vector2(x0, y0), n, o, vurgu, 22, Color(1, 1, 1, 0.14))
 		var yuzde := "%d%%" % int(o * 100.0)
-		draw_string(f, Vector2(x0 + gen + 16.0, y0 + 20.0), yuzde, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Stil.KEMIK)
+		draw_string(f, Vector2(roundf(EN * 0.5 + 70.0), y0 + 12.0), yuzde, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Stil.KEMIK)
 		var mesajlar: Array = v["mesajlar"]
 		var msj: String = mesajlar[int(zaman / 1.6) % mesajlar.size()] + ".".repeat(1 + int(zaman * 3.0) % 3)
 		var en := f.get_string_size(msj, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
@@ -520,8 +538,6 @@ func _alt(v: Dictionary, vurgu: Color) -> void:
 		else:
 			_tus("X", r.position + Vector2(yuva_en - 32.0, 29.0), 15.0, 0.6 + 0.4 * absf(sin(zaman * 3.0)))
 		x += yuva_en + ara
-	var alt := "Herkes {X} ile hazır olunca başlar   ·   Options: hemen başla"
-	var en2 := 0.0
-	for pr in alt.split("{X}"):
-		en2 += f.get_string_size(pr, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	_satir(alt, Vector2(roundf(EN * 0.5 - (en2 + 36.0) * 0.5), y0 + 100.0), Color(Stil.SOLUK, 1.0), 24)
+	var alt := "Herkes {X} ile hazır olunca başlar   ·   {O} Hazırı geri al   ·   {OPT}Hemen başla"
+	var en2 := f.get_string_size(alt.replace("{X}", "").replace("{OPT}", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	_satir(alt, Vector2(roundf(EN * 0.5 - (en2 + _tus_en("X") + _tus_en("OPT")) * 0.5), y0 + 100.0), Color(Stil.SOLUK, 1.0), 24)

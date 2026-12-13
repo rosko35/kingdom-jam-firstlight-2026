@@ -5,6 +5,7 @@ extends Control
 # sayim / sonuc / duraklatma, ilk 5 sn her yarida tus ipuclari.
 
 const Stil = preload("res://betikler/arayuz_stil.gd")
+const IkonIpucu = preload("res://betikler/ikon_ipucu.gd")
 
 var oyun: Node = null
 var yazi: SystemFont
@@ -86,7 +87,22 @@ var ipuclari_goster := false                   # yazili tus ipuclari kapali (tru
 func _beceri_karosu(x: float, y: float, ikon_ad: String, tus: String, ix: int, kalan: float, toplam: float, tr: Color, etkin := true) -> void:
 	var oran := clampf(kalan / maxf(toplam, 0.001), 0.0, 1.0)
 	SkillKaro.ciz(self, Vector2(x, y), 48.0, ikon_ad, oran, maxf(kalan, 0.0), tr.lerp(Color.WHITE, 0.35), yazi, etkin)
-	_orta_x(_tus(tus, [ix]), x + 24.0, y + 66.0, Color("#e8ded4") if etkin else Color("#8a8090"), 14)
+	_kol_ikon(tus, ix, Vector2(x + 24.0, y + 62.0), 24.0, etkin)
+
+# Karonun altindaki dugme LOGOSU (oyuncunun kol tipine gore); ikon yoksa eski dugme adi yazisi.
+func _kol_ikon(ad: String, ix: int, m: Vector2, boy: float, etkin: bool) -> void:
+	var yv: int = ix
+	var gl = oyun.get("girdiler") if oyun != null else null
+	if gl is Array and ix < gl.size() and gl[ix] != null:
+		yv = gl[ix].yuva
+	var doku := KolAyari.ikon(yv, ad)
+	if doku == null:
+		_orta_x(_tus(ad, [ix]), m.x, m.y + 4.0, Color("#e8ded4") if etkin else Color("#8a8090"), 14)
+		return
+	var renk := IkonIpucu.ikon_rengi(KolAyari.tip(yv), ad)
+	if not etkin:
+		renk = renk.lerp(Color("#8a8090"), 0.6)
+	draw_texture_rect(doku, Rect2(m - Vector2(boy, boy) * 0.5, Vector2(boy, boy)), false, renk)
 
 func _orta_x(metin: String, x: float, y: float, c: Color, boy := 16) -> void:
 	var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
@@ -112,7 +128,7 @@ func _draw() -> void:
 	if oyun.duraklatildi and not oyun.has_node("DuraklatmaMenusu"):     # secenekli menu varsa o cizer
 		Stil.panel(self, YERLESIM["duraklat"], Color("#9a84c8"), 18, Color(0, 0, 0, 0.85))
 		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 518.0, Color("#d8c4ff"), 56, 0)
-		_orta_x("%s ile devam" % _tus("options", [0, 1, 2, 3]), 960.0, 560.0, Color("#9a8fa8"), 18)
+		IkonIpucu.ciz(self, 960.0, 560.0, [["options", "Devam"]], IkonIpucu.menu_tipi(), true, 18, Color("#9a8fa8"), 34.0)
 
 func _panel(t: int) -> void:
 	var x0 := YARI_EN * t

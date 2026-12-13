@@ -24,6 +24,7 @@ const LOBI := "res://sahneler/kol_menusu.tscn"
 const YUKLEME := "res://sahneler/yukleme_ekrani.tscn"
 const EKRAN := preload("res://betikler/akis_ekrani.gd")
 const Stil := preload("res://betikler/arayuz_stil.gd")
+const IkonIpucu := preload("res://betikler/ikon_ipucu.gd")
 
 ## Jam versiyonunun sirasi (Emirhan, 13 Aralik). Anahtarlar `yukleme_ekrani.gd` OYUNLAR anahtarlaridir.
 const JAM_SIRASI: Array[String] = ["hayat_kosusu", "olum_dansi", "duello", "vice_city_tatili"]
@@ -43,6 +44,7 @@ var _kilit := false                     # gecis surerken yeni gecis baslatma
 var _girdiler: Array = []
 var _perde: ColorRect
 var _ipucu: Label
+var _ipucu_ikon: TextureRect
 var _otomatik := false
 
 
@@ -68,6 +70,13 @@ func _ready() -> void:
 	_ipucu.visible = false
 	_ipucu.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	katman.add_child(_ipucu)
+	# Dugme ikonu (Label icine ikon konamaz): Label'in cocugu, Label gizlenince o da gizlenir
+	_ipucu_ikon = TextureRect.new()
+	_ipucu_ikon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_ipucu_ikon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_ipucu_ikon.size = Vector2(30, 30)
+	_ipucu_ikon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ipucu.add_child(_ipucu_ikon)
 	# Lobi ve yukleme ekrani sesleri (Emirhan): kalici, sahne degisince kendisi gecer
 	var menu_ses := MenuSesYonetici.new()
 	menu_ses.name = "MenuSes"
@@ -199,6 +208,13 @@ func _dondur() -> void:
 	if _izlenen != null and is_instance_valid(_izlenen):
 		_izlenen.process_mode = Node.PROCESS_MODE_DISABLED
 
+func _ipucu_ikon_guncelle() -> void:
+	var tip := IkonIpucu.menu_tipi()
+	_ipucu_ikon.texture = KolAyari.ikon_tip(tip, "daire")
+	_ipucu_ikon.modulate = IkonIpucu.ikon_rengi(tip, "daire")
+	var w := Stil.gotik_yazi().get_string_size(_ipucu.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	_ipucu_ikon.position = Vector2(roundf(_ipucu.size.x * 0.5 - w * 0.5 - 40.0), roundf((_ipucu.size.y - 30.0) * 0.5))
+
 func _ses(ad: StringName) -> void:
 	if SesBankasi.SESLER.has(ad):
 		SesBankasi.cal(self, ad, SesCalar.Serit.ORTA, -6.0)
@@ -226,7 +242,8 @@ func _process(dt: float) -> void:
 		return
 	_sonuc_t += dt
 	if mod == "tek":
-		_ipucu.text = "Daire (PS)  /  B (Xbox): Lobiye Dön"
+		_ipucu.text = "Lobiye Dön"
+		_ipucu_ikon_guncelle()
 		_ipucu.visible = _sonuc_t > 1.0
 		if _sonuc_t >= SONUC_ILK:
 			for g in _girdiler:

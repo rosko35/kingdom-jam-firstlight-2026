@@ -13,6 +13,7 @@ signal kapandi
 
 const Stil = preload("res://betikler/arayuz_stil.gd")
 const Sheet = preload("res://betikler/menu_sheet.gd")
+const IkonIpucu = preload("res://betikler/ikon_ipucu.gd")
 
 const EN := 1920.0
 const BOY := 1080.0
@@ -332,8 +333,10 @@ func _draw() -> void:
 			if _sekme_t < Sheet.sure(ad, "parilti_giris"):
 				k = Sheet.kare(ad, "parilti_giris", _sekme_t, false)
 		Sheet.ciz(self, ad, k, Vector2(sx + i * (sb.x + ara), sy))
-	_mono("L1 / Q", Vector2(sx - 28.0 - _mono_en("L1 / Q", 22), sy + 50.0), 22, SOLUK)
-	_mono("R1 / E", Vector2(sx + sb.x * 3.0 + ara * 2.0 + 28.0, sy + 50.0), 22, SOLUK)
+	var mt := IkonIpucu.menu_tipi()
+	var sol_ip := [["l1", "Q"]]
+	IkonIpucu.ciz(self, sx - 28.0 - IkonIpucu.genislik(sol_ip, 22), sy + 50.0, sol_ip, mt, false, 22, SOLUK)
+	IkonIpucu.ciz(self, sx + sb.x * 3.0 + ara * 2.0 + 28.0, sy + 50.0, [["r1", "E"]], mt, false, 22, SOLUK)
 	draw_line(Vector2(p.position.x + 40.0, sy + 100.0), Vector2(p.end.x - 40.0, sy + 100.0), Color(ALTIN, 0.45), 2.0)
 	match sekme:
 		0: _ciz_ses(p)
@@ -346,7 +349,7 @@ func _draw() -> void:
 	if odak == int(SATIR_SAYISI[sekme]) - 1 + (1 if sekme == 1 and deneysel_acik else 0):
 		gk = Sheet.kare("buton_geri", "parilti_giris", _odak_t, false)
 	Sheet.ciz(self, "buton_geri", gk, gy)
-	_mono("Esc / sağ düğme (Daire / B): geri", Vector2(p.position.x + 30.0, p.end.y - 26.0), 20, SOLUK)
+	IkonIpucu.ciz(self, p.position.x + 30.0, p.end.y - 26.0, [["daire", "Geri (Esc)"]], mt, false, 20, SOLUK, 36.0)
 
 func _ciz_ses(p: Rect2) -> void:
 	var adlar := ["Genel Ses", "Müzik", "Efekt Sesleri"]
@@ -374,7 +377,8 @@ func _ciz_goruntu(p: Rect2) -> void:
 	Sheet.ciz(self, "secici_ekran", 0 if Ayarlar.tam_ekran else 1, yer)
 	if secili:
 		_odak_cerceve(Rect2(yer, b))
-	_mono("Sol / sağ ya da alt düğme (X / A): Tam Ekran / Pencere", Vector2(p.position.x + 330.0, y + 90.0), 22, SOLUK)
+	IkonIpucu.ciz(self, p.position.x + 330.0, y + 90.0, [["", "Sol / sağ ya da"], ["carpi", "Tam Ekran / Pencere"]],
+			IkonIpucu.menu_tipi(), false, 22, SOLUK)
 	if deneysel_acik:
 		var dy := y + 230.0
 		var ds := odak == 1
@@ -387,7 +391,9 @@ func _ciz_goruntu(p: Rect2) -> void:
 		_mono(">", Vector2(dr.end.x - 26.0, dy + 6.0), 20, SOLUK)
 		if ds:
 			_odak_cerceve(dr)
-		_mono("Yapım aşamasında (beta): eksik ve dengesiz olabilir. Sol / sağ: seç, alt düğme: aç", Vector2(p.position.x + 330.0, dy + 62.0), 20, SOLUK)
+		IkonIpucu.ciz(self, p.position.x + 330.0, dy + 62.0,
+				[["", "Yapım aşamasında (beta): eksik ve dengesiz olabilir.   Sol / sağ: seç"], ["carpi", "Aç"]],
+				IkonIpucu.menu_tipi(), false, 20, SOLUK, 36.0)
 
 func _ciz_kontroller(p: Rect2) -> void:
 	var tip := "ps" if kol_tipi == 0 else "xbox"

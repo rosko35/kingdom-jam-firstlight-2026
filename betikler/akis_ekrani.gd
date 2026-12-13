@@ -9,6 +9,7 @@ extends Control
 signal bitti
 
 const Stil := preload("res://betikler/arayuz_stil.gd")
+const IkonIpucu := preload("res://betikler/ikon_ipucu.gd")
 const EN := 1920.0
 const BOY := 1080.0
 const MOR := Color("#3B146B")
@@ -81,7 +82,8 @@ func _orta(metin: String, y: float, renk: Color, boy: int, kontur := 8) -> void:
 func _alt_dugme(metin: String, alfa: float) -> void:
 	var r := Rect2(EN * 0.5 - 210.0, 990.0, 420.0, 56.0)
 	SonucTablosu.kutu(self, r, alfa)
-	Stil.gotik_orta(self, "Çarpı / A: " + metin, EN * 0.5, r.get_center().y + 10.0, Color(SonucTablosu.KEMIK, alfa), 28, 0)
+	IkonIpucu.ciz(self, EN * 0.5, r.get_center().y + 10.0, [["carpi", metin]], IkonIpucu.menu_tipi(), true, 28,
+			Color(SonucTablosu.KEMIK, alfa), 44.0)
 
 func _gerilen(k: float) -> float:
 	return clampf(k, 0.0, 1.0)

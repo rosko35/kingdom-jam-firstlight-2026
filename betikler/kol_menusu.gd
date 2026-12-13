@@ -19,6 +19,7 @@ extends Control
 
 const Stil = preload("res://betikler/arayuz_stil.gd")
 const Sheet = preload("res://betikler/menu_sheet.gd")
+const IkonIpucu = preload("res://betikler/ikon_ipucu.gd")
 
 const EN := 1920.0
 const BOY := 1080.0
@@ -408,7 +409,12 @@ func _taraf_komut(c: int, k: String) -> void:
 	var y := int(konum.get(c, -1))
 	match k:
 		"geri":
-			ekran = "ana"
+			# 13 Aralik (Emre): hazir olan kol geri tusuyla once HAZIR DEGIL olur; hazir degilse ana menuye doner
+			if bool(hazir.get(c, false)):
+				hazir[c] = false
+				sayac = 0.0
+			else:
+				ekran = "ana"
 		"ust":
 			_tip_degistir(c)
 		"onay":
@@ -548,8 +554,8 @@ func _ciz_ana() -> void:
 	var lb := Sheet.boyut("first_light_logo")
 	Sheet.ciz(self, "first_light_logo", Sheet.kare("first_light_logo", "titreme", _t),
 			Vector2(EN - lb.x - 36.0, BOY - lb.y - 24.0))
-	_yaz("Sol çubuk / D-pad: gezin    Alt düğme (X / A): seç", Vector2(40.0, BOY - 36.0), 24,
-			Color(Stil.KEMIK, 0.6))
+	IkonIpucu.ciz(self, 40.0, BOY - 36.0, [["sol_cubuk", "Gezin"], ["carpi", "Seç"]], IkonIpucu.menu_tipi(),
+			false, 24, Color(Stil.KEMIK, 0.6))
 
 # ---------------------------------------------------------------- TARAF
 
@@ -620,8 +626,8 @@ func _ciz_taraf() -> void:
 	var ir := Stil.SOLUK.lerp(Stil.KEMIK, 0.7)
 	_yaz_orta("Sol / sağ: takıma geç, geri dön      Yukarı / aşağı: rol değiştir (Şövalye / Ruh)",
 			EN * 0.5, 900.0, 26, ir)
-	_yaz_orta("Alt düğme (X / A): hazır      PS / Xbox yanlışsa: üst düğme (Üçgen / Y)      Sağ düğme (Daire / B): ana menü",
-			EN * 0.5, 938.0, 26, ir)
+	IkonIpucu.ciz(self, EN * 0.5, 938.0, [["carpi", "Hazır"], ["ucgen", "PS / Xbox değiştir"], ["daire", "Hazırı geri al / Ana menü"]],
+			IkonIpucu.menu_tipi(), true, 26, ir)
 	_alt_ipucu("Dört kol şart değil: takıma giren kollar hazır olunca devam edilir")
 
 # Kol karti: tip ikonu (alt dugme), "KOL N", tip etiketi, durum. y = yuva (-1 ortada).
@@ -693,4 +699,5 @@ func _ciz_oyun() -> void:
 		_yaz_orta("Taraf seçimi yapılmadı: yuva N = kol N (varsayılan)", EN * 0.5, oy + 10.0, 26, Stil.SOLUK.lerp(Stil.KEMIK, 0.6))
 	if uyari != "":
 		_yaz_orta(uyari, EN * 0.5, 815.0, 26, KIRMIZI)
-	_alt_ipucu("Yukarı / aşağı: seç     Alt düğme (X / A): başla     Sağ düğme (Daire / B): taraf seçimine dön")
+	IkonIpucu.ciz(self, EN * 0.5, BOY - 40.0, [["", "Yukarı / aşağı: seç"], ["carpi", "Başla"], ["daire", "Taraf seçimine dön"]],
+			IkonIpucu.menu_tipi(), true, 26, Stil.SOLUK.lerp(Stil.KEMIK, 0.6))
