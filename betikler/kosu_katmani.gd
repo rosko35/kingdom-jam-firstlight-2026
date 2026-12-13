@@ -643,10 +643,47 @@ func _gorunur(u: float, v: float, z: float, pay: float) -> bool:
 func _hucre(e: Vector2) -> Vector2:
 	return Vector2(floori(e.x / HUCRE.x), floori(e.y / HUCRE.y)) * HUCRE
 
-func _harf(yer: Vector2, harf: String, c: Color, dolgu: Color) -> void:
-	draw_rect(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), dolgu)
+# Toplu basim: Godot ardisik cizim komutlarini ayni dokuyla birlestirir; rect + harf ikilisi her hucrede
+# doku degistirdigi icin her hucre ayri cizim cagrisi oluyordu (1500-2900 cagri/kare). Burada bir ogenin
+# (figur, kutuk, parcacik kumesi) butun dolgulari once, butun harfleri sonra basilir: goruntu ayni, cagri
+# sayisi hucre sayisindan 2'ye iner. Ayni hucreye ikinci yazim gelirse once bosaltilir (boyama sirasi
+# korunur). Her ogenin sonunda ve ust sinifin dogrudan cizdigi bir seyden once _bosalt() cagrilir.
+var _b_rect: Array = []
+var _b_rrenk: Array = []
+var _b_yer := PackedVector2Array()
+var _b_harf := PackedStringArray()
+var _b_hrenk: Array = []
+var _b_boy := PackedInt32Array()
+var _b_hucre := {}
+
+func _bt(r: Rect2, dolgu: Color, hy: Vector2, harf: String, c: Color, boy := BOY) -> void:
+	if _b_hucre.has(r.position):
+		_bosalt()
+	_b_hucre[r.position] = true
+	if dolgu.a > 0.0:
+		_b_rect.append(r)
+		_b_rrenk.append(dolgu)
 	if harf != " ":
-		draw_char(yazi, yer + Vector2(0.2, _taban), harf, BOY, c)
+		_b_yer.append(hy)
+		_b_harf.append(harf)
+		_b_hrenk.append(c)
+		_b_boy.append(boy)
+
+func _bosalt() -> void:
+	for i in _b_rect.size():
+		draw_rect(_b_rect[i], _b_rrenk[i])
+	for i in _b_harf.size():
+		draw_char(yazi, _b_yer[i], _b_harf[i], _b_boy[i], _b_hrenk[i])
+	_b_rect.clear()
+	_b_rrenk.clear()
+	_b_yer.clear()
+	_b_harf.clear()
+	_b_hrenk.clear()
+	_b_boy.clear()
+	_b_hucre.clear()
+
+func _harf(yer: Vector2, harf: String, c: Color, dolgu: Color) -> void:
+	_bt(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), dolgu, yer + Vector2(0.2, _taban), harf, c)
 
 func _parcalari_ciz(a: Node, ust: bool) -> void:
 	var alan := cizim_alani.grow(12.0)
@@ -670,6 +707,7 @@ func _parcalari_ciz(a: Node, ust: bool) -> void:
 		for oy in obek:
 			for ox in obek:
 				_harf(h + Vector2(ox, oy) * HUCRE, harf, c, dolgu)
+	_bosalt()
 
 func _kosucu_ciz(t: int) -> void:
 	var k: KosuKosucu = oyun.kosucular[t]
@@ -732,6 +770,7 @@ func _kosucu_ciz(t: int) -> void:
 		figur_kontur = Color(tr.r, tr.g, tr.b, 1.0)
 	# dusen kosucu kopru hizasinin cok altina cizilmez; orada sise karisarak kaybolur
 	var cz := maxf(k.z, -2.0) if durum == "dusus" else k.z
+	_bosalt()
 	_figur(uz, k.u, k.v, cz, k.yon, t, k, true)
 	figur_halka = true
 	figur_ton = Color(0, 0, 0, 0)
@@ -839,8 +878,7 @@ func _hayalet_figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float,
 		if tur == Figur.Tur.GOZ:
 			c = Color("#eafcff")
 			c.a = alfa
-			draw_rect(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), Color(0.4, 0.95, 1.0, 0.85 * alfa))
-			draw_char(yazi, yer + Vector2(0.2, _taban), "@", BOY, c)
+			_bt(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), Color(0.4, 0.95, 1.0, 0.85 * alfa), yer + Vector2(0.2, _taban), "@", c)
 			continue
 		if tur == Figur.Tur.RUH:
 			# duman kuyrugu: asagi indikce seyrelir ve dalgalanir
@@ -850,22 +888,20 @@ func _hayalet_figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float,
 				continue
 			c = ana
 			c.a = alfa * (0.25 + 0.55 * sey) * (0.6 + 0.4 * ke)
-			draw_char(yazi, yer + Vector2(0.2, _taban), "~" if ke > 0.5 else ".", BOY, c)
+			_bt(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), Color(0, 0, 0, 0), yer + Vector2(0.2, _taban), "~" if ke > 0.5 else ".", c)
 			continue
 		if ke > 0.55 or hv[2]:
 			# kenar: parlak, hayalet zirhin hatti
 			c = (tr.lerp(Color.WHITE, 0.55) if tur == Figur.Tur.TAKIM else ana.lerp(Color.WHITE, 0.25 + 0.4 * ke))
 			c.a = alfa * (0.75 + 0.25 * ke)
 			harf = "#" if tur == Figur.Tur.TAKIM else ("%" if ke > 0.8 else "=")
-			draw_rect(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), Color(c.r * 0.25, c.g * 0.3, c.b * 0.4, 0.5 * alfa))
-			draw_char(yazi, yer + Vector2(0.2, _taban), harf, BOY, c)
+			_bt(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), Color(c.r * 0.25, c.g * 0.3, c.b * 0.4, 0.5 * alfa), yer + Vector2(0.2, _taban), harf, c)
 		else:
 			# ic: ici bos; yalnizca cok soluk dolgu ve seyrek nokta (arkasi gorunur)
-			draw_rect(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), koyu)
-			if (h.x + h.y) % 3 == 0:
-				c = ana
-				c.a = 0.28 * alfa
-				draw_char(yazi, yer + Vector2(0.2, _taban), ".", BOY, c)
+			c = ana
+			c.a = 0.28 * alfa
+			_bt(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), koyu, yer + Vector2(0.2, _taban), "." if (h.x + h.y) % 3 == 0 else " ", c)
+	_bosalt()
 
 # Olunen yerde soluk hayalet izi (onayli ek fikir; yalniz gorsel)
 const HAYALET := ["  .-.  ", " ( o ) ", "  )|(  ", " / | \\ ", "  / \\  ", " ~ ~ ~ "]
@@ -894,8 +930,8 @@ func _hayalet_ciz(t: int) -> void:
 			for oy in buyut:
 				for ox in buyut:
 					var yer := sol + Vector2(sx * buyut + ox, sy * buyut + oy) * HUCRE
-					draw_rect(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), Color(c.r * 0.2, c.g * 0.2, c.b * 0.25, a * 0.5))
-					draw_char(yazi, yer + Vector2(0.2, _taban), ch, BOY, c)
+					_bt(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), Color(c.r * 0.2, c.g * 0.2, c.b * 0.25, a * 0.5), yer + Vector2(0.2, _taban), ch, c)
+	_bosalt()
 
 # Izleyen ruhlar: soluk, yari saydam kalabalik; gozleri kosucuya doner; olumde dagilir.
 # arka = true: koprunun arkasindakiler (kosucudan once cizilir)
@@ -972,11 +1008,11 @@ func _kutuk_ciz(s: int, i: int) -> void:
 		var harfler: Array = Figur.HARF[tur]
 		var c := Color(rampa[clampi(int(br * 4.99), 0, 4)])
 		if flas and tur == T.ODUN:
-			c = c.lerp(UYARI_RENK, 0.6)
+			c = c.lerp(TUR_RENK[1], 0.6)
 		var dolgu := Color(c.r * 0.45, c.g * 0.45, c.b * 0.45, 1.0)
 		var yer := Vector2(h) * ZH
-		draw_rect(Rect2(yer, ZH), dolgu)
-		draw_char(yazi, yer + Vector2(0.0, _taban_b), harfler[clampi(int(br * harfler.size()), 0, harfler.size() - 1)], 10, c)
+		_bt(Rect2(yer, ZH), dolgu, yer + Vector2(0.0, _taban_b), harfler[clampi(int(br * harfler.size()), 0, harfler.size() - 1)], c, 10)
+	_bosalt()
 
 # Dunya pikselinde kalin cizgi (kapsul) 6x10 izgaraya: eksene yakin hucre koyu, isik yonundeki kenar parlak
 func _kapsul_b(hucre: Dictionary, a: Vector2, b: Vector2, rpx: float, tur: int) -> void:
@@ -1017,6 +1053,7 @@ func _sablon(satirlar: Array, e: Vector2, b: int, renk_f: Callable) -> void:
 			for oy in b:
 				for ox in b:
 					_harf(sol + Vector2(sx * b + ox, sy * b + oy) * HUCRE, ch, c, Color(c.r * 0.25, c.g * 0.25, c.b * 0.25, 0.95 * c.a))
+	_bosalt()
 
 # Checkpoint ruh feneri: kayanin yaninda direk ve fener; gecilince kosucunun renginde yanar
 func _fener_ciz(s: int, j: int) -> void:
@@ -1106,8 +1143,8 @@ func _sutun_ciz(e: Dictionary) -> void:
 			son = h
 			var c := tr
 			c.a = (1.0 - t) * (0.9 - float(zz) / 40.0)
-			draw_rect(Rect2(Vector2(h) * HUCRE, HUCRE + Vector2(0.4, 0.4)), Color(tr.r * 0.3, tr.g * 0.3, tr.b * 0.3, c.a * 0.6))
-			draw_char(yazi, Vector2(h) * HUCRE + Vector2(0.2, _taban), "|", BOY, c)
+			_bt(Rect2(Vector2(h) * HUCRE, HUCRE + Vector2(0.4, 0.4)), Color(tr.r * 0.3, tr.g * 0.3, tr.b * 0.3, c.a * 0.6), Vector2(h) * HUCRE + Vector2(0.2, _taban), "|", c)
+	_bosalt()
 
 # Dugmeden tuzagin kayasina TEMIZ cizgi (ASCII degil): kullanan tuzakcinin renginde ince cizgi, kaya
 # ustunde turun renginde hedef baklavasi; uyarida cizgi boyunca beyaz kesikler kayaya akar.
@@ -1271,12 +1308,16 @@ func _isin_ciz(ib: Dictionary) -> void:
 		var c := tr.lerp(Color.WHITE, 0.5)
 		c.a = 1.0 - yas * yas
 		_harf(Vector2(h) * HUCRE, "*" if j % 3 == 0 else "~", c, Color(tr.r * 0.3, tr.g * 0.3, tr.b * 0.3, c.a * 0.9))
+	_bosalt()
 
 # Tuzakcinin yaninda iki kucuk sayac: yardim (Y) ya da hamle beklemesi (yalnizca bulundugu kopruye gore)
 func _rozetler(t: int) -> void:
 	var tc: KosuTuzakci = oyun.tuzakcilar[t]
 	var tr: Color = Figur.TAKIM_RENGI[t]
-	var p := ekran(tc.u, tc.v, tc.z + 0.3).round() + Vector2(34.0, -14.0)
+	var govde := ekran(tc.u, tc.v, tc.z + 0.3).round()
+	# Rozet dugme halkasina ve yari gecis oklarina (ic kenar) binmesin: iki yandan, en uzak kalani sec
+	var yan := _rozet_yani(govde)
+	var p := govde + Vector2(34.0 * yan, -14.0)
 	var d: KosuDenge = oyun.denge
 	var oran: float
 	var metin: String
@@ -1291,8 +1332,37 @@ func _rozetler(t: int) -> void:
 	_ci.draw_arc(p, 9.0, -PI * 0.5, -PI * 0.5 + TAU * oran, 24, tr.lerp(Color.WHITE, 0.4) if hazir else Color(0.55, 0.57, 0.64), 3.0, true)
 	if hazir:
 		_ci.draw_circle(p, 3.5, tr.lerp(Color.WHITE, 0.5))
-	_ci.draw_string(yazi, p + Vector2(13.0, 5.0), metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
-			tr.lerp(Color.WHITE, 0.4) if hazir else Color(0.55, 0.57, 0.64))
+	var yc := tr.lerp(Color.WHITE, 0.4) if hazir else Color(0.55, 0.57, 0.64)
+	if yan > 0.0:
+		_ci.draw_string(yazi, p + Vector2(13.0, 5.0), metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, yc)
+	else:
+		var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		_ci.draw_string(yazi, p + Vector2(-13.0 - en, 5.0), metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, yc)
+
+# Rozetin hayaletin hangi yaninda duracagi: -1 sol, +1 sag. Yakindaki dugme halkalarindan ve
+# yarinin ic kenarindaki gecis oklarindan (kenara ~120 px) en uzak kalan yan secilir; esitlikte sol.
+func _rozet_yani(govde: Vector2) -> float:
+	var s := _s
+	var ic_x := cizim_alani.end.x if s == 0 else cizim_alani.position.x
+	var en_iyi := -1.0
+	var en_puan := -INF
+	for yan in [-1.0, 1.0]:
+		var c: Vector2 = govde + Vector2(34.0 * yan, -14.0)
+		var uc: Vector2 = c + Vector2(70.0 * yan, 0.0)       # yazinin ucu
+		var puan := minf(absf(c.x - ic_x), absf(uc.x - ic_x)) - 120.0
+		puan = minf(puan, 0.0) * 3.0                        # ic kenar bolgesine girmek agir sayilir
+		var sol_x := minf(c.x - 10.0, uc.x)
+		var sag_x := maxf(c.x + 10.0, uc.x)
+		puan = minf(puan, minf(sol_x - (cizim_alani.position.x + 6.0), (cizim_alani.end.x - 6.0) - sag_x) * 3.0)  # dis kenardan tasmasin
+		for i in oyun.parkur.tuzaklar[s].size():
+			var dy: Vector3 = oyun.parkur.dugme_yeri(s, i)
+			var e := ekran(dy.x, dy.y, dy.z)
+			var yakin := minf(c.distance_to(e), Vector2(uc.x, uc.y).distance_to(e)) - 40.0
+			puan = minf(puan, yakin)
+		if puan > en_puan + 0.5:
+			en_puan = puan
+			en_iyi = yan
+	return en_iyi
 
 func _dunya_yazisi(e: Dictionary) -> void:
 	var t: float = e["t"] / e["omur"]
@@ -1331,7 +1401,10 @@ func _ipuclari_ciz() -> void:
 	var s := _s
 	var tr: Color = Figur.TAKIM_RENGI[s].lerp(Color.WHITE, 0.35)
 	var k: KosuKosucu = oyun.kosucular[s]
-	_ipucu(["%s KADIN: KOS!" % oyun.AD[s], "X zipla   Kare atil", "genis bosluk: zipla + havada atil"],
+	# "KOS!" yalniz yaris basladiginda; geri sayimda baslik yalniz "X KADIN"
+	var baslik: String = "%s KADIN: KOS!" % oyun.AD[s] if oyun.faz == "yaris" else "%s KADIN" % oyun.AD[s]
+	_ipucu_son = Rect2()
+	_ipucu([baslik, "X zipla   Kare atil", "genis bosluk: zipla + havada atil"],
 			ekran(k.u, k.v, k.z + 2.4), tr, a)
 	for t in 2:
 		var tc: KosuTuzakci = oyun.tuzakcilar[t]
@@ -1345,6 +1418,9 @@ func _ipuclari_ciz() -> void:
 		else:
 			_ipucu(["%s SOVALYE RUHU" % oyun.AD[t], "Kare: esine yardim"], ekran(tc.u, tc.v, -0.2), tt, a, Color(0, 0, 0, 0), true)
 
+var _ipucu_son := Rect2()       # ayni yaridaki onceki ipucu paneli (ust uste binmesin)
+const IPUCU_ARA := 7.0
+
 func _ipucu(satirlar: Array, p: Vector2, c: Color, a: float, ikinci := Color(0, 0, 0, 0), alta := false) -> void:
 	var boy := 14
 	var en := 0.0
@@ -1355,7 +1431,17 @@ func _ipucu(satirlar: Array, p: Vector2, c: Color, a: float, ikinci := Color(0, 
 	var al := cizim_alani
 	sol.x = clampf(sol.x, al.position.x + 10.0, al.end.x - en - 10.0)
 	sol.y = clampf(sol.y, al.position.y + 96.0, al.end.y - yuk - 10.0)
-	_ci.draw_rect(Rect2(sol + Vector2(-5.0, -boy + 1.0), Vector2(en + 10.0, yuk + 4.0)), Color(0, 0, 0, 0.72 * a))
+	var kutu := Rect2(sol + Vector2(-5.0, -boy + 1.0), Vector2(en + 10.0, yuk + 4.0))
+	# onceki panelle kesisiyorsa (yatay ortusme + dikey yakinlik) altina 7 px bosluk birakarak it
+	if _ipucu_son.size.x > 0.0 and kutu.position.x < _ipucu_son.end.x and kutu.end.x > _ipucu_son.position.x \
+			and kutu.position.y < _ipucu_son.end.y + IPUCU_ARA and kutu.end.y > _ipucu_son.position.y - IPUCU_ARA:
+		var dy := _ipucu_son.end.y + IPUCU_ARA - kutu.position.y
+		if kutu.end.y + dy > al.end.y - 10.0:
+			dy = _ipucu_son.position.y - IPUCU_ARA - kutu.end.y        # alta sigmiyorsa ustune
+		kutu.position.y += dy
+		sol.y += dy
+	_ipucu_son = kutu
+	_ci.draw_rect(kutu, Color(0, 0, 0, 0.72 * a))
 	for j in satirlar.size():
 		var cc := c
 		if j == 1 and ikinci.a > 0.0:

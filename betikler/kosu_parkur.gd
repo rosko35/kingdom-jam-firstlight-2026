@@ -121,57 +121,60 @@ func _diz() -> void:
 	var Ys := Vector2(-1.0, 0.0)   # yana (-u)
 	var G := Vector2(0.0, -1.0)    # geriye
 
+	# Serit basina 14 tuzak (Ali karari 12 Aralik: 28 -> ~14; dort cesit korunur, oran yaklasik 5/2/5/2 = dusen/kutuk/alev/ruzgar).
+	# Genis bosluk sonrasi tuzakli inis kayalari ve dort catal yol oldugu gibi kalir; kayalar ve parkur uzunlugu (238,2 m) ayni.
+
 	# 1. bolum: ogretir. Genis kayalar, tuzaklar tek tek ve aralarinda bos kaya.
 	_k(1.5, 5.0, 0.0, 5.0)
 	_k(1.5, 4.0, 0.0, 5.0, T.DUSEN)
 	_k(1.5, 4.0, 0.0, 4.5)
 	# genis bosluk (takim karari: zipla + atil) burada, tuzaksiz iki kaya arasinda ogretilir
 	_k(G2, 4.5, 0.0, 5.0)
-	_k(1.5, 4.0, 0.0, 5.0, T.KUTUK, Y)
+	_k(1.5, 4.0, 0.0, 5.0)
 	_k(1.5, 3.0, 0.5, 4.0)
 	_k(1.5, 4.0, 0.0, 5.0, T.ALEV)
-	_k(1.5, 3.0, -0.5, 4.0, T.RUZGAR, Y)
+	_k(1.5, 3.0, -0.5, 4.0)
 	_cp(2.0, 6.0)
 
 	# 2. bolum: birlestirir; ilk catal yol
 	_k(1.8, 3.0, 0.0, 4.0)
 	_catal(1.8, 5.0, T.DUSEN)
-	_k(1.8, 3.0, 0.0, 4.0, T.ALEV)
+	_k(1.8, 3.0, 0.0, 4.0)
 	_k(1.6, 3.0, -1.0, 3.5)
 	_k(G2, 4.0, 0.0, 4.5, T.KUTUK, Ys)        # genis bosluk + tuzak
-	_k(1.6, 3.0, 0.8, 3.5, T.RUZGAR, G)
+	_k(1.6, 3.0, 0.8, 3.5)
 	_k(1.8, 2.5, 0.0, 3.0)
 	_cp(2.0, 6.0)
 
 	# 3. bolum: sallanan kayalar ve ikinci catal
 	_k(2.0, 2.5, 0.0, 3.0, -1, Vector2.ZERO, 1.4, 3.2, 0.0)
 	_k(1.8, 2.5, 0.0, 3.0, -1, Vector2.ZERO, 1.4, 3.2, PI)
-	_k(1.8, 4.0, 0.0, 4.5, T.ALEV)
+	_k(1.8, 4.0, 0.0, 4.5, T.RUZGAR, G)
 	_catal(1.8, 5.0, T.ALEV)
 	_k(1.8, 3.0, 0.0, 4.0)
-	_k(1.6, 4.0, 0.0, 4.0, T.DUSEN)
+	_k(1.6, 4.0, 0.0, 4.0)
 	_k(1.8, 2.5, 0.0, 2.6, -1, Vector2.ZERO, 1.2, 2.6, 0.5)
-	_k(1.8, 4.0, 0.0, 4.0, T.KUTUK, Y)
+	_k(1.8, 4.0, 0.0, 4.0)
 	_cp(2.0, 6.0)
 
 	# 4. bolum: daha dar kayalar, ucuncu catal
 	_k(G2, 3.5, 0.0, 3.5, T.RUZGAR, Ys)       # genis bosluk + tuzak
-	_k(1.6, 3.0, 0.6, 3.5, T.ALEV)
+	_k(1.6, 3.0, 0.6, 3.5)
 	_catal(1.8, 5.0, T.DUSEN, 2.4)
-	_k(1.8, 3.5, 0.0, 3.5, T.KUTUK, Ys)
+	_k(1.8, 3.5, 0.0, 3.5)
 	_k(1.8, 2.5, 0.0, 2.6, -1, Vector2.ZERO, 1.3, 2.8, 1.5)
-	_k(1.8, 3.0, 0.0, 3.5, T.DUSEN)
-	_k(1.6, 3.0, -0.6, 3.5, T.RUZGAR, G)
+	_k(1.8, 3.0, 0.0, 3.5)
+	_k(1.6, 3.0, -0.6, 3.5)
 	_cp(2.0, 6.0)
 
-	# 5. bolum: sikistirir. Dar kayalar, art arda tuzaklar, son catal.
-	_k(1.8, 3.0, 0.0, 3.0, T.DUSEN)
-	_k(1.4, 3.0, 0.5, 3.0, T.ALEV)
+	# 5. bolum: sikistirir. Dar kayalar, son catal.
+	_k(1.8, 3.0, 0.0, 3.0)
+	_k(1.4, 3.0, 0.5, 3.0)
 	_k(G2, 3.5, 0.0, 3.0, T.KUTUK, Y)         # genis bosluk + tuzak
 	_k(1.8, 2.2, 0.0, 2.4, -1, Vector2.ZERO, 1.2, 2.4, 0.0)
-	_catal(1.8, 4.5, T.DUSEN, 2.2)
-	_k(1.6, 3.0, 0.0, 3.0, T.ALEV)
-	_k(1.4, 3.0, 0.4, 3.0, T.RUZGAR, Y)
+	_catal(1.8, 4.5, T.ALEV, 2.2)
+	_k(1.6, 3.0, 0.0, 3.0)
+	_k(1.4, 3.0, 0.4, 3.0)
 
 	# Bitis dagi
 	var bv := _v + 1.8

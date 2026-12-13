@@ -46,9 +46,9 @@ extends Resource
 @export var denge_mesafesi := 0.35             # VARSAYIM: duran kosucu kenara bu kadar yakinsa denge toplama pozu
 
 @export_group("Tuzakci (sovalye ruhu)")
-@export var ucus_hizi := 14.0                  # takim karari (12 Aralik, eski 10): ~14 m/sn (deger varsayim), aninda hizlanir
+@export var ucus_hizi := 10.0                  # Ali karari 12 Aralik (tuzakci zayiflar, eski 14): 10 m/sn, aninda hizlanir; 6 altina inmez
 @export var ruh_yuksekligi := 2.2              # VARSAYIM: tuzakcinin suzuldugu yukseklik (cizim)
-@export var basma_menzili := 3.0               # 13 Aralik (Emre, bot olcumu): 3,5 -> 3 m (tuzakci fazla gucluydu); en yakini secilir
+@export var basma_menzili := 3.0               # Ali karari 12 Aralik (tuzakci zayiflar, eski 3,5): 3 m; en yakini secilir
 @export var ucus_payi := 9.0                   # VARSAYIM: kopru merkezinden en cok serit_yari + bu kadar (m) uzaklasabilir
 @export var ekran_payi := 46.0                 # VARSAYIM: tuzakci yarisinin kenarina bu kadar (px) yaklasabilir (kadrajda kalir)
 @export var ust_pay := 70.0                    # VARSAYIM: yarinin ustunde ilerleme cubugu / bilgi icin bos birakilan (px)
@@ -59,20 +59,20 @@ extends Resource
 
 @export_group("Yardim (esin sovalyesi)")
 @export var kilit_menzili := 2.5               # tarif: yakindaki (2,5 m) tuzak
-@export var kilit_suresi := 3.0                # tarif: 3 sn kilit
+@export var kilit_suresi := 4.0                # Ali karari 12 Aralik (eski tarif 3): 4 sn kilit
 @export var yakalama_menzili := 3.0            # VARSAYIM: dusen esi yakalama menzili (yatay, m)
 @export var yakalama_suresi := 0.35            # VARSAYIM: yakalanip kayaya geri tasinma
-@export var yardim_beklemesi := 10.0           # tarif 10 sn (varsayim); kilit ve yakalama ortak
+@export var yardim_beklemesi := 6.0            # Ali karari 12 Aralik (eski 10): 6 sn; kilit ve yakalama ortak
 
 @export_group("Tuzaklar")
 # Uyari (tarif 0,35-0,6 sn, tuzaga gore), etki suresi ve bekleme (tarif 4-5 sn, varsayim).
 # Bekleme ETKI BITINCE baslar (VARSAYIM): bekleme suresince tuzak calismaz, kosucu bu pencerede gecer.
-@export var dusen_uyari := 0.5                 # tarif ~0,5 sn
+@export var dusen_uyari := 0.75             # Ali karari 12 Aralik: ~x1,5-1,6 (eski 0,5); 0,75 sn olcumle secildi (Revizyon #1)
 @export var dusen_etki := 3.0                  # tarif ~3 sn sonra geri yukselir
 @export var dusen_cokme := 0.5                 # VARSAYIM: kaya bu surede asagi iner
 @export var dusen_yukselme := 0.7              # VARSAYIM: etkinin son bu kadar sn'sinde geri yukselir
 @export var dusen_derinlik := 9.0              # VARSAYIM: kayanin indigi derinlik (m)
-@export var kutuk_uyari := 0.45                # tarif ~0,45 sn
+@export var kutuk_uyari := 0.68             # Ali karari 12 Aralik: ~x1,5-1,6 (eski 0,45); 0,68 sn olcumle secildi (Revizyon #1)
 @export var kutuk_etki := 0.8                  # VARSAYIM: sarkacin kayanin bir ucundan obur ucuna gecisi
 @export var kutuk_yaricapi := 0.32             # VARSAYIM
 @export var kutuk_alt := 0.55                  # VARSAYIM: sarkacin en alcak noktasinda kutugun merkez yuksekligi
@@ -80,10 +80,10 @@ extends Resource
 @export var kutuk_itme := 8.0                  # VARSAYIM: carptigi kosucuyu yana iter (m/sn)
 @export var kutuk_itme_yukari := 3.0           # VARSAYIM
 @export var itilme_suresi := 0.3               # VARSAYIM: itilen kosucu bu sure kontrolsuz
-@export var alev_uyari := 0.5                  # tarif ~0,5 sn
+@export var alev_uyari := 0.75              # Ali karari 12 Aralik: ~x1,5-1,6 (eski 0,5); 0,75 sn olcumle secildi (Revizyon #1)
 @export var alev_etki := 1.0                   # tarif ~1 sn
 @export var alev_boyu := 1.7                   # VARSAYIM: ziplayarak asilamaz (ziplama 1,3 m)
-@export var ruzgar_uyari := 0.35               # tarif ~0,35 sn
+@export var ruzgar_uyari := 0.9                # Ali karari 12 Aralik (eski 0,35 -> 0,5 -> 0,9)
 @export var ruzgar_etki := 0.25                # VARSAYIM: bu pencerede kayadaki kosucu firlatilir
 @export var ruzgar_hizi := 8.5                 # VARSAYIM: yatay firlatma (m/sn)
 @export var ruzgar_yukari := 5.5               # VARSAYIM
@@ -99,15 +99,15 @@ extends Resource
 @export var kandirma_beklemesi := 6.0          # VARSAYIM: normal tuzak_beklemesi (4) yerine
 
 @export_group("Kazanma ve puan")
-# puan_kipi 0 = sureye gore (eski, VARSAYIM sayilarla), 1 = basit (kazanan 5 / kaybeden 2; ikisi de bitirip berabere 5-5, bitiremeden berabere 2-2).
-@export_range(0, 1) var puan_kipi := 1   # 13 Aralik (Emre karari): basit kip, diger oyunlarla ayni 5 / 2
+# puan_kipi 0 = sureye gore (Emre'nin tarifi, VARSAYIM sayilarla), 1 = basit (kazanan 5 / kaybeden 2).
+@export_range(0, 1) var puan_kipi := 1          # Ali karari 12 Aralik: 5/2, berabere 5-5; sureye gore puan kullanilmaz
 @export var puan_taban := 5                    # VARSAYIM: bitiren takim 5 uzerinden baslar, ilk bitiren +0
 @export var puan_fark_adimi := 10.0            # VARSAYIM: ikinci bitiren her 10 sn fark icin 1 puan kaybeder
 @export var puan_en_az := 1                    # VARSAYIM: bitiren en az 1 puan alir
 @export var puan_bitiremeyen_esik := 0.5       # VARSAYIM: bitiremeyen parkurun bu kadarini gectiyse 1, yoksa 0
 @export var puan_sure_doldu_kazanan := 2       # VARSAYIM: ikisi de bitiremezse daha ileride olan 2 alir
-@export var puan_basit: Vector2i = Vector2i(5, 2)   # VARSAYIM (puan_kipi 1)
-@export var puan_berabere := 5                 # VARSAYIM: ayni sure ve ayni olum = ikisine de 5 (Alev Diyari gibi)
+@export var puan_basit: Vector2i = Vector2i(5, 2)   # Ali karari 12 Aralik (puan_kipi 1)
+@export var puan_berabere := 5                 # Ali karari 12 Aralik: ayni sure ve ayni olum = ikisine de 5
 
 @export_group("Kamera")
 # Takim karari (12 Aralik, Emre oyun testi): BOLUNMUS EKRAN, SABIT OLCEK. Sol yari 1. kopru (serit 0,
@@ -116,7 +116,7 @@ extends Resource
 @export var kamera_olcegi := 72.0              # VARSAYIM: px / metre (eski tek ekranda 80 - 22 arasi degisiyordu)
 @export var kamera_ileri := 5.0                # VARSAYIM: kamera merkezi kosucunun bu kadar onunde (m): kosucu yarinin sol altinda
 @export var kamera_yumusatma := 5.0            # VARSAYIM: takip yumusakligi (1/sn); olum / dogmada sert atlamaz
-@export var kamera_en_hizli := 3000.0          # VARSAYIM: kameranin en hizli kaymasi (px/sn); olum / dogmada kesmez, hizla kayar
+@export var kamera_en_hizli := 3000.0          # Ali karari 12 Aralik: kameranin en hizli kaymasi (px/sn); olum / dogmada kesmez, hizla kayar
 @export var kamera_yan_takip := 0.7            # VARSAYIM: kosucunun yanal (u) hareketinin kameraya gecen orani
 @export var sarsinti_sonumu := 26.0            # VARSAYIM: px / sn
 @export var duraksama := 0.08                  # takim karari (tuzak ani vurgusu): isabette kisa duraksama (sn, deger varsayim)

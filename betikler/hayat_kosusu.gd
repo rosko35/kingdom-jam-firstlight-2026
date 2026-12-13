@@ -738,16 +738,13 @@ func _olume_gore(olumler: Array) -> int:
 # Turnuva puani. puan_kipi 0 (sureye gore, VARSAYIM sayilarla): bitiren 5 uzerinden; ilk bitiren 5,
 # ikinci bitiren aradaki her 10 sn (baslamis) icin 1 kaybeder (en az 1; esit surede olumle kaybeden 4);
 # bitiremeyen 1 (parkurun yarisini gectiyse) ya da 0; ikisi de bitiremezse ondeki 2. Berabere 5-5
-# (ikisi de bitirdiyse) ya da ilerlemeye gore. puan_kipi 1: kazanan 5, kaybeden 2, berabere 2-2.
+# (ikisi de bitirdiyse) ya da ilerlemeye gore. puan_kipi 1: kazanan 5, kaybeden 2, berabere 5-5.
 func puan_hesapla(kaz: int, bitti: Array, sure: Array, ilerleme: Array) -> Array:
 	var d := denge
 	var p := [0, 0]
 	if d.puan_kipi == 1:
 		if kaz == 2:
-			# 13 Aralik: ikisi de bitirip berabere 5-5 (diger oyunlar gibi); bitiremeden berabere 2-2
-			if bitti[0] and bitti[1]:
-				return [d.puan_berabere, d.puan_berabere]
-			return [d.puan_basit.y, d.puan_basit.y]
+			return [d.puan_berabere, d.puan_berabere]
 		p[kaz] = d.puan_basit.x
 		p[1 - kaz] = d.puan_basit.y
 		return p

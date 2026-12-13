@@ -371,10 +371,11 @@ func calis(argv: PackedStringArray) -> void:
 		"yari_gecis":
 			botlar("dur", "yardimci")
 			bot(2).kip = "yok"
-			yarisa_gec()
 			_bayrak.erase("ruh_yari_degisti")
-			sar(4.0, func(): return _bayrak.has("ruh_yari_degisti"))
-			sar(0.12)
+			# ipucu beklemesi yok: gecis, yarisa_gec'in bekleme suresinde olup biterdi (kare ~4 sn gec kaliyordu)
+			yarisa_gec(false)
+			sar(6.0, func(): return _bayrak.has("ruh_yari_degisti"))
+			sar(0.1)
 			var tc0: KosuTuzakci = o.tuzakcilar[0]
 			kirp_m = Vector2(960.0, o.ekran(tc0.oda, tc0.u, tc0.v, tc0.z).y)
 		"izleyenler":

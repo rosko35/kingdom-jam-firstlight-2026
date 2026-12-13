@@ -113,6 +113,19 @@ const SESLER := {
 	&"savas_kaya": [preload("res://sesler/savas_kaya.mp3")],
 	&"savas_buzlanma": [preload("res://sesler/savas_buzlanma.mp3")],
 	&"savas_bag_hamlesi": [preload("res://sesler/savas_bag_hamlesi.mp3")],
+	# Olum Dansi
+	&"dans_mukemmel": [preload("res://sesler/dans_mukemmel.mp3")],
+	&"dans_iyi": [preload("res://sesler/dans_iyi.mp3")],
+	&"dans_kacti": [preload("res://sesler/dans_kacti.mp3")],
+	&"dans_yanlis": [preload("res://sesler/dans_yanlis.mp3")],
+	&"dans_tutma": [preload("res://sesler/dans_tutma.mp3")],
+	&"dans_carpan": [preload("res://sesler/dans_carpan.mp3")],
+	&"dans_bag_basladi": [preload("res://sesler/dans_bag_basladi.mp3")],
+	&"dans_figur": [preload("res://sesler/dans_figur.mp3")],
+	&"dans_asama": [preload("res://sesler/dans_asama.mp3")],
+	&"dans_figur_bozuldu": [preload("res://sesler/dans_figur_bozuldu.mp3")],
+	&"dans_final_bozuldu": [preload("res://sesler/dans_final_bozuldu.mp3")],
+	&"dans_muzik": [preload("res://sesler/dans_muzik.mp3")],  # dongu degil: tur_basladi'nda 0. sn'den, oyunun tempo egrisine gore hizlandirilmis
 }
 
 ## Ses basina duzey ayari (dB). Dosyalar degistirilmeden sesleri dengelemek icin.
@@ -195,6 +208,18 @@ const SES_DB := {
 	&"savas_kaya": -8.5,
 	&"savas_buzlanma": -0.5,
 	&"savas_bag_hamlesi": -5.5,
+	&"dans_mukemmel": -3.0,
+	&"dans_iyi": -1.5,
+	&"dans_kacti": -6.0,
+	&"dans_yanlis": -4.0,
+	&"dans_tutma": -2.0,
+	&"dans_carpan": -2.0,
+	&"dans_bag_basladi": -0.5,
+	&"dans_figur": -2.5,
+	&"dans_asama": -3.0,
+	&"dans_figur_bozuldu": -4.5,
+	&"dans_final_bozuldu": -1.0,
+	&"dans_muzik": -10.0,  # en gur 0,4 sn ~ -26 dB: vurus ve efektlerin altinda
 }
 
 ## Efekt bus'u yerine kendi bus'unda calan sesler (seritten bagimsiz).
@@ -202,6 +227,7 @@ const SES_BUS := {
 	&"muzik_ana": &"Muzik",
 	&"zafer_ezgisi": &"Muzik",
 	&"yenilgi_ezgisi": &"Muzik",
+	&"dans_muzik": &"Muzik",
 }
 
 ## Perdesi oynatilmayan seslerin (dongu ve tur akisi sesleri) listesi.
@@ -213,6 +239,7 @@ const SABIT_PERDE := [
 	&"muzik_ana", &"zafer_ezgisi", &"yenilgi_ezgisi",
 	&"golem_adim", &"isik_buyume", &"kivilcim_dongu", &"sersem", &"golem_kukreme",
 	&"savas_yukleniyor", &"savas_duello_basladi", &"savas_son_vurus", &"savas_olay_uyari",
+	&"dans_mukemmel", &"dans_iyi", &"dans_kacti", &"dans_yanlis", &"dans_tutma", &"dans_carpan", &"dans_bag_basladi", &"dans_figur", &"dans_asama", &"dans_figur_bozuldu", &"dans_final_bozuldu", &"dans_muzik",
 ]
 
 

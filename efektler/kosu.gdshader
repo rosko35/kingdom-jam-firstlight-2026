@@ -56,12 +56,28 @@ const int KEMIK = 14;
 const int ZINCIR = 15;
 const int ALTIN = 16;
 const int PUS = 17;
+// tuzak uyarisi turleri (YER TUTUCU, son cizim Kaan'in): her turun kendi harf takimi ve rengi var
+const int UYARI_DUSEN = 18;   // catlak: V Y / \
+const int UYARI_KUTUK = 19;   // sarkac seridi: = #
+const int OK_Y = 20;          // ruzgar, +u (ekranda sag-asagi): >
+const int OK_YS = 21;         // ruzgar, -u (sol-yukari): <
+const int OK_G = 22;          // ruzgar, -v (sol-asagi): <
+const int OK_I = 23;          // ruzgar, +v (sag-yukari): >
+const int UYARI_ALEV = 24;    // ruh alevi: yukselen kivilcim harfleri . ' ^ * +
 
 const vec3 MAVI = vec3(0.290, 0.659, 1.0);
 const vec3 KIRMIZI = vec3(1.0, 0.353, 0.290);
 const vec3 UYARI_R = vec3(0.86, 0.97, 1.0);    // soguk beyaz (sicak renk yalnizca bitiste)
 const vec3 YESIL = vec3(0.55, 1.0, 0.80);
 const vec3 ALTIN_R = vec3(1.0, 0.80, 0.42);
+
+// Tuzak turunun uyari rengi (dugme simgesiyle ayni aile; kosu_katmani.gd TUR_RENK): mor / pembe / soguk yesil / buz beyazi
+vec3 tur_boya(float tur) {
+	if (tur < 0.5) { return vec3(0.72, 0.61, 1.0); }
+	if (tur < 1.5) { return vec3(1.0, 0.54, 0.85); }
+	if (tur < 2.5) { return vec3(0.35, 1.0, 0.78); }
+	return vec3(0.85, 0.96, 1.0);
+}
 
 vec3 takim_rengi(float t) {
 	return t < 0.5 ? MAVI : KIRMIZI;
@@ -492,15 +508,78 @@ void fragment() {
 						if (ok < 0.12 && de > 0.45) { m = RUZGAR; s = 0.32; }
 					}
 				} else if (durum < 1.5) {
-					// UYARI: taranmis alan + parlama, giderek hizlanan yanip sonme (soguk beyaz + takim rengi)
-					float tar = fract((P.x + P.y) * 1.1 - zaman * 2.0);
+					// UYARI (animasyon uyari ilerlemesine "oran" 0..1 baglidir, saniyeye degil). Tura gore ayri desen:
+					// dusen kaya = merkezden yayilan catlaklar, kutuk = sarkacin gececegi serit, ruh alevi = zeminden
+					// yukselen kivilcimlar, ruzgar = firlatma yonune akan oklar. Kaya kenari: turun renginde 'X' halkasi.
+					vec3 tb = tur_boya(tur);
 					float yan = step(0.5, fract(zaman * (3.5 + 9.0 * oran)));
-					m = UYARI;
+					vec2 mrk = (e0.xy + e0.zw) * 0.5;
+					int m_onc = m;
+					float s_onc = s;
+					vec3 boya_onc = boya;
+					float boya_k_onc = boya_k;
 					isik_yok = true;
-					boya = mix(UYARI_R, tc, 0.35);
-					boya_k = 1.0;
-					s = (tar < 0.45 ? 0.95 : 0.30) * (0.55 + 0.45 * yan);
-					if (de < 0.30) { s = 1.0; }
+					m = 0;
+					if (tur < 0.5) {
+						// catlaklar: merkezden 6 kirik isin; oran arttikca daha uzun ve kalin
+						vec2 q = (P.xy - mrk) / (0.5 * EB);
+						float rr = length(q);
+						float aci = atan(q.y, q.x) / 6.2831853 * 6.0;
+						float dsp = abs(fract(aci + 0.35 * sin(rr * 9.0 + tohum) * rr) - 0.5) * rr * 2.0;
+						float erisim = 0.30 + 0.75 * oran;
+						if (rr < erisim && dsp < 0.09 + 0.12 * oran) {
+							m = UYARI_DUSEN;
+							s = clamp(0.30 + 0.70 * (1.0 - rr / erisim), 0.0, 1.0);
+							boya = tb; boya_k = 1.0;
+						}
+					} else if (tur < 1.5) {
+						// kutuk: sarkac kolunun savrulacagi serit (u boyunca), savrulma yonune akan bantlar
+						float sg = (yon.x < 0.0) ? -1.0 : 1.0;
+						float eg = abs(P.y - mrk.y);
+						if (eg < 0.72) {
+							float f = fract(P.x * sg * 0.8 - zaman * (1.2 + 1.5 * oran));
+							float esik = 0.22 + 0.55 * oran;
+							if (f < esik) {
+								m = UYARI_KUTUK;
+								s = 0.30 + 0.65 * f / esik;
+								boya = tb; boya_k = 1.0;
+							}
+						}
+					} else if (tur < 2.5) {
+						// ruh alevi: yukari (ekranda yukari = -u,+v) akan kivilcim harfleri; oran arttikca sikilasir
+						vec2 g = floor((P.xy + vec2(1.0, -1.0) * zaman * 0.9) * 2.0);
+						float hh = hash1(g + tohum);
+						if (hh < 0.06 + 0.40 * oran) {
+							float yas = fract(hh * 11.0 + zaman * 0.5);
+							m = UYARI_ALEV;
+							s = clamp(1.0 - 0.8 * yas, 0.0, 1.0);
+							boya = tb; boya_k = 1.0;
+						}
+					} else {
+						// ruzgar: firlatma yonune (yon) akan oklar; yonune gore ucu '>' ya da '<'
+						float f = fract(dot(P.xy, yon) * 0.9 - zaman * (1.6 + 1.2 * oran));
+						float esik = 0.22 + 0.50 * oran;
+						if (f < esik) {
+							m = (yon.x > 0.5) ? OK_Y : ((yon.x < -0.5) ? OK_YS : ((yon.y < 0.0) ? OK_G : OK_I));
+							s = 0.30 + 0.65 * f / esik;
+							boya = tb; boya_k = 1.0;
+						}
+					}
+					if (m == 0) {
+						// desenin disinda kalan zemin: kendi tas dokusu (uyari yalnizca desende)
+						m = m_onc;
+						isik_yok = false;
+						boya = boya_onc;
+						boya_k = boya_k_onc;
+						s = s_onc;
+					}
+					if (de < 0.30) {
+						m = UYARI;
+						isik_yok = true;
+						boya = tb;
+						boya_k = 1.0;
+						s = 0.45 + 0.55 * yan;
+					}
 				} else if (durum < 2.5) {
 					if (tur > 2.5) {
 						float akis = fract(dot(P.xy, yon) * 0.9 - zaman * 6.0 + vn(P.xy * 2.0) * 0.4);
