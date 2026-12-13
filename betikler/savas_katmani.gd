@@ -694,7 +694,11 @@ func _kurtarma_ipucu(t: int) -> void:
 	var r: SavasRuh = oyun.ruhlar[t]
 	var tr: Color = Figur.TAKIM_RENGI[t]
 	var yakin: bool = b["menzilde"]
-	var metin := "[X] YAKALA!" if yakin else "YAKLAS"
+	# dugme harfi ruhun kol tipine gore (PS: X = Carpi, Xbox: A)
+	var yk_yuva: int = t * 2 + 1
+	if yk_yuva < oyun.girdiler.size() and oyun.girdiler[yk_yuva] != null:
+		yk_yuva = oyun.girdiler[yk_yuva].yuva
+	var metin := ("[%s] YAKALA!" % ("A" if KolAyari.tip(yk_yuva) == "xbox" else "X")) if yakin else "YAKLAS"
 	var c := tr.lerp(Color.WHITE, 0.6) if yakin else Color("#a8a4ac")
 	if yakin and int(oyun.zaman * 12.0) % 2 == 1:
 		c = tr.lerp(Color.WHITE, 0.15)

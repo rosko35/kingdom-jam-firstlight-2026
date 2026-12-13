@@ -147,6 +147,13 @@ func _ready() -> void:
 	if argv.has("--tohum"):
 		tohum = int(_arg_f(argv, "--tohum", 1.0))
 	tur_sifirla()
+	# ekran / test araci: --kol-tipi ps,xbox,xbox,ps (yuva sirasiyla; KolAyari'nda elle secim gibi yazilir)
+	var kt := _arg_s(argv, "--kol-tipi")
+	if kt != "":
+		var kp := kt.split(",")
+		for i in mini(kp.size(), 4):
+			if kp[i] == "ps" or kp[i] == "xbox":
+				KolAyari._elle[KolAyari.cihaz(girdiler[i].yuva)] = kp[i]
 	if argv.has("--bot") or argv.has("--botlar"):
 		var hangileri: Array = [0, 1, 2, 3]
 		var liste := _arg_s(argv, "--botlar")

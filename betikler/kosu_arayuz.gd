@@ -145,4 +145,29 @@ func _sonuc() -> void:
 		_orta("olum %d" % s["olumler"][t], Vector2(x, 540.0), 18, SOLUK)
 		_orta("+%d puan" % s["puanlar"][t], Vector2(x, 574.0), 26, c)
 	if oyun._sonuc_zaman > 0.8:
-		_orta("Carpi: yeniden", Vector2(960.0, 614.0), 16, SOLUK)
+		_yeniden_notu(Vector2(960.0, 614.0))
+
+# "yeniden" notu: bagli kol tiplerinin alt dugmesi ikonla (PS Carpi / Xbox A; karisiksa ikisi de)
+func _yeniden_notu(p: Vector2) -> void:
+	var kat = oyun.get_node_or_null("Yari0/Karakterler")
+	var tipler: Array = []
+	if kat != null:
+		for y in 4:
+			if not tipler.has(kat.kol_tip[y]):
+				tipler.append(kat.kol_tip[y])
+	var metin := "yeniden"
+	var ib := 20
+	var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + tipler.size() * (ib + 5.0)
+	var x := p.x - en * 0.5
+	for tip in tipler:
+		var m := Vector2(x + ib * 0.5, p.y - 6.0).round()
+		draw_circle(m, ib * 0.5 + 1.0, Color(0.05, 0.06, 0.1, 0.9))
+		var d: Texture2D = kat.tus_doku(tip, "carpi", ib)
+		if d != null:
+			draw_texture(d, m - Vector2(ib, ib) * 0.5, kat.tus_rengi(tip, "carpi"))
+		x += ib + 5.0
+	if tipler.is_empty():
+		metin = "alt dugme: yeniden"
+		x = p.x - yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x * 0.5
+	draw_string_outline(yazi, Vector2(x, p.y), metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, Color(0, 0, 0, SOLUK.a * 0.85))
+	draw_string(yazi, Vector2(x, p.y), metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, SOLUK)

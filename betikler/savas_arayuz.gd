@@ -34,6 +34,20 @@ func _yaz(metin: String, yer: Vector2, c: Color, boy := 16) -> float:
 func _en(metin: String, boy: int) -> float:
 	return yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 
+# Dugme adi oyuncunun kol tipine gore (13 Aralik, Emre): ixler = oyuncu siralari (0 mavi sovalye, 1 mavi ruh,
+# 2 kirmizi sovalye, 3 kirmizi ruh); kollar farkliysa "Carpi/A".
+func _tus(ad: String, ixler: Array) -> String:
+	var adlar: Array = []
+	var gl = oyun.get("girdiler") if oyun != null else null
+	for ix in ixler:
+		var y: int = ix
+		if gl is Array and ix < gl.size() and gl[ix] != null:
+			y = gl[ix].yuva
+		var s := KolAyari.tus_yazisi(y, ad)
+		if not adlar.has(s):
+			adlar.append(s)
+	return "/".join(adlar)
+
 func _orta_x(metin: String, x: float, y: float, c: Color, boy := 16) -> void:
 	_yaz(metin, Vector2(x - _en(metin, boy) * 0.5, y), c, boy)
 
@@ -65,7 +79,7 @@ func _draw() -> void:
 	if oyun.duraklatildi:
 		Stil.panel(self, Rect2(660.0, 450.0, 600.0, 130.0), Stil.ALTIN.darkened(0.2), 18, Color(0, 0, 0, 0.85))
 		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 518.0, Color("#ffd9a0"), 56, 0)
-		_orta_x("Options ile devam", 960.0, 560.0, Color("#9a8fa8"), 18)
+		_orta_x("%s ile devam" % _tus("options", [0, 1, 2, 3]), 960.0, 560.0, Color("#9a8fa8"), 18)
 
 func _panel(t: int) -> void:
 	var x0 := 10.0 if t == 0 else 1920.0 - 10.0 - PANEL_EN
@@ -178,7 +192,7 @@ func _duello_paneli(t: int, sol: float) -> void:
 	var bag_renk := Color("#c8bcb4")
 	if hazir:
 		var yakin: bool = oyun.ruh_yakin(t)
-		bag_metin = "HAZIR Kare+Carpi" if yakin else "RUH UZAKTA"
+		bag_metin = ("HAZIR %s+%s" % [_tus("kare", [t * 2]), _tus("carpi", [t * 2])]) if yakin else "RUH UZAKTA"
 		bag_renk = tr.lerp(Color.WHITE, 0.5) if yakin else Color("#ffb08a")
 	_yaz(bag_metin, Vector2(bx + gen + 8.0, gy + 12.0), bag_renk, 14)
 	# atilma beklemesi (kucuk cubuk, sagda)
@@ -246,7 +260,7 @@ func _duello_paneli(t: int, sol: float) -> void:
 		# Rev2: panelin altina bitisik kendi kutusu (panel kenarina tasmaz, koyu zemin, yuksek kontrast)
 		var kutu := Rect2(sol - 16.0, 8.0 + PANEL_BOY, PANEL_EN, 36.0)
 		Stil.ince_kutu(self, kutu, tr.darkened(0.1) if menzilde else Color("#5a5466"), Color(0, 0, 0, 0.85))
-		_yaz("RUH: Carpi YAKALA!" if menzilde else "RUH: YAKLAS!", Vector2(sol, kutu.position.y + 25.0), kc, 20)
+		_yaz(("RUH: %s YAKALA!" % _tus("carpi", [t * 2 + 1])) if menzilde else "RUH: YAKLAS!", Vector2(sol, kutu.position.y + 25.0), kc, 20)
 		Stil.cubuk(self, Vector2(sol + 250.0, kutu.position.y + 9.0), Stil.hucre_sayisi(160.0, 16), q, kc, 16)
 
 func _orta_ust() -> void:
@@ -324,13 +338,17 @@ func _ipuclari(a: float) -> void:
 	var c := Color("#e8ded4")
 	c.a = a
 	Stil.panel(self, Rect2(260.0, 1006.0, 1400.0, 80.0), Color(Stil.SOLUK, a), 16, Color(0, 0, 0, 0.7 * a))
+	var sv := [0, 2]
+	var rh := [1, 3]
 	if oyun.faz == "iksir":
-		_orta_x("SOVALYE  Carpi: halka SUNAGA degince runu muhurle (ritim)", 960.0, 1034.0, c, 17)
-		_orta_x("RUH  sol cubuk uc   Carpi: ot al (en cok 2) / kendi sunaginin yaninda sunaga birak", 960.0, 1062.0, c, 17)
+		_orta_x("SOVALYE  %s: halka SUNAGA degince runu muhurle (ritim)" % _tus("carpi", sv), 960.0, 1034.0, c, 17)
+		_orta_x("RUH  sol cubuk uc   %s: ot al (en cok 2) / kendi sunaginin yaninda sunaga birak" % _tus("carpi", rh), 960.0, 1062.0, c, 17)
 	else:
-		_orta_x("SOVALYE  kos   Carpi kilic (basili tut: AGIR)   Kare parry   R2 atilma   Kare+Carpi: BAG (dolu, ruh yakin)", 960.0, 1030.0, c, 17)
-		_orta_x("RUH  R2 iksir sec   Kare iksir kullan (3 m)   Carpi yakindaki boru / can / buz dikenini tetikle (rakibe)", 960.0, 1050.0, c, 17)
-		_orta_x("Kenardan dusme!  Sovalye duserken (0,45 sn) ruh yakindaysa Carpi: yakala (hasar 15, kisa geri getirme)", 960.0, 1070.0, c, 17)
+		_orta_x("SOVALYE  kos   %s kilic (basili tut: AGIR)   %s parry   %s atilma   %s+%s: BAG (dolu, ruh yakin)" % [_tus("carpi", sv),
+				_tus("kare", sv), _tus("r2", sv), _tus("kare", sv), _tus("carpi", sv)], 960.0, 1030.0, c, 17)
+		_orta_x("RUH  %s iksir sec   %s iksir kullan (3 m)   %s yakindaki boru / can / buz dikenini tetikle (rakibe)" % [_tus("r2", rh),
+				_tus("kare", rh), _tus("carpi", rh)], 960.0, 1050.0, c, 17)
+		_orta_x("Kenardan dusme!  Sovalye duserken (0,45 sn) ruh yakindaysa %s: yakala (hasar 15, kisa geri getirme)" % _tus("carpi", rh), 960.0, 1070.0, c, 17)
 
 # Sonuc paneli ust ortada ve kisa: altta zafer / olum pozlari gorunsun.
 func _sonuc() -> void:
@@ -349,7 +367,7 @@ func _sonuc() -> void:
 		var s: SavasSovalye = oyun.sovalyeler[t]
 		_orta_x("%s  can %d" % [oyun._ad(t), ceili(s.can)], 780.0 + t * 360.0, 318.0, Figur.TAKIM_RENGI[t], 24)
 	var p := 0.5 + 0.5 * sin(oyun.zaman * 4.0)
-	_orta_x("Carpi  ->  tekrar oyna", 960.0, 362.0, Color("#ffd9a0").lerp(Color.WHITE, p), 20)
+	_orta_x("%s  ->  tekrar oyna" % _tus("carpi", [0, 1, 2, 3]), 960.0, 362.0, Color("#ffd9a0").lerp(Color.WHITE, p), 20)
 
 # Ani olum (Ali karari 10): baslayinca ortada buyuk yazi, sonra duello boyunca sure kutusunun altinda kalici not.
 # Yer tutucu metinler, Emirhan'a haber.

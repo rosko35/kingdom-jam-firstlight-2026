@@ -4,7 +4,14 @@ extends RefCounted
 # Plan 5.2: Giris Haritasi oyunculari ayirmaz; her oyuncuya bir cihaz numarasi verilir.
 # Klavye duzenleri PLANDA YOK, yalnizca tek basina test icin.
 
-var cihaz := 0
+# 13 Aralik (Emre): `yuva` oyuncu yuvasidir (0..3); gercek kol KolAyari'ndan gelir (taraf secimi).
+# Secim yapilmadiysa cihaz = yuva (eski davranis).
+var yuva := 0
+var cihaz: int:
+	get:
+		return KolAyari.cihaz(yuva)
+	set(v):
+		yuva = v
 var klavye := -1          # -1 yok, 0..3 duzen
 var titresim_acik := true   # titresim.gd kapatir: yanan / bitiren takim, duraklatma
 var _basili := {}
@@ -23,7 +30,7 @@ const DUZEN := [
 ]
 
 func _init(p_cihaz: int, p_klavye := -1) -> void:
-	cihaz = p_cihaz
+	yuva = p_cihaz
 	klavye = p_klavye
 
 func guncelle() -> void:

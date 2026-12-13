@@ -1180,7 +1180,11 @@ func _ust_bilgi(o, i: int) -> void:
 		var lr := Rect2(ly + Vector2(-15.0, -9.0), Vector2(30.0, 17.0))
 		draw_rect(lr, Color(0.02, 0.02, 0.04, 0.9))
 		draw_rect(lr, tr.lerp(Color.WHITE, 0.4 + 0.4 * sin(_t * 9.0)), false, 2.0)
-		draw_string(yazi, ly + Vector2(-9.0, 4.0), "L2", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#fff4c8"))
+		# dugme adi oyuncunun kol tipine gore (PS: L2, Xbox: LT)
+		var l2_yuva: int = o.takim * 2 + o.rol
+		if l2_yuva < oyun.girdiler.size() and oyun.girdiler[l2_yuva] != null:
+			l2_yuva = oyun.girdiler[l2_yuva].yuva
+		draw_string(yazi, ly + Vector2(-9.0, 4.0), KolAyari.tus_yazisi(l2_yuva, "l2"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#fff4c8"))
 	# kim kim: ilk 5 sn kol etiketi
 	var goster: bool = oyun.faz == "geri_sayim" or (oyun.faz == "raunt" and oyun.raunt_t < 5.0 and oyun.raunt_no == 1)
 	if goster:

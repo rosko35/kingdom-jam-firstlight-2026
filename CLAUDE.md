@@ -28,6 +28,13 @@ Claude icin kurallar:
 Tanimli olmayan oyunlari UYDURMA; Emre'ye sor. Puanin oyunlar arasi aktarimi da henuz tanimli degil.
 Klasik mod (Emre, 13 Aralik; takim karari): oyuna baslama lobisinde "oyna"ya girilince klasik modda hikayeden BAGIMSIZ dort oyun gorunur: Hayat Kosusu, Olum Dansi, Duello, Vice City Tatili. Duello eski "Son Savas"in duello fikrinin bastan yazilmis halidir (bkz. "Oyun: Duello"); `son_savas` dosyalari depoda durur, silinmedi. Lobi / mod ekrani Emirhan'in isi.
 
+## Kol ayari, taraf secimi ve tus ikonlari (13 Aralik, Emre istegi)
+- `betikler/kol_ayari.gd` (KolAyari, statik): yuva -> gercek kol eslemesi (`atama`; taraf secimi yapilmadiysa yuva N = cihaz N, eski davranis) ve kol tipi ("ps" / "xbox"; kol adindan ve uretici kimliginden, bilinmiyorsa "ps", elle degistirilebilir). `Girdi.cihaz` artik `KolAyari.cihaz(yuva)` dondurur; oyunlarin kodu degismedi. Yuvalar butun oyunlarda: 0 mavi sovalye, 1 mavi ruh / kadin, 2 kirmizi sovalye, 3 kirmizi ruh / kadin.
+- Ikonlar `arayuz/kol_ikon/<ps|xbox>/` (Zacksly, CREDITS.md); Xbox'ta AYNI KONUMDAKI dugme: carpi = A, daire = B, kare = X, ucgen = Y, L1 = LB, R1 = RB, L2 = LT, R2 = RT, Options = Menu. Tus atamasi DEGISTIRILEMEZ (Emre karari), yalniz gosterilir.
+- YER TUTUCU menu `sahneler/kol_menusu.tscn` (`betikler/kol_menusu.gd`; ana sahne DEGIL, takim kendi menusuyle degistirecek): ana (OYNA / KONTROLLER), taraf secimi (sol / sag takim, yukari / asagi rol, alt dugme hazir, ust dugme PS <-> Xbox; yuvadaki butun kollar hazir olunca 1 sn sonra `KolAyari.ata`), oyun secimi (7 oyun), kontroller (PS ve Xbox sekmeleri, oyun oyun tus tablosu).
+- Oyun ici: her oyuncunun tus simgesi / yazisi kendi kol tipine gore. Dans: Xbox hattinda A / X / B / Y harfli notalar (Xbox renkleri). Duello: HUD beceri karolari (ikon + bekleme), ulti L2 / LT. Hayat Kosusu ve Alev Diyari: ikonlu ipuclari, tuzak dugmesi, rozetler. Vice City, Son Savas, Golge Mahzeni: yalniz yazi. Deneme: `-- --kol-tipi ps,xbox,xbox,ps`.
+- DOGRULANMADI: gercek kolla otomatik tanima, menunun tus mantigi, tarayici (WebGL). Ali'nin yukleme ekrani (ogretici) hala PS simgeli ve menuye bagli degil.
+
 ## Commit
 - Kisa ve aciklayici commit mesajlari. Commit mesajlarina `Co-Authored-By` satiri ekleme (takim karari).
 
