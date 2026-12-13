@@ -857,8 +857,9 @@ func _sonuc() -> void:
 			var yy := 290.0 + i * 58.0
 			_orta_x(basliklar[i], x, yy, Color("#a89ab0"), 14)
 			_orta_x(degerler[i], x, yy + 30.0, Color.WHITE if i < 3 else ALTIN, 28 if i == 0 else 24)
-	var yx := 960.0 - (_en("ile yeniden", 16) + 28.0) * 0.5
+	var yn := "ile devam" if AkisDurum.zincir else "ile yeniden"      # Akis: sonuc ekraninda Carpi = sonraki oyun
+	var yx := 960.0 - (_en(yn, 16) + 28.0) * 0.5
 	_xbox = _tipler[0] == "xbox"      # 0. yuvanin (mavi sovalye) kol tipine gore
 	_sekil(Vector2(yx + 10.0, 544.0), 11.0, "a", _rk("a"))
 	_xbox = false
-	_yaz("ile yeniden", Vector2(yx + 28.0, 550.0), Color("#9a8fa8"), 16)
+	_yaz(yn, Vector2(yx + 28.0, 550.0), Color("#9a8fa8"), 16)

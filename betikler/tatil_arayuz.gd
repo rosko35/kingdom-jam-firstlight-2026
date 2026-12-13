@@ -410,7 +410,7 @@ func _sonuc() -> void:
 	var a := 0.6 + 0.4 * sin(oyun.zaman * 4.0)
 	# dugme adi kol tipine gore; iki sovalyenin kolu farkliysa notr ad
 	var dugme := KolAyari.tus_yazisi(0, "carpi") if KolAyari.tip(0) == KolAyari.tip(2) else "Alt dugme"
-	_golgeli("%s ile yeniden" % dugme, 960.0, 552.0, Color(1.0, 0.92, 0.75, a), 18, 4)
+	_golgeli("%s ile %s" % [dugme, "devam" if AkisDurum.zincir else "yeniden"], 960.0, 552.0, Color(1.0, 0.92, 0.75, a), 18, 4)
 
 # Baslik harf gecisi (paletin bes sicak rengi, soldan saga)
 static func _gecis(k: float) -> Color:

@@ -425,7 +425,7 @@ func _sonuc() -> void:
 	_orta_x("CADININ PUANI", 960.0, 630.0, Color(Stil.SOLUK.lerp(Color.WHITE, 0.3), a), 14)
 	if oyun.faz_t > oyun.denge.yeniden_bekleme and fmod(oyun.gercek_t, 1.0) < 0.65:
 		var yw := _rol_ikon(Vector2(876.0, 676.0), -1, "a", 9.0)
-		_yaz("YENIDEN OYNA", Vector2(868.0 + yw, 682.0), Color(Stil.KEMIK, a), 16)
+		_yaz("DEVAM" if AkisDurum.zincir else "YENIDEN OYNA", Vector2(868.0 + yw, 682.0), Color(Stil.KEMIK, a), 16)
 
 # --- tus sekilleri (cizim; hicbir oyunun simge dosyasi degil) ---
 func _tus_sekli(m: Vector2, ad: String, r: float) -> void:

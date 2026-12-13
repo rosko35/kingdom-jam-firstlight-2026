@@ -25,19 +25,17 @@ const BASLAMA_SURESI := 1.0
 const ESIK := 0.6            # cubuk: yon sayilma esigi
 const BIRAK := 0.35          # cubuk: yeniden yon icin birakma esigi
 
-const ANA_SECENEK := ["OYNA", "KONTROLLER"]
+# 13 Aralik (Emirhan, akis): OYNA = jam versiyonu (Akis: Hayat Kosusu -> Olum Dansi -> Duello -> gizli bolum:
+# Vice City Tatili -> final), TAM VERSIYON = Alev Diyari / Golge Mahzeni tek tek (bitince lobiye doner).
+const ANA_SECENEK := ["OYNA", "TAM VERSIYON", "KONTROLLER"]
 
-# Oyun secimi. "grup" basliklari listede secilemez.
+# Oyun secimi (yalniz TAM VERSIYON). "grup" basliklari listede secilemez. "anahtar" = Akis / yukleme ekrani anahtari.
+# Jam versiyonunun oyunlari (Hayat Kosusu, Olum Dansi, Duello, Vice City) buradan secilmez, Akis siraya dizer.
+# Son Savas bilerek listede degil (takim karari bekliyor); eklemek icin bir satir: {"ad": "Son Savas", "anahtar": "son_savas"}.
 const OYUNLAR := [
-	{"grup": "KLASIK MOD"},
-	{"ad": "Hayat Kosusu", "yol": "res://sahneler/hayat_kosusu.tscn"},
-	{"ad": "Olum Dansi", "yol": "res://sahneler/olum_dansi.tscn"},
-	{"ad": "Duello", "yol": "res://sahneler/duello.tscn"},
-	{"ad": "Vice City Tatili", "yol": "res://sahneler/vice_city_tatili.tscn"},
-	{"grup": "HIKAYE"},
-	{"ad": "Alev Diyari", "yol": "res://sahneler/alev_diyari.tscn"},
-	{"ad": "Golge Mahzeni", "yol": "res://sahneler/golge_mahzeni.tscn"},
-	{"ad": "Son Savas", "yol": "res://sahneler/son_savas.tscn"},
+	{"grup": "TAM VERSIYON"},
+	{"ad": "Alev Diyari", "anahtar": "alev_diyari", "yol": "res://sahneler/alev_diyari.tscn"},
+	{"ad": "Golge Mahzeni", "anahtar": "golge_mahzeni", "yol": "res://sahneler/golge_mahzeni.tscn"},
 ]
 
 # Kontrol tablolari: CLAUDE.md 2.8, G8, V6, H9, D7, S11, DU5. Yalniz gosterim; tus atamasi degismez.
@@ -100,6 +98,7 @@ const KONTROLLER := [
 
 var ekran := "ana"
 var ana_sec := 0
+var mod := "jam"                 # "jam" (OYNA) ya da "tam" (TAM VERSIYON); taraf secimi sonrasi ne olacagini belirler
 var oyun_sec := 1                # OYUNLAR dizini (grup olmayan)
 var kont_sekme := 0              # 0 PlayStation, 1 Xbox
 var kont_oyun := 0
@@ -292,6 +291,10 @@ func _komut(c: int, k: String) -> void:
 				"asagi": ana_sec = posmod(ana_sec + 1, ANA_SECENEK.size())
 				"onay":
 					if ana_sec == 0:
+						mod = "jam"
+						_taraf_ac()
+					elif ana_sec == 1:
+						mod = "tam"
 						_taraf_ac()
 					else:
 						ekran = "kontroller"
@@ -330,7 +333,7 @@ func _taraf_komut(c: int, k: String) -> void:
 		elif kollar.is_empty():
 			if k == "onay":
 				KolAyari.sifirla()
-				ekran = "oyun"
+				_taraf_sonrasi()
 			return
 		else:
 			return
@@ -386,6 +389,16 @@ func _taraf_bitir() -> void:
 	sayac = 0.0
 	for c in kollar:
 		hazir[c] = false
+	_taraf_sonrasi()
+
+# Taraf secimi bitti: jam modunda dogrudan Akis'e (oyun sirasi), tam versiyonda oyun listesine.
+func _taraf_sonrasi() -> void:
+	if mod == "jam":
+		var akis := get_node_or_null("/root/Akis")
+		if akis != null:
+			akis.jam_baslat()
+			return
+		uyari = "Akis bulunamadi (autoload kapali)"
 	ekran = "oyun"
 
 func _oyun_kaydir(yon: int) -> void:
@@ -401,7 +414,11 @@ func _oyun_baslat() -> void:
 	if not ResourceLoader.exists(yol):
 		uyari = "Sahne bulunamadi: " + yol
 		return
-	get_tree().change_scene_to_file(yol)
+	var akis := get_node_or_null("/root/Akis")
+	if akis != null:
+		akis.tek_oyun(OYUNLAR[oyun_sec]["anahtar"])      # yukleme ekrani + cadi girisi, bitince lobi
+	else:
+		get_tree().change_scene_to_file(yol)
 
 # ---------------------------------------------------------------- cizim yardimcilari
 
@@ -461,7 +478,7 @@ func _ciz_ana() -> void:
 				Stil.KEMIK if secili else Stil.SOLUK)
 		if secili:
 			_yaz("►", Vector2(r.position.x + 40.0, r.get_center().y + 12.0), 32, Stil.ALTIN)
-	_yaz_orta("yer tutucu menu", EN * 0.5, 760.0, 18, Color(Stil.SOLUK, 0.7))
+	_yaz_orta("yer tutucu menu", EN * 0.5, 900.0, 18, Color(Stil.SOLUK, 0.7))
 	_alt_ipucu("Sol cubuk / D-pad: gezin     Alt dugme (X / A): sec     Klavye: oklar + Enter")
 
 # ---------------------------------------------------------------- TARAF

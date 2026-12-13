@@ -155,7 +155,7 @@ func _yeniden_notu(p: Vector2) -> void:
 		for y in 4:
 			if not tipler.has(kat.kol_tip[y]):
 				tipler.append(kat.kol_tip[y])
-	var metin := "yeniden"
+	var metin := "devam" if AkisDurum.zincir else "yeniden"      # Akis: sonuc ekraninda Carpi = sonraki oyun
 	var ib := 20
 	var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + tipler.size() * (ib + 5.0)
 	var x := p.x - en * 0.5
@@ -167,7 +167,7 @@ func _yeniden_notu(p: Vector2) -> void:
 			draw_texture(d, m - Vector2(ib, ib) * 0.5, kat.tus_rengi(tip, "carpi"))
 		x += ib + 5.0
 	if tipler.is_empty():
-		metin = "alt dugme: yeniden"
+		metin = "alt dugme: " + ("devam" if AkisDurum.zincir else "yeniden")
 		x = p.x - yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x * 0.5
 	draw_string_outline(yazi, Vector2(x, p.y), metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, Color(0, 0, 0, SOLUK.a * 0.85))
 	draw_string(yazi, Vector2(x, p.y), metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, SOLUK)
