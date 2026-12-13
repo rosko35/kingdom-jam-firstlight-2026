@@ -131,6 +131,16 @@ extends Resource
 @export var mukemmel_yazi_suresi := 0.3        # VARSAYIM: MUKEMMEL yazisi (kucuk, basin ustunde)
 @export var hata_halka_suresi := 0.4           # VARSAYIM: kacirinca / yanlis basinca halka kirmizi yanip soner (sn)
 
+@export_group("Sunum: piksel efektler (13 Aralik, Emre karari; degerler VARSAYIM)")
+# Yalniz gorunus (betikler/dans_efekt.gd): CC0 piksel sprite efektler ASCII ustune basilir. Kurallar degismez.
+@export var piksel_efekt := true               # false: piksel efekt katmani tamamen kapali (eski gorunum)
+@export var piksel_efekt_alfa := 0.92          # VARSAYIM: tek seferlik efektlerin opakligi
+@export var piksel_ates := true                # somine ve mesalelerde dongulu kucuk piksel alev
+@export var piksel_mesale_z := 2.12            # VARSAYIM: mesale alevinin yuksekligi (m; shader MESALE_Z 1,95)
+@export var piksel_ocak := Vector3(0.45, 1.8, 0.25)   # VARSAYIM: ocak atesi (duvardan iceri, v, z; m)
+@export var piksel_ocak_aralik := 0.5          # VARSAYIM: iki ocak alevinin v araligi (m)
+@export var piksel_seyirci_parilti := 2.5      # VARSAYIM: tezahuratta taraf basina saniyedeki parilti (0 = yok)
+
 @export_group("Sunum: ortak notalar (13 Aralik, Emre karari; degerler VARSAYIM)")
 # Yalniz gorunus: iki esin ortak notalari arasinda takim renginde ince duz cizgi + notada ince dis halka;
 # ciftin arasinda bag ilerlemesi noktalari (bag_ortak_isabet kadar). Kurallar degismez.

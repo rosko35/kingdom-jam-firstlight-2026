@@ -1,7 +1,7 @@
 extends ColorRect
 
 # Duello zemini: efektler/duello.gdshader malzemesini kurar ve her kare besler (kamera, kolonlar,
-# mesaleler, dinamik isiklar). Alev toplari, patlamalar ve kalkanlar zemine kisa sureli renkli isik
+# mesaleler, dinamik isiklar). Alev toplari, patlamalar ve ulti toplari zemine kisa sureli renkli isik
 # dusurur (en cok 8 isik). Buyuk patlamada 0,12 sn hucre parlamasi (beyaz flas degil), son vurusta
 # cevre hafif kararir. Sim'e dokunmaz. yer tutucu
 
@@ -51,12 +51,10 @@ func _process(_dt: float) -> void:
 					_parlama = 1.0
 				"top_isabet", "top_kolon":
 					_gecici_ek(e["u"], e["v"], 0.8, 3.6, tr, 1.0, 0.28)
-				"top_sektirildi", "top_deflect":
+				"top_sektirildi", "ulti_isabet", "ulti_top_sondu":
 					_gecici_ek(e["u"], e["v"], 0.8, 3.0, Color(0.8, 0.95, 1.0), 0.9, 0.2)
 				"dalis_inis":
 					_gecici_ek(e["u"], e["v"], 0.4, 3.4, Color(0.9, 0.95, 1.0), 0.8, 0.25)
-				"kalkan_kirildi":
-					_gecici_ek(e["u"], e["v"], 0.8, 3.6, tr.lerp(Color.WHITE, 0.4), 1.0, 0.3)
 				"isinlan_cik", "isinlan_gel":
 					_gecici_ek(e["u"], e["v"], 0.8, 2.6, Color(0.5, 0.9, 1.0), 0.8, 0.25)
 				"kombo_isabet":
@@ -100,7 +98,7 @@ func _process(_dt: float) -> void:
 		mes[i] = Vector4.ZERO
 	_m.set_shader_parameter("mesaleler", PackedVector4Array(mes))
 	_m.set_shader_parameter("mesale_sayisi", mes_n)
-	# dinamik isiklar: once patlamalar, sonra kalkanlar, sonra toplar
+	# dinamik isiklar: once patlamalar, sonra ulti toplari, sonra toplar
 	var isik: Array = []
 	var renk: Array = []
 	for g in _gecici:
@@ -108,12 +106,22 @@ func _process(_dt: float) -> void:
 		var c: Color = g["renk"]
 		isik.append(Vector4(g["u"], g["v"], g["z"], g["r"] * (0.6 + 0.4 * k)))
 		renk.append(Vector4(c.r, c.g, c.b, g["guc"] * k))
-	for k in oyun.kalkanlar:
+	for ul in oyun.ultiler:              # buyuyen topun isigi zemine vurur
+		if isik.size() >= 8 or ul["asama"] == "toparlanma":
+			continue
+		var tp: Vector3 = ul["top"]
+		var cl := takim_isigi(ul["takim"]).lerp(Color(1.0, 0.85, 0.6), 0.4)
+		var bk: float = clampf(ul["t"] / maxf(oyun.denge.ulti_birikim, 0.01), 0.0, 1.0)
+		if ul["asama"] == "aura":
+			tp = Vector3(oyun.sovalyeler[ul["takim"]].u, oyun.sovalyeler[ul["takim"]].v, 1.0)
+		isik.append(Vector4(tp.x, tp.y, tp.z, 2.0 + 4.5 * bk))
+		renk.append(Vector4(cl.r, cl.g, cl.b, 0.6 + 1.0 * bk))
+	for um in oyun.ulti_toplar:
 		if isik.size() >= 8:
 			break
-		var c2 := takim_isigi(k.takim)
-		isik.append(Vector4(k.u, k.v, 0.3, k.yaricap * 1.7))
-		renk.append(Vector4(c2.r, c2.g, c2.b, 0.55 + (0.5 if k.son_vurus_t < 0.15 else 0.0)))
+		var cu := takim_isigi(um["takim"])
+		isik.append(Vector4(um["u"], um["v"], um["z"], 3.4))
+		renk.append(Vector4(cu.r, cu.g, cu.b, 1.0))
 	for m in oyun.mermiler:
 		if isik.size() >= 8:
 			break

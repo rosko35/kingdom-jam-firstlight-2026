@@ -1,10 +1,11 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://betikler/vice_city_tatili.gd" id="1"]
 [ext_resource type="Resource" path="res://betikler/tatil_denge.tres" id="2"]
 [ext_resource type="Shader" path="res://efektler/tatil.gdshader" id="3"]
 [ext_resource type="Script" path="res://betikler/tatil_katmani.gd" id="4"]
 [ext_resource type="Script" path="res://betikler/tatil_arayuz.gd" id="5"]
+[ext_resource type="Script" path="res://betikler/tatil_ses_yonetici.gd" id="ses1"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_zemin"]
 shader = ExtResource("3")
@@ -32,3 +33,6 @@ offset_right = 1920.0
 offset_bottom = 1080.0
 mouse_filter = 2
 script = ExtResource("5")
+
+[node name="SesYonetici" type="Node" parent="."]
+script = ExtResource("ses1")

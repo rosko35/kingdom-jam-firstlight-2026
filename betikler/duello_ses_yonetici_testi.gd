@@ -67,14 +67,14 @@ func _sinyaller() -> void:
 	_dogrula("tekme isabeti, duvar + sersem", calan.get(&"duello_tekme", 0) == 1 and calan.get(&"duello_duvar", 0) == 1
 			and calan.get(&"sersem", 0) == 1, str(calan))
 	calan.clear()
-	o.top_atildi.emit(0); o.top_isabet.emit(0, 1); o.top_sektirildi.emit(1); o.top_deflect.emit(0); o.toplar_carpisti.emit()
+	o.top_atildi.emit(0); o.top_isabet.emit(0, 1); o.top_sektirildi.emit(1); o.parry.emit(0, true); o.toplar_carpisti.emit()
 	_dogrula("top: atis, isabet, sektirme, deflect, patlama", calan.get(&"duello_top_at", 0) == 1
 			and calan.get(&"duello_top_isabet", 0) == 1 and calan.get(&"savas_mukemmel_parry", 0) == 1
 			and calan.get(&"duello_deflect", 0) == 1 and calan.get(&"duello_patlama", 0) == 1, str(calan))
 	calan.clear()
-	o.isinlandi.emit(1); o.kalkan_basildi.emit(0); o.kalkan_kirildi.emit(0); o.nakavt.emit(1, 0); o.ani_olum_basladi.emit()
+	o.isinlandi.emit(1); o.parry.emit(0, false); o.nakavt.emit(1, 0); o.ani_olum_basladi.emit()
 	_dogrula("isinlanma, kalkan, kirilma, nakavt, ani olum", calan.get(&"kosu_hamle", 0) == 1
-			and calan.get(&"duello_kalkan", 0) == 1 and calan.get(&"duello_kalkan_kirildi", 0) == 1
+			and calan.get(&"duello_kalkan", 0) == 1
 			and calan.get(&"duello_nakavt", 0) == 1 and calan.get(&"savas_olay_uyari", 0) == 1, str(calan))
 	calan.clear()
 	o.hasar_aldi.emit(0, 0, 10.0); o.raunt_bitti.emit(1, 0); o.takim_kazandi.emit(0)

@@ -5,6 +5,8 @@ extends Node
 func _ready() -> void:
 	var oyun: Node = load("res://sahneler/vice_city_tatili.tscn").instantiate()
 	add_child(oyun)
+	if oyun.has_node("SesYonetici"):
+		return      # 13 Aralik: ses yoneticisi artik ana sahnede bagli
 	var y := TatilSesYonetici.new()
 	y.name = "SesYonetici"
 	oyun.add_child(y)

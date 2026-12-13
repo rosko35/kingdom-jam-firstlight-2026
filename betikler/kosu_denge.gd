@@ -120,6 +120,7 @@ extends Resource
 @export var kamera_yan_takip := 0.7            # VARSAYIM: kosucunun yanal (u) hareketinin kameraya gecen orani
 @export var sarsinti_sonumu := 26.0            # VARSAYIM: px / sn
 @export var duraksama := 0.08                  # takim karari (tuzak ani vurgusu): isabette kisa duraksama (sn, deger varsayim)
+@export var piksel_efekt := true                # 13 Aralik (Emre): ASCII ustune piksel sprite efekt katmani (kosu_efekt.gd); false = kapali (yalniz sunum)
 @export var kosucu_olcegi := 1.15              # VARSAYIM: ayakli kadin figur olcegi
 @export var tuzakci_olcegi := 1.2              # VARSAYIM: sovalye ruhu figur olcegi
 @export var sarsinti_kaya := 7.0               # VARSAYIM: kaya dusmesi (px; yalnizca o yarida)
