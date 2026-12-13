@@ -36,6 +36,7 @@ var durum := "bekle"           # bekle, kosu, havada, atilma, itildi, dusus, olu
 var dusus_kalan := 0.0
 var olum_kalan := 0.0
 var dokunulmaz_kalan := 0.0
+var hiz_odulu_kalan := 0.0     # kandirma odulu (13 Aralik): kalan +hiz suresi (sn)
 var yakalama_kalan := 0.0
 var _yakalama_bas := Vector3.ZERO
 var _yakalama_son := Vector3.ZERO
@@ -107,6 +108,7 @@ static func cubuk(h: Vector2) -> Vector2:
 func guncelle(dt: float, g: Girdi, p: KosuParkur, d: KosuDenge, zaman: float, aktif: bool) -> Array:
 	var olaylar := []
 	dokunulmaz_kalan = maxf(0.0, dokunulmaz_kalan - dt)
+	hiz_odulu_kalan = maxf(0.0, hiz_odulu_kalan - dt)
 	atilma_bekleme = maxf(0.0, atilma_bekleme - dt)
 	dogma_t += dt
 	kalkis_t += dt
@@ -201,6 +203,8 @@ func guncelle(dt: float, g: Girdi, p: KosuParkur, d: KosuDenge, zaman: float, ak
 
 	# --- yatay ---
 	var surus := hareket * d.kosu_hizi
+	if hiz_odulu_kalan > 0.0:
+		surus *= 1.0 + d.kandirma_hiz_orani      # kandirma odulu: yalniz kosu (atilma / itilme degil)
 	if itildi:
 		surus = itme_hiz
 		itilme_kalan -= dt
@@ -336,6 +340,7 @@ func _ol(zaman: float, d: KosuDenge, neden: String) -> void:
 	durum = "olu"
 	olum_kalan = d.olum_suresi
 	olum_sayisi += 1
+	hiz_odulu_kalan = 0.0         # VARSAYIM: olumde odul biter
 	hiz = Vector2.ZERO
 	atilma_kalan = 0.0
 	itildi = false

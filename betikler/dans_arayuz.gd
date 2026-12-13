@@ -19,6 +19,8 @@ extends Control
 # - Ust orta: kalan sure + asama (kucuk). Ust koseler: takim puanlari (kucuk). Ilk 5 sn: her karakterin ustunde
 #   "kol N" + rol etiketi ve alt ortada tek satir tus ipucu. Asama yazisi kucuk ve kisa.
 
+const Stil = preload("res://betikler/arayuz_stil.gd")
+
 var oyun: Node = null
 var yazi: SystemFont
 var yazi_ince: SystemFont
@@ -305,6 +307,9 @@ func _ciz() -> void:
 				_etiket(oi, oyun.ipucu_orani())
 		for t in 2:
 			_esli_baglari(t)
+		for t in 2:
+			_ortak_baglari(t)
+			_bag_noktalari(t)
 		for oi in 4:
 			_notalar(oi)
 		for oi in 4:
@@ -328,12 +333,12 @@ func _ciz() -> void:
 	match oyun.faz:
 		"geri_sayim":
 			var n := int(ceil(oyun.geri_sayim))
-			_golgeli(str(n) if n > 0 else "DANS!", 960.0, 330.0, Color("#ffd9a0"), 92, 8)
+			Stil.gotik_orta(self, str(n) if n > 0 else "DANS!", 960.0, 338.0, Color("#ffd9a0"), 112, 12)
 			_golgeli("cadi ciftleri piste cagiriyor", 960.0, 372.0, Color("#e0d0c0"), 16, 4)
 		"dans":
 			if oyun.muzik_t < 0.8:
 				var a: float = 1.0 - oyun.muzik_t / 0.8
-				_golgeli("DANS!", 960.0, 330.0, Color(1.0, 0.85, 0.5, a), 72, 8)
+				Stil.gotik_orta(self, "DANS!", 960.0, 338.0, Color(1.0, 0.85, 0.5, a), 96, 12)
 			_asama_afisi()
 		"sonuc":
 			_sonuc()
@@ -342,8 +347,8 @@ func _ciz() -> void:
 	if oyun.montaj_etiket != "":
 		_yaz(oyun.montaj_etiket, oyun.montaj_yer, Color("#ffd9a0"), 20)
 	if oyun.duraklatildi:
-		draw_rect(Rect2(660.0, 450.0, 600.0, 130.0), Color(0, 0, 0, 0.8))
-		_orta_x("DURAKLATILDI", 960.0, 510.0, Color("#ffd9a0"), 48)
+		Stil.panel(self, Rect2(660.0, 450.0, 600.0, 130.0), Stil.ALTIN.darkened(0.2), 18, Color(0, 0, 0, 0.85))
+		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 518.0, Color("#ffd9a0"), 56, 0)
 		_orta_x("Options ile devam", 960.0, 560.0, Color("#9a8fa8"), 18)
 
 # Hat icin cok silik ince kilavuz (takim renginde, yukarida kaybolur)
@@ -544,6 +549,123 @@ func _esli_baglari(t: int) -> void:
 			draw_line(pa + yon * u, pa + yon * son, _alfa(c, a), 3.0, true)
 			u += 16.0
 
+# --- ortak notalar (13 Aralik, Emre karari; yalniz sunum, kural degismez) ---
+# Dizi, iki esin AYNI ana dusen tek / kombo / tutma notalarini "ortak" isaretler (D4); takim bunlardan
+# denge.bag_ortak_isabet kadarini iki esle birlikte isabetle vurunca bag bonusu acilir. Ekranda: iki esin ortak
+# notalari arasinda takim renginde INCE DUZ cizgi (esli figurun kesik ALTIN bagindan ayri) ve her notada takim
+# renginde ince dis halka; ciftin arasinda, hedef halkalari hizasinda bag ilerlemesi icin kucuk noktalar
+# (bos / dolu). Bag acilinca noktalar kaybolur (bag gorseli devralir); hata sayaci sifirlayinca bosalir.
+
+var _ortak_dizi: Object = null
+var _ortak: Array = []      # [sovalye nota sirasi, ruh nota sirasi], zamana gore (iki takimda ayni: dizi ayni)
+
+# Ortak nota ciftleri (iki takim ayni akislari aldigi icin siralar iki takimda da gecerli). Dizi degisince
+# bir kez kurulur; kare basina nesne uretilmez.
+func ortak_ciftleri() -> Array:
+	if oyun == null or oyun.dizi == null or oyun.oyuncular.size() < 2:
+		return []
+	if _ortak_dizi != oyun.dizi:
+		_ortak_dizi = oyun.dizi
+		_ortak = []
+		var ruh := {}
+		var rn: Array = oyun.oyuncular[1].notalar
+		for j in rn.size():
+			if rn[j].get("ortak", false):
+				ruh[snappedf(float(rn[j]["t"]), 0.0001)] = j
+		var sn: Array = oyun.oyuncular[0].notalar
+		for i in sn.size():
+			if not sn[i].get("ortak", false):
+				continue
+			var k := snappedf(float(sn[i]["t"]), 0.0001)
+			if ruh.has(k):
+				_ortak.append([i, ruh[k]])
+	return _ortak
+
+# Ciftin bagi cizilir mi: iki nota da henuz bekliyor (biri vurulunca / kacinca bag gider)
+func ortak_cizilir(t: int, c: Array) -> bool:
+	var s: DansOyuncu = oyun.oyuncular[t * 2]
+	var r: DansOyuncu = oyun.oyuncular[t * 2 + 1]
+	return s.durum[c[0]] == DansOyuncu.D.BEKLIYOR and r.durum[c[1]] == DansOyuncu.D.BEKLIYOR
+
+# Bag ilerlemesi (dolu nokta sayisi): 0..bag_ortak_isabet
+func bag_ilerleme(t: int) -> int:
+	return clampi(oyun.takim_ortak[t], 0, oyun.denge.bag_ortak_isabet)
+
+# Noktalar yalniz bag kapaliyken gorunur (bag acikken bag gorseli devralir)
+func bag_noktalari_gorunur(t: int) -> bool:
+	return oyun.denge.ortak_isaret and not oyun.bag_aktif[t]
+
+func bag_noktasi_yeri(t: int, k: int) -> Vector2:
+	var d: DansDenge = oyun.denge
+	var n: int = d.bag_ortak_isabet
+	var m := (halka(t * 2) + halka(t * 2 + 1)) * 0.5
+	return Vector2(roundf(m.x + (k - (n - 1) * 0.5) * d.bag_nokta_ara), roundf(m.y))
+
+# Notanin yatay yari eni (kombo iki sekil yan yana)
+func _ortak_yari_en(n: Dictionary) -> float:
+	return (KOMBO_ARA + NOTA_R) if (n["tuslar"] as Array).size() > 1 else NOTA_R
+
+func _ortak_halkasi(x: float, y: float, n: Dictionary, c: Color, a: float) -> void:
+	var d: DansDenge = oyun.denge
+	var r := NOTA_R + d.ortak_halka_payi
+	if (n["tuslar"] as Array).size() > 1:
+		draw_arc(Vector2(x - KOMBO_ARA, y), r, 0.0, TAU, 32, _alfa(c, a), d.ortak_halka_kalinlik, true)
+		draw_arc(Vector2(x + KOMBO_ARA, y), r, 0.0, TAU, 32, _alfa(c, a), d.ortak_halka_kalinlik, true)
+	else:
+		draw_arc(Vector2(x, y), r, 0.0, TAU, 32, _alfa(c, a), d.ortak_halka_kalinlik, true)
+
+func _ortak_baglari(t: int) -> void:
+	var d: DansDenge = oyun.denge
+	if not d.ortak_isaret:
+		return
+	var si := t * 2
+	var ri := t * 2 + 1
+	var s: DansOyuncu = oyun.oyuncular[si]
+	var r: DansOyuncu = oyun.oyuncular[ri]
+	var c: Color = (Figur.TAKIM_RENGI[t] as Color).lerp(Color.WHITE, 0.25)
+	var xs := hat_x(si)
+	var xr := hat_x(ri)
+	var yon := 1.0 if xr > xs else -1.0
+	for cf in ortak_ciftleri():
+		var i: int = cf[0]
+		var j: int = cf[1]
+		if i < s.ilk - 4:
+			continue
+		var ns: Dictionary = s.notalar[i]
+		var ys := nota_y(si, ns["t"])
+		if ys < d.hat_ust_y:
+			break
+		if not ortak_cizilir(t, cf):
+			continue
+		var nr: Dictionary = r.notalar[j]
+		var yr := nota_y(ri, nr["t"])
+		var a := minf(nota_alfa(si, ys), nota_alfa(ri, yr))
+		if a <= 0.01:
+			continue
+		var pa := Vector2(xs + yon * (_ortak_yari_en(ns) + d.ortak_halka_payi + 3.0), ys)
+		var pb := Vector2(xr - yon * (_ortak_yari_en(nr) + d.ortak_halka_payi + 3.0), yr)
+		var w: float = d.ortak_cizgi_kalinlik
+		draw_line(pa, pb, Color(0, 0, 0, 0.55 * a), w + 2.0, true)
+		draw_line(pa, pb, _alfa(c, d.ortak_cizgi_alfa * a), w, true)
+		var ha: float = d.ortak_cizgi_alfa * maxf(a, nota_kontur_alfa(si, ys) * 0.9)
+		_ortak_halkasi(xs, ys, ns, c, ha)
+		_ortak_halkasi(xr, yr, nr, c, ha)
+
+# Bag ilerlemesi: ciftin arasinda, hedef halkalari hizasinda kucuk noktalar (dolu = birlikte vurulan ortak nota)
+func _bag_noktalari(t: int) -> void:
+	if not bag_noktalari_gorunur(t):
+		return
+	var d: DansDenge = oyun.denge
+	var tr: Color = Figur.TAKIM_RENGI[t]
+	var dolu := bag_ilerleme(t)
+	for k in d.bag_ortak_isabet:
+		var m := bag_noktasi_yeri(t, k)
+		draw_circle(m, d.bag_nokta_yaricap + 1.5, Color(0, 0, 0, 0.6 * d.bag_nokta_alfa), true, -1.0, true)
+		if k < dolu:
+			draw_circle(m, d.bag_nokta_yaricap, _alfa(tr.lerp(Color.WHITE, 0.3 + 0.3 * oyun.nabiz), d.bag_nokta_alfa), true, -1.0, true)
+		else:
+			draw_arc(m, d.bag_nokta_yaricap - 0.75, 0.0, TAU, 20, _alfa(tr, d.bag_nokta_alfa), 1.5, true)
+
 # MUKEMMEL: basin ustunde (halkanin hemen ustu) KUCUK ve kisa
 func _mukemmel_yazisi(oi: int) -> void:
 	var gecen: float = oyun.zaman - _muk_t[oi]
@@ -589,22 +711,21 @@ func rozet_yeri(oi: int) -> Vector2:
 func _takim_puani(t: int) -> void:
 	var kutu := _kose_kutu(t)
 	var tr: Color = Figur.TAKIM_RENGI[t]
-	draw_rect(kutu, Color(0, 0, 0, 0.55))
-	draw_rect(Rect2(kutu.position.x, kutu.position.y, 4.0, kutu.size.y) if t == 0 else
-			Rect2(kutu.end.x - 4.0, kutu.position.y, 4.0, kutu.size.y), tr)
+	Stil.panel(self, kutu, tr.darkened(0.15), 16, Color(0, 0, 0, 0.6))
 	var ad := "%s CIFT" % oyun._ad(t)
 	var puan := str(oyun.takim_puani(t))
+	var ac := tr.lerp(Color.WHITE, 0.2)
 	if t == 0:
-		_yaz(ad, Vector2(kutu.position.x + 14.0, kutu.position.y + 20.0), tr.lerp(Color.WHITE, 0.2), 14)
-		_yaz(puan, Vector2(kutu.position.x + 14.0, kutu.position.y + 50.0), Color.WHITE, 28)
+		Stil.gotik_yaz(self, ad, Vector2(kutu.position.x + 14.0, kutu.position.y + 25.0), ac, 22, 3)
+		_yaz(puan, Vector2(kutu.position.x + 14.0, kutu.position.y + 52.0), Color.WHITE, 26)
 	else:
-		_yaz(ad, Vector2(kutu.end.x - 14.0 - _en(ad, 14), kutu.position.y + 20.0), tr.lerp(Color.WHITE, 0.2), 14)
-		_yaz(puan, Vector2(kutu.end.x - 14.0 - _en(puan, 28), kutu.position.y + 50.0), Color.WHITE, 28)
+		Stil.gotik_yaz(self, ad, Vector2(kutu.end.x - 14.0 - Stil.gotik_en(ad, 22), kutu.position.y + 25.0), ac, 22, 3)
+		_yaz(puan, Vector2(kutu.end.x - 14.0 - _en(puan, 26), kutu.position.y + 52.0), Color.WHITE, 26)
 
 # Ust orta: kalan sure + asama (kucuk)
 func _orta_ust() -> void:
 	var kutu := _orta_kutu()
-	draw_rect(kutu, Color(0, 0, 0, 0.55))
+	Stil.panel(self, kutu, Color("#b08454"), 14, Color(0, 0, 0, 0.6))
 	var kalan: float = oyun.kalan_sure() if oyun.faz != "geri_sayim" else oyun.dizi.final_t
 	if oyun.faz == "final" or oyun.faz == "sonuc":
 		kalan = 0.0
@@ -650,15 +771,17 @@ func _sonuc() -> void:
 	if s.is_empty():
 		return
 	var kaz: int = s["kazanan"]
-	draw_rect(Rect2(560.0, 110.0, 800.0, 460.0), Color(0, 0, 0, 0.86))
 	var cc := Color("#ffd9a0") if kaz == 2 else (Figur.TAKIM_RENGI[kaz] as Color).lerp(Color.WHITE, 0.2)
-	draw_rect(Rect2(560.0, 110.0, 800.0, 460.0), cc, false, 3.0)
-	_golgeli(s["metin"], 960.0, 180.0, cc, 46)
+	var sr := Rect2(560.0, 110.0, 800.0, 460.0)
+	Stil.panel(self, sr, cc.darkened(0.15), 18, Color(0, 0, 0, 0.86))
+	Stil.ust_susleme(self, sr, cc, 18, "†")
+	Stil.gotik_orta(self, s["metin"], 960.0, 178.0, cc, 54, 0)
+	Stil.susleme(self, 960.0, 204.0, Color(Stil.ALTIN, 0.7), 8, 14)
 	var basliklar := ["SKOR", "EN UZUN SERI", "ISABET", "TURNUVA PUANI"]
 	for t in 2:
 		var x := 760.0 if t == 0 else 1160.0
 		var tr: Color = Figur.TAKIM_RENGI[t]
-		_orta_x(oyun._ad(t), x, 240.0, tr, 26)
+		Stil.gotik_orta(self, oyun._ad(t), x, 246.0, tr, 34, 0)
 		var degerler := [str(s["skor"][t]), str(s["en_uzun_seri"][t]), "%%%d" % roundi(s["isabet_yuzdesi"][t]),
 			"+%d" % s["puanlar"][t]]
 		for i in 4:

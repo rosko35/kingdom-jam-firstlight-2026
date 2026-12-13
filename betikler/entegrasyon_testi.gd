@@ -59,7 +59,8 @@ func _oyun() -> Node:
 				"odun_kurtarildi", "odun_yandi", "yeni_odun", "sondurdu", "enerji_yetersiz",
 				"ruzgar_verdi", "ruzgar_hazir_degil", "kopru_coktu", "gayzer_puskurdu",
 				"sunak_yandi", "sicradi", "indi", "atildi",
-				"takim_bitirdi", "takim_yandi", "tur_bitti", "duraklatildi_degisti"]:
+				"takim_bitirdi", "takim_yandi", "tur_bitti", "duraklatildi_degisti",
+				"buhar_sicramasi", "tam_zamaninda", "kil_payi"]:
 			o.connect(ad, _sinyal.bind(ad))
 	return o
 
@@ -809,6 +810,9 @@ func _calis() -> void:
 	_dogrula("ruh suzulurken ve sovalye 0,4 m kayarken olcek sabit (titreme yok)", ol_max - ol_min < 0.01,
 			"%.2f - %.2f" % [ol_min, ol_max])
 
+	print("12) His eklemeleri (13 Aralik): sinyal + kare_olaylari + titresim deseni")
+	_his_testleri()
+
 	print("")
 	if hata == 0:
 		print("TUM TESTLER GECTI")
@@ -820,3 +824,54 @@ func _calis() -> void:
 	await process_frame
 	await process_frame
 	quit(0 if hata == 0 else 1)
+
+# His eklemeleri (13 Aralik, Emre karari): sahne uzerinden sinyal, kare_olaylari ve titresim deseni.
+func _his_testleri() -> void:
+	var o := _taze()
+	var duvar: Engel = null
+	for e in o.parkur.engeller:
+		if e.tur == Engel.Tur.ALEV_DUVARI and absf(e.v - 12.0) < 0.1:
+			duvar = e
+	o.parkur.engeller = [duvar]
+	var su: float = o.parkur.serit_u[0]
+	var s: Sovalye = o.sovalyeler[0]
+	var r: Ruh = o.ruhlar[0]
+	s.u = su - 2.0
+	s.v = 9.0
+	s.onceki_v = 9.0
+	r.u = su - 2.0
+	r.v = 12.0
+	o.girdiler[0]._yon = Vector2(0.0, -1.0)
+	_bas(o, 1, "a")
+	o._process(DT)
+	_dogrula("tam_zamaninda: sinyal tam 1 (mavi)", sayac.get("tam_zamaninda", 0) == 1 and son_arg["tam_zamaninda"] == [0],
+			str(sayac.get("tam_zamaninda", 0)))
+	_dogrula("tam_zamaninda: kare_olaylari'nda kayit", o.kare_olaylari.any(func(x): return x["ad"] == "tam_zamaninda" and x["takim"] == 0),
+			str(o.kare_olaylari))
+	_dogrula("tam_zamaninda: ruh koluna desen", str(o.titresim.son_istek.get(1, [])).contains("tam_zamaninda"),
+			str(o.titresim.son_istek))
+	var geldi := _olay_bekle(o, "buhar_sicramasi", 40)
+	_dogrula("buhar_sicramasi: sinyal geldi (mavi)", geldi and son_arg["buhar_sicramasi"] == [0], str(sayac))
+	_dogrula("buhar_sicramasi: kare_olaylari'nda kayit", o.kare_olaylari.any(func(x): return x["ad"] == "buhar_sicramasi"),
+			str(o.kare_olaylari))
+	_dogrula("buhar_sicramasi: sovalye koluna desen", str(o.titresim.son_istek.get(0, [])).contains("buhar"),
+			str(o.titresim.son_istek))
+	_kos(o, 1.0)
+	_dogrula("buhar_sicramasi: tek kez", sayac.get("buhar_sicramasi", 0) == 1, str(sayac.get("buhar_sicramasi", 0)))
+	_dogrula("kirmizi takima his olayi gitmedi", tum_arg.get("buhar_sicramasi", []).all(func(a): return a == [0])
+			and tum_arg.get("tam_zamaninda", []).all(func(a): return a == [0]))
+
+	var o2 := _taze()
+	o2.parkur.engeller = o2.parkur.engeller.filter(func(e): return e.tur == Engel.Tur.ALEV_DUVARI and absf(e.v - 12.0) < 0.1)
+	var s2: Sovalye = o2.sovalyeler[0]
+	s2.u = o2.parkur.serit_u[0] + 0.3     # duvar u -4..0: kenara 0,3 m
+	s2.v = 8.0
+	s2.onceki_v = 8.0
+	o2.ruhlar[0].v = 6.0                  # ruh duvarin menzilinde degil
+	o2.girdiler[0]._yon = Vector2(0.0, -1.0)
+	var geldi2 := _olay_bekle(o2, "kil_payi", 120)
+	_dogrula("kil_payi: sinyal (0, duvar)", geldi2 and son_arg["kil_payi"] == [0, "duvar"], str(son_arg.get("kil_payi")))
+	_dogrula("kil_payi: kare_olaylari'nda tur=duvar",
+			o2.kare_olaylari.any(func(x): return x["ad"] == "kil_payi" and x.get("tur", "") == "duvar"), str(o2.kare_olaylari))
+	_dogrula("kil_payi: sovalye koluna desen", str(o2.titresim.son_istek.get(0, [])).contains("kil_payi"),
+			str(o2.titresim.son_istek))

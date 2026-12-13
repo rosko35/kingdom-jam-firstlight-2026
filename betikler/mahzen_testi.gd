@@ -8,7 +8,7 @@ const DT := 1.0 / 60.0
 const SINYALLER := ["geri_sayim_degisti", "tur_basladi", "isik_degisti", "golem_fark_etti",
 		"golem_devriyeye_dondu", "golem_yakaladi", "muhur_gorundu", "muhur_vuruldu", "muhur_kirildi",
 		"muhur_kapandi", "kilic_savruldu", "kalkan_vurdu", "kivilcim_birakildi", "kivilcim_bos",
-		"ruh_oda_degistirdi", "takim_kazandi", "tur_bitti", "duraklatildi_degisti"]
+		"ruh_oda_degistirdi", "takim_kazandi", "tur_bitti", "duraklatildi_degisti", "muhur_isindi", "muhur_sogudu"]
 
 class KayitliGirdi extends Girdi:
 	var _yon := Vector2.ZERO
@@ -146,6 +146,7 @@ func _calis() -> void:
 	_test_k8_titresim()
 	_test_k7_isaret()
 	_test_sovalye_odagi()
+	_test_odak_isigi()
 	print("15) Sinyallerin hepsi en az bir kez yayildi")
 	for ad in SINYALLER:
 		_dogrula("sinyal " + ad, toplam.get(ad, 0) > 0, "%d kez" % toplam.get(ad, 0))
@@ -1242,3 +1243,125 @@ func _test_sovalye_odagi() -> void:
 	_kos(o2, 1.0)
 	_dogrula("kucuk isik: devriyedeki golem uyanmaz", o2.golemler[0].durum == "devriye", o2.golemler[0].durum)
 	_kapat(o2)
+
+# 28) ODAK ISIGI (13 Aralik, Emre karari; sayilar varsayim)
+func _uzak_yer(o: Node, t: int, m: Muhur) -> Vector2:
+	var en := Vector2.ZERO
+	var en_m := -1.0
+	for k in [Vector2(3.0, 3.0), Vector2(13.0, 3.0), Vector2(3.0, 13.0), Vector2(13.0, 13.0), Vector2(8.0, 8.0)]:
+		var p: Vector2 = o.mahzen.dunya(t, k)
+		var dd := p.distance_to(Vector2(m.u, m.v))
+		if dd > en_m:
+			en_m = dd
+			en = p
+	return en
+
+func _odak_kur(o: Node, t: int, m: Muhur) -> void:
+	var r: MahzenRuh = o.ruhlar[t]
+	r.u = m.u
+	r.v = m.v + 0.4
+	r.oda = t
+
+func _test_odak_isigi() -> void:
+	print("28) Odak isigi: dar isikla kendi muhrunde 1 sn isinir, 0,5 sn'de sogur; isinmis muhur 2 vurusta kirilir")
+	var o := _oyun()
+	_oyuna_gec(o)
+	var d: MahzenDenge = o.denge
+	var m: Muhur = o.mahzen.muhurler[0][0]
+	var s: MahzenSovalye = o.sovalyeler[0]
+	_ruh_yerle(o, 1, Vector2(8.0, 8.0), 1)
+	# a) isinma suresi
+	_odak_kur(o, 0, m)
+	var adim := 0
+	while not m.isinmis and adim < 300:
+		o._process(DT)
+		adim += 1
+	var sure := adim * DT
+	_dogrula("dar isikla ustunde: %.1f sn'de isindi" % d.odak_isinma_suresi, m.isinmis
+			and absf(sure - d.odak_isinma_suresi) <= DT * 2.0, "%.3f sn" % sure)
+	_dogrula("muhur_isindi sinyali (0, 0)", sayac.get("muhur_isindi", 0) == 1 and son_arg["muhur_isindi"] == [0, 0])
+	_dogrula("ruh koluna hafif titresim", _tek_var(o.girdiler[1].titresimler, d.titresim_muhur_isindi))
+	# b) soguma: ruh uzaklasir
+	var uz := _uzak_yer(o, 0, m)
+	o.ruhlar[0].u = uz.x
+	o.ruhlar[0].v = uz.y
+	_kos(o, d.odak_soguma_suresi * 0.5)
+	_dogrula("soguma suresince hala isinmis", m.isinmis and sayac.get("muhur_sogudu", 0) == 0)
+	adim = 0
+	while m.isinmis and adim < 300:
+		o._process(DT)
+		adim += 1
+	sure = adim * DT + d.odak_soguma_suresi * 0.5
+	_dogrula("ruh uzaklasinca %.1f sn'de sogudu" % d.odak_soguma_suresi, not m.isinmis and m.isinma == 0.0
+			and absf(sure - d.odak_soguma_suresi) <= DT * 2.0 and sayac.get("muhur_sogudu", 0) == 1, "%.3f sn" % sure)
+	# e) isinmis muhur 2 vurusta kirilir (normal 3)
+	_odak_kur(o, 0, m)
+	_kos(o, d.odak_isinma_suresi + 0.1)
+	s.u = m.u + 0.8
+	s.v = m.v
+	var kir0: int = sayac.get("muhur_kirildi", 0)
+	_bas(o, 0, "a")
+	_kos(o, 0.4)
+	_dogrula("isinmis muhur: 1. vurus kirmaz", m.vurus == 1 and not m.kirik and m.isinmis)
+	_bas(o, 0, "a")
+	_kos(o, DT)
+	_dogrula("isinmis muhur %d. vurusta kirildi" % d.odak_vurus_sayisi, m.kirik and m.vurus == d.odak_vurus_sayisi
+			and sayac.get("muhur_kirildi", 0) == kir0 + 1, "vurus %d" % m.vurus)
+	_dogrula("kirilinca isinma sifirlandi", m.isinma == 0.0 and not m.isinmis)
+	# f) isinmamis muhur yine 3 vurus ister (ruh 1 m'den uzak ama isikta)
+	var m2: Muhur = o.mahzen.muhurler[0][1]
+	o.ruhlar[0].u = m2.u + d.odak_mesafesi + 0.1
+	o.ruhlar[0].v = m2.v
+	s.u = m2.u - 0.8
+	s.v = m2.v
+	_kos(o, 0.5)
+	for i in 2:
+		_bas(o, 0, "a")
+		_kos(o, 0.4)
+	_dogrula("1 m disindaki dar isik isitmaz; 2 vurusta kirilmaz", m2.aydinlik and m2.isinma == 0.0 and m2.vurus == 2
+			and not m2.kirik, "aydinlik %s, vurus %d" % [m2.aydinlik, m2.vurus])
+	_bas(o, 0, "a")
+	_kos(o, DT)
+	_dogrula("isinmamis muhur 3. vurusta kirildi", m2.kirik)
+	_kapat(o)
+
+	# c) R2 ile isigi buyutunce sogur; d) R2 basiliyken hic isinmaz (ayri tur: buyuk isik golemi uyandirir)
+	o = _oyun()
+	_oyuna_gec(o)
+	d = o.denge
+	m = o.mahzen.muhurler[0][0]
+	_ruh_yerle(o, 1, Vector2(8.0, 8.0), 1)
+	_odak_kur(o, 0, m)
+	_kos(o, d.odak_isinma_suresi + 0.1)
+	var sogu0: int = sayac.get("muhur_sogudu", 0)
+	_dogrula("(R2 oncesi) isindi", m.isinmis)
+	o.girdiler[1]._bas["r2"] = true
+	_kos(o, d.odak_soguma_suresi + 0.1)
+	_dogrula("R2 ile isik buyuyunce sogudu", not m.isinmis and sayac.get("muhur_sogudu", 0) == sogu0 + 1)
+	_kos(o, 1.5)
+	_dogrula("R2 basiliyken isinmaz", m.isinma == 0.0 and not m.isinmis, "isinma %.2f, yaricap %.1f"
+			% [m.isinma, o.ruhlar[0].yaricap])
+	_kapat(o)
+
+	# g) rakip muhur isinmaz: ruh rakip odada rakip muhrun ustunde dar isikla
+	o = _oyun()
+	_oyuna_gec(o)
+	d = o.denge
+	var rm: Muhur = o.mahzen.muhurler[1][0]
+	var km: Muhur = o.mahzen.muhurler[0][0]
+	o.ruhlar[0].u = rm.u
+	o.ruhlar[0].v = rm.v + 0.4
+	o.ruhlar[0].oda = 1
+	_ruh_yerle(o, 1, Vector2(8.0, 8.0), 0)        # kirmizi ruh mavi odada (mavi muhurlerden uzak olsun)
+	var kuz := _uzak_yer(o, 0, km)
+	o.ruhlar[1].u = kuz.x
+	o.ruhlar[1].v = kuz.y
+	_kos(o, d.odak_isinma_suresi + 0.5)
+	_dogrula("rakip odadaki ruh rakip muhru isitmaz", rm.aydinlik and rm.isinma == 0.0 and not rm.isinmis,
+			"aydinlik %s, isinma %.2f" % [rm.aydinlik, rm.isinma])
+	# kirmizi ruh mavi odada mavi muhrun ustunde: mavi muhur isinmaz
+	o.ruhlar[1].u = km.u
+	o.ruhlar[1].v = km.v + 0.4
+	_kos(o, d.odak_isinma_suresi + 0.5)
+	_dogrula("rakip ruh senin muhrunu isitmaz", km.aydinlik and km.isinma == 0.0, "isinma %.2f" % km.isinma)
+	_kapat(o)

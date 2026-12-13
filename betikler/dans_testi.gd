@@ -135,6 +135,7 @@ func _calis() -> void:
 	_test_takilma()
 	_test_ses_gecikmesi()
 	_test_sunum()
+	_test_ortak_sunum()
 	print("\n== Sinyaller (butun testler boyunca) ==")
 	for ad in SINYALLER:
 		_dogrula("sinyal yayildi: " + ad, toplam.get(ad, 0) > 0, str(toplam.get(ad, 0)))
@@ -1024,3 +1025,80 @@ func _test_sunum() -> void:
 			absf(a_halka - d.nota_alfa_yakin) < 0.01 and a_ust < 0.75 and a_ust >= d.nota_alfa_uzak - 0.01,
 			"%.2f -> %.2f" % [a_ust, a_halka])
 	_kapat(o)
+# --- 16. ortak notalar ekranda (13 Aralik, Emre karari; yalniz sunum) ---
+func _test_ortak_sunum() -> void:
+	print("\n== Sunum: ortak notalar ve bag ilerlemesi ==")
+	var o := _oyun(5)
+	var ar: Control = o.get_node("Arayuz/Gosterge")
+	var d: DansDenge = o.denge
+	_dogrula("ortak sunum degerleri dans_denge'de", d.ortak_isaret and d.ortak_cizgi_kalinlik > 0.0
+			and d.ortak_cizgi_kalinlik < 3.0 and d.bag_nokta_yaricap > 0.0)
+	var cf: Array = ar.ortak_ciftleri()
+	var sv: Array = o.oyuncular[0].notalar
+	var rh: Array = o.oyuncular[1].notalar
+	var ok := cf.size() > 0
+	for c in cf:
+		var a: Dictionary = sv[c[0]]
+		var b: Dictionary = rh[c[1]]
+		if not (a.get("ortak", false) and b.get("ortak", false) and is_equal_approx(float(a["t"]), float(b["t"]))
+				and a["tur"] in ["tek", "kombo", "tutma"] and b["tur"] in ["tek", "kombo", "tutma"]):
+			ok = false
+		# ikinci takimda da ayni siralar ayni notalar
+		if not is_equal_approx(float(o.oyuncular[2].notalar[c[0]]["t"]), float(o.oyuncular[3].notalar[c[1]]["t"])):
+			ok = false
+	var s_say := sv.filter(func(n): return n.get("ortak", false)).size()
+	var r_say := rh.filter(func(n): return n.get("ortak", false)).size()
+	_dogrula("ortak eslesmesi: her cift iki esin ayni t'deki ortak notasi, iki takimda ayni", ok, "%d cift" % cf.size())
+	_dogrula("her ortak nota tam bir ciftte", cf.size() == s_say and cf.size() == r_say, "%d / %d / %d" % [cf.size(), s_say, r_say])
+	var sirali := true
+	for k in range(1, cf.size()):
+		if cf[k][0] <= cf[k - 1][0]:
+			sirali = false
+	_dogrula("ciftler zamana gore sirali", sirali)
+	_dogrula("ciftler onbellekte (kare basina yeniden kurulmaz)", is_same(ar.ortak_ciftleri(), cf))
+	# ilerleme sayaci 0..2, bag acilinca noktalar gizli, hata ile sifirlanir
+	_dansa(o)
+	var c := _ortak_ciftler(o)
+	_dogrula("basta ilerleme 0, noktalar gorunur", ar.bag_ilerleme(0) == 0 and ar.bag_noktalari_gorunur(0) and ar.bag_ilerleme(1) == 0)
+	var cift0: Array = []
+	for x in cf:
+		if x[0] == c[0][0]:
+			cift0 = x
+	_dogrula("vurulmadan once cift cizilir", not cift0.is_empty() and ar.ortak_cizilir(0, cift0) and ar.ortak_cizilir(1, cift0))
+	_ortak_vur(o, c[0], 0.0)
+	_dogrula("birlikte vurulan ortak: ilerleme 1, mavi cift artik cizilmez, kirmizinin cizilir",
+			ar.bag_ilerleme(0) == 1 and ar.bag_ilerleme(1) == 0 and not ar.ortak_cizilir(0, cift0) and ar.ortak_cizilir(1, cift0))
+	# hata (bag acilmadan) ilerlemeyi sifirlar
+	var ruh_n: Dictionary = o.oyuncular[1].notalar[c[1][1]]
+	o.muzik_t = float(ruh_n["t"])
+	o._basis(o.oyuncular[1], "b" if ruh_n["tuslar"][0] != "b" else "a")
+	_dogrula("hata ilerlemeyi 0'a indirir (noktalar bosalir)", ar.bag_ilerleme(0) == 0 and ar.bag_noktalari_gorunur(0), str(o.takim_ortak))
+	_ortak_vur(o, c[2], 0.0)
+	_dogrula("yeniden 1", ar.bag_ilerleme(0) == 1)
+	_ortak_vur(o, c[3], 0.0)
+	_dogrula("2. ortakta bag acilir: ilerleme 2, noktalar gizli", o.bag_aktif[0] and ar.bag_ilerleme(0) == 2 and not ar.bag_noktalari_gorunur(0))
+	if c.size() > 4:
+		_ortak_vur(o, c[4], 0.0)
+		_dogrula("bag suruyorken ilerleme 2'de kalir (sayac %d)" % o.takim_ortak[0], ar.bag_ilerleme(0) == 2)
+	var ruh_m: Dictionary = o.oyuncular[1].notalar[c[c.size() - 1][1]]
+	o.muzik_t = float(ruh_m["t"])
+	o._basis(o.oyuncular[1], "b" if ruh_m["tuslar"][0] != "b" else "a")
+	_dogrula("bagda hata: bag biter, ilerleme 0, noktalar yeniden gorunur bos",
+			not o.bag_aktif[0] and ar.bag_ilerleme(0) == 0 and ar.bag_noktalari_gorunur(0))
+	var yer0: Vector2 = ar.bag_noktasi_yeri(0, 0)
+	var yer1: Vector2 = ar.bag_noktasi_yeri(0, 1)
+	var hx: float = (ar.halka(0).x + ar.halka(1).x) * 0.5
+	_dogrula("noktalar ciftin arasinda, hedef halkalari hizasinda",
+			absf((yer0.x + yer1.x) * 0.5 - hx) < 1.0 and absf(yer0.y - ar.halka(0).y) < 30.0
+			and minf(yer0.x, yer1.x) > ar.halka(0).x + ar.HALKA_R and maxf(yer0.x, yer1.x) < ar.halka(1).x - ar.HALKA_R)
+	o.denge.ortak_isaret = false
+	_dogrula("ortak_isaret false: noktalar gizli", not ar.bag_noktalari_gorunur(1))
+	_kapat(o)
+	# yeni tur yeni dizi: onbellek yenilenir
+	var o2 := _oyun(9)
+	var ar2: Control = o2.get_node("Arayuz/Gosterge")
+	var cf2: Array = ar2.ortak_ciftleri()
+	o2.tohum = 11
+	o2.tur_sifirla()
+	_dogrula("yeni dizide ciftler yeniden kurulur", not is_same(ar2.ortak_ciftleri(), cf2))
+	_kapat(o2)

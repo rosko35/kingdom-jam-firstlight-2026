@@ -90,6 +90,14 @@ extends Resource
 @export var tuzak_beklemesi := 4.0             # tarif 4-5 sn (varsayim); catal yolda iki kol ORTAK
 @export var tuzak_yakini := 4.0                # VARSAYIM: kosucu uyaridaki tuzaga bu kadar yakinsa kolu titrer
 
+@export_group("Kandirma odulu (13 Aralik, Emre karari; sayilar VARSAYIM)")
+# Bosa giden tuzagin kayasina bu kadar yakin olan kosucu (tuzakciyi kandirdi) kisa hiz alir;
+# o tuzagin dugmesi normal beklemesi yerine kandirma_beklemesi kadar bekler (catalda ortak).
+@export var kandirma_mesafesi := 6.0           # VARSAYIM: kosucu - tuzagin kayasi (kaya kutusuna yatay uzaklik, m)
+@export var kandirma_hiz_suresi := 1.2         # VARSAYIM (sn)
+@export var kandirma_hiz_orani := 0.25         # VARSAYIM: kosu hizina +%25 (atilma ve itilme etkilenmez)
+@export var kandirma_beklemesi := 6.0          # VARSAYIM: normal tuzak_beklemesi (4) yerine
+
 @export_group("Kazanma ve puan")
 # puan_kipi 0 = sureye gore (Emre'nin tarifi, VARSAYIM sayilarla), 1 = basit (kazanan 5 / kaybeden 2).
 @export_range(0, 1) var puan_kipi := 1          # Ali karari 12 Aralik: 5/2, berabere 5-5; sureye gore puan kullanilmaz
@@ -134,6 +142,7 @@ extends Resource
 @export var titresim_kil_payi := Vector3(0.35, 0.0, 0.08)
 @export var titresim_yari := Vector3(0.1, 0.0, 0.05)
 @export var titresim_kenar := Vector3(0.05, 0.0, 0.04)
+@export var titresim_kandirma := Vector3(0.18, 0.12, 0.1)   # 13 Aralik (Emre karari): kosucu kolu, hafif
 
 # Ziplamanin yercekimi ve kalkis hizi (sabit yukseklik ve mesafeden)
 func ucus_suresi() -> float:

@@ -18,6 +18,8 @@ signal muhur_gorundu(takim: int, sira: int)    # gizli muhur bir isik alanina gi
 signal muhur_vuruldu(takim: int, sira: int)
 signal muhur_kirildi(takim: int, sira: int)
 signal muhur_kapandi(takim: int, sira: int)    # golem yakalayinca son kirilan geri kapandi
+signal muhur_isindi(takim: int, sira: int)     # 13 Aralik odak isigi: kendi ruhu dar isikla ustunde, muhur isindi
+signal muhur_sogudu(takim: int, sira: int)     # isinmis muhur sogudu (ruh uzaklasti / isik buyudu / kirildi)
 signal kilic_savruldu(takim: int)
 signal kalkan_vurdu(takim: int, isabet: bool)
 signal kivilcim_birakildi(takim: int)
@@ -339,6 +341,7 @@ func _oyun_adimi(dt: float) -> void:
 	# 3) isik ve muhurlerin gorunurlugu
 	_isiklari_hesapla()
 	_muhur_isiklari(true, dt)
+	_odak_isigi(dt)
 	# 4) sovalyeler: kosu, kilic, kalkan
 	for t in 2:
 		var s: MahzenSovalye = sovalyeler[t]
@@ -351,6 +354,10 @@ func _oyun_adimi(dt: float) -> void:
 			if s.kirilan == null:
 				titresim.tek(self, t * 2, denge.titresim_muhur_vurus, "muhur_vurus")
 		if s.kirilan != null:
+			if s.kirilan.isinmis:
+				muhur_sogudu.emit(t, s.kirilan.sira)
+			s.kirilan.isinma = 0.0
+			s.kirilan.isinmis = false
 			muhur_kirildi.emit(t, s.kirilan.sira)
 			efekt_olaylari.append({"tur": "muhur_kirildi", "oda": t, "u": s.kirilan.u, "v": s.kirilan.v})
 			titresim.tek(self, t * 2, denge.titresim_muhur_kirildi, "muhur_kirildi")
@@ -459,6 +466,36 @@ func _muhur_isiklari(sinyal: bool, dt: float) -> void:
 				efekt_olaylari.append({"tur": "muhur_gorundu", "oda": t, "u": m.u, "v": m.v, "sira": m.sira})
 				m.parlama = maxf(m.parlama, denge.muhur_gorundu_parlama)
 			m.aydinlik = lit
+
+# ODAK ISIGI (13 Aralik, Emre karari; sayilar varsayim): ruh DAR isikla (R2 basili degil, yaricap en
+# kucuge cok yakin) KENDI odasinda kendi kirilmamis, gorunen muhrune odak_mesafesi icinde durursa muhur
+# odak_isinma_suresi'nde isinir; kosul bozulunca odak_soguma_suresi'nde soguyup normale doner.
+# Rakip odadaki ruh hicbir muhru isitmaz. Golem kurallari degismez (dar isik zaten fark esiginin altinda).
+func odakta(t: int) -> bool:
+	var r: MahzenRuh = ruhlar[t]
+	return r.oda == t and not girdiler[t * 2 + 1].basili("r2") \
+			and r.yaricap <= denge.isik_en_kucuk + denge.odak_isik_payi
+
+func _odak_isigi(dt: float) -> void:
+	for t in 2:
+		var r: MahzenRuh = ruhlar[t]
+		var dar := odakta(t)
+		for m: Muhur in mahzen.muhurler[t]:
+			if m.kirik:
+				continue
+			var yakin := dar and m.aydinlik and Vector2(m.u - r.u, m.v - r.v).length() <= denge.odak_mesafesi
+			if yakin:
+				m.isinma = minf(1.0, m.isinma + dt / maxf(denge.odak_isinma_suresi, 0.01))
+				if m.isinma >= 1.0 and not m.isinmis:
+					m.isinmis = true
+					muhur_isindi.emit(t, m.sira)
+					efekt_olaylari.append({"tur": "muhur_isindi", "oda": t, "u": m.u, "v": m.v, "sira": m.sira})
+					titresim.tek(self, t * 2 + 1, denge.titresim_muhur_isindi, "muhur_isindi")
+			elif m.isinma > 0.0:
+				m.isinma = maxf(0.0, m.isinma - dt / maxf(denge.odak_soguma_suresi, 0.01))
+				if m.isinma <= 0.0 and m.isinmis:
+					m.isinmis = false
+					muhur_sogudu.emit(t, m.sira)
 
 # Bu yarida (odada) cizilecek figurler, arkadan one sirali.
 # Sovalye ve golem hep kendi odasinda; ruh bulundugu odanin yarisinda; kivilcim birakildigi odada.
@@ -573,7 +610,7 @@ func _cizim_guncelle() -> void:
 		var mh := PackedVector4Array()
 		var parl := PackedFloat32Array()
 		for m in mahzen.muhurler[t]:
-			mh.append(Vector4(m.u, m.v, 1.0 if m.kirik else 0.0, float(m.vurus) / float(denge.muhur_vurus_sayisi)))
+			mh.append(Vector4(m.u, m.v, 1.0 if m.kirik else 0.0, minf(1.0, float(m.vurus) / float(m.kirilma_esigi(denge)))))
 			parl.append(m.parlama)
 		var muhur_n := mini(mh.size(), 3)
 		mh.resize(3)

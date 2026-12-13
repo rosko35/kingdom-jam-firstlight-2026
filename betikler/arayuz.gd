@@ -2,6 +2,8 @@ extends Control
 
 # Plan 10: ilerleme cubugu, takim etiketleri, geri sayim, sonuc. Ilk 5 sn tus ipuclari karakter_katmani.gd icinde (karakterlerin ustunde).
 
+const Stil = preload("res://betikler/arayuz_stil.gd")
+
 var oyun: Node = null
 var yazi: SystemFont
 var _taban := 0.0
@@ -39,11 +41,13 @@ func _draw() -> void:
 	_etiketler()
 	if oyun.durum == "geri_sayim":
 		var n := int(ceil(oyun.geri_sayim))
-		_orta(str(n) if n > 0 else "BASLA", 470.0, Color("#ffd27a"), 92)
+		Stil.gotik_orta(self, str(n) if n > 0 else "BASLA", 960.0, 480.0, Color("#ffd27a"), 120, 12)
+		Stil.susleme(self, 960.0, 520.0, Color(Stil.ALTIN, 0.85), 6, 18)
 	elif oyun.durum == "sonuc":
 		_sonuc()
 	if oyun.duraklatildi:
-		_orta("DURAKLATILDI", 500.0, Color("#ffd27a"), 48)
+		Stil.panel(self, Rect2(660.0, 440.0, 600.0, 145.0), Stil.ALTIN.darkened(0.2), 18, Color(0, 0, 0, 0.85))
+		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 515.0, Color("#ffd27a"), 56, 0)
 		_orta("Options ile devam", 560.0, Color("#9a8f8a"), 18)
 
 func _ilerleme() -> void:
@@ -51,7 +55,9 @@ func _ilerleme() -> void:
 	var g := 150
 	var x0 := 960.0 - g * HUCRE.x * 0.5
 	var y := 34.0
-	draw_rect(Rect2(x0 - 16.0, 8.0, g * HUCRE.x + 32.0, 46.0), Color(0, 0, 0, 0.5))
+	var ir := Rect2(x0 - 16.0, 8.0, g * HUCRE.x + 32.0, 46.0)
+	Stil.panel(self, ir, Color("#9a7a5a"), 14, Color(0, 0, 0, 0.55))
+	Stil.ust_susleme(self, ir, Color("#ff9a2a"), 14, "♦")
 	for i in g:
 		_yaz("-", Vector2(x0 + i * HUCRE.x, y), Color("#6a5a60"))
 	var uz: float = oyun.denge.parkur_uzunlugu
@@ -76,13 +82,19 @@ func _etiketler() -> void:
 		var r = oyun.ruhlar[t]
 		var sol := t == 0
 		var x := 40.0 if sol else 1560.0
-		draw_rect(Rect2(x - 16.0, 36.0, 336.0, 136.0), Color(0, 0, 0, 0.52))
 		var c: Color = Figur.TAKIM_RENGI[t]
-		_yaz("%s TAKIM" % oyun._ad(t), Vector2(x, 60.0), c, 22)
-		_yaz("odun  " + _cubuk(s.isi / oyun.denge.isi_ust_siniri, 14,
-				Color("#ff3a16") if s.tutustu else c), Vector2(x, 92.0), Color("#c8bcb4"), 14)
-		_yaz("ruh   " + _cubuk(r.enerji / oyun.denge.enerji_ust_siniri, 14, c),
-				Vector2(x, 112.0), Color("#c8bcb4"), 14)
+		var pr := Rect2(x - 16.0, 36.0, 336.0, 136.0)
+		Stil.panel(self, pr, c.darkened(0.15), 16, Color(0, 0, 0, 0.58))
+		Stil.ust_susleme(self, pr, c, 16, "†")
+		Stil.gotik_yaz(self, "%s TAKIM" % oyun._ad(t), Vector2(x, 66.0), c.lerp(Color.WHITE, 0.1), 30, 3)
+		# odun isisi ve ruh enerjisi: harf hucreli cubuklar (▓ ▒ ░), etiket soluk
+		var ust := Stil.mono().get_ascent(14)
+		var bx := x + yazi.get_string_size("odun  ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		_yaz("odun", Vector2(x, 92.0), Color("#c8bcb4"), 14)
+		Stil.cubuk(self, Vector2(bx, 92.0 - ust), 16, s.isi / oyun.denge.isi_ust_siniri,
+				Color("#ff3a16") if s.tutustu else c, 14)
+		_yaz("ruh", Vector2(x, 112.0), Color("#c8bcb4"), 14)
+		Stil.cubuk(self, Vector2(bx, 112.0 - ust), 16, r.enerji / oyun.denge.enerji_ust_siniri, c, 14)
 		var kalan: float = s.v - oyun.lav_v
 		_yaz("lav   %4.0f m" % maxf(kalan, 0.0), Vector2(x, 132.0),
 				Color("#ff6a16") if kalan < 10.0 else Color("#8a7a74"), 14)
@@ -94,17 +106,28 @@ func _cubuk(oran: float, n: int, _c: Color) -> String:
 	return "[" + "#".repeat(dolu) + "-".repeat(n - dolu) + "]"
 
 func _sonuc() -> void:
-	draw_rect(Rect2(360, 360, 1200, 360), Color(0, 0, 0, 0.72))
-	_orta(oyun.sonuc_metni, 440.0, Color("#ffd27a"), 34)
+	var sr := Rect2(360, 360, 1200, 360)
+	# baslik puandan (oyun mantigi degismez): fazla puanli takim kazanir, esitse berabere
+	var baslik := "BERABERE"
+	var bc := Color("#ffd27a")
+	if oyun.puan[0] != oyun.puan[1]:
+		var k := 0 if oyun.puan[0] > oyun.puan[1] else 1
+		baslik = "%s TAKIM KAZANDI" % oyun._ad(k)
+		bc = Figur.TAKIM_RENGI[k]
+	Stil.panel(self, sr, bc.darkened(0.15), 18, Color(0, 0, 0, 0.8))
+	Stil.ust_susleme(self, sr, bc, 18, "†")
+	Stil.gotik_orta(self, baslik, 960.0, 428.0, bc.lerp(Color.WHITE, 0.1), 56, 0)
+	Stil.susleme(self, 960.0, 454.0, Color(Stil.ALTIN, 0.7), 10, 14)
+	_orta(oyun.sonuc_metni, 494.0, Color("#ffd27a"), 26)
 	for t in 2:
 		var s = oyun.sovalyeler[t]
 		var satir := "%s  %s   %s" % [
 			oyun._ad(t).rpad(8),
 			("bitirdi %5.1f sn" % s.bitis_suresi) if s.bitirdi else ("yandi  %5.0f m" % s.v),
 			"cadinin puani: %d" % oyun.puan[t]]
-		_orta(satir, 520.0 + t * 44.0, Figur.TAKIM_RENGI[t], 24)
-	_orta("puanlar bir sonraki minigame'e aktarilir", 636.0, Color("#8a7a74"), 18)
+		_orta(satir, 546.0 + t * 42.0, Figur.TAKIM_RENGI[t], 24)
+	_orta("puanlar bir sonraki minigame'e aktarilir", 646.0, Color("#8a7a74"), 18)
 	# test kolayligi, planda yok
 	var p := 0.5 + 0.5 * sin(oyun.zaman * 4.0)
-	_orta("Carpi  ya da  Ü   ->   tekrar oyna", 684.0,
+	_orta("Carpi  ya da  Ü   ->   tekrar oyna", 690.0,
 			Color("#ffd27a").lerp(Color("#fff6d8"), p), 22)

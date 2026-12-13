@@ -429,6 +429,10 @@ func _olaylar() -> void:
 				k_kil.append({"s": s, "iz": k.iz.duplicate(true), "t": 0.0, "takim": s})
 				_patlama(s, u, v, z + 0.9, 16, 2.0, 0.5, ["*", "+", "'"], _renk3(Color("#e8fbff")), 0.8)
 				_yazi_ekle(s, "KIL PAYI!", u, v, z + 2.5, 0.9, Color("#e8fbff"), 17)
+			"kandirma":
+				# kandirma odulu (13 Aralik, yer tutucu): kisa yazi + takim renginde hiz kivilcimi; hiz izi _surekli'de
+				_patlama(s, u, v, z + 0.9, 12, 1.6, 0.45, ["*", "+", "'"], _renk3(tc.lerp(Color.WHITE, 0.5)), 0.6)
+				_yazi_ekle(s, "KANDIRDIN!", u, v, z + 2.5, 1.0, tc.lerp(Color.WHITE, 0.55), 17)
 
 func _izleyenleri_korkut(s: int, u: float, v: float) -> void:
 	for q in k_izleyen[s]:
@@ -474,6 +478,11 @@ func _surekli(dt: float) -> void:
 				var geri := Vector2(cos(k.yon), sin(k.yon)) * -0.25
 				_pe(t, k.u + geri.x + k_rng.randfn(0.0, 0.12), k.v + geri.y, k.z + 0.05,
 						Vector3(k_rng.randfn(0.0, 0.3) + geri.x * 2.0, geri.y * 2.0, 0.4), 0.32, [":", "."], TOZ_R)
+		# kandirma odulu suresince kosucunun arkasinda kisa hiz izi (yer tutucu)
+		if k.hiz_odulu_kalan > 0.0 and k.canli() and k.hiz.length() > 0.5 and k_rng.randf() < dt * 30.0:
+			var ger := -k.hiz.normalized()
+			_pe(t, k.u + ger.x * 0.4 + k_rng.randfn(0.0, 0.1), k.v + ger.y * 0.4 + k_rng.randfn(0.0, 0.1), k.z + 0.3 + k_rng.randf() * 0.9,
+					Vector3(ger.x * 3.0, ger.y * 3.0, 0.0), 0.22, ["-", "=", "-"], _renk3(Figur.TAKIM_RENGI[t].lerp(Color.WHITE, 0.45)))
 		if k.durum == "dusus" and k_rng.randf() < dt * 30.0:
 			_pe(t, k.u, k.v, k.z + 0.8, Vector3(k_rng.randfn(0.0, 0.3), k_rng.randfn(0.0, 0.3), 2.0), 0.6, [".", "'"],
 					_renk3(Figur.TAKIM_RENGI[t]))

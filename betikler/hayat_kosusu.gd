@@ -29,6 +29,7 @@ signal tuzak_bosa_gitti(serit: int, tur: String)    # etki bitti, kosucuya degme
 signal tuzak_isabet(serit: int, tur: String, takim: int)    # takim = etkilenen kosucu
 signal tuzak_hazir(serit: int, sira: int)           # bekleme bitti
 signal kil_payi(takim: int)                         # takim = tuzaktan kil payi kacan kosucu
+signal kandirma_odulu(takim: int)                  # 13 Aralik: bosa giden tuzagin yakinindaki kosucu (odulu alan) hiz alir
 signal kosucu_oldu(takim: int, neden: String)       # "bosluk", "dusen_kaya", "kutuk", "ruh_alevi", "ruzgar"
 signal yeniden_dogdu(takim: int)                    # checkpoint'te kontrol geri geldi
 signal checkpoint(takim: int, sira: int)            # 1..4
@@ -618,6 +619,25 @@ func _bosa_gitti(s: int, tz: KosuTuzak) -> void:
 		var k: KosuKosucu = kosucular[s]
 		if k.canli() and not k.bitirdi and _kayaya_uzaklik(s, tz.kaya, Vector2(k.u, k.v)) < 1.0:
 			_kil_payi(s)
+	_kandirma_kontrol(s, tz)
+
+# KANDIRMA ODULU (13 Aralik, Emre karari; sayilar VARSAYIM): tuzak bosa gittiginde koprunun kosucusu
+# tuzagin kayasina kandirma_mesafesi icindeyse kisa hiz alir; o tuzagin beklemesi uzar (catalda ortak).
+func _kandirma_kontrol(s: int, tz: KosuTuzak) -> void:
+	var k: KosuKosucu = kosucular[s]
+	if not k.canli() or k.bitirdi:
+		return
+	if _kayaya_uzaklik(s, tz.kaya, Vector2(k.u, k.v)) > denge.kandirma_mesafesi:
+		return
+	k.hiz_odulu_kalan = denge.kandirma_hiz_suresi
+	tz.beklemeyi_uzat(denge.kandirma_beklemesi)
+	if tz.grup >= 0:
+		for o: KosuTuzak in parkur.tuzaklar[s]:
+			if o != tz and o.grup == tz.grup:
+				o.beklemeyi_uzat(denge.kandirma_beklemesi)
+	kandirma_odulu.emit(s)
+	titresim.tek(self, s * 2 + 1, denge.titresim_kandirma, "kandirma")
+	_efekt("kandirma", s, k.u, k.v, k.z)
 
 func _isabet(s: int, tz: KosuTuzak) -> void:
 	if tz.isabet:

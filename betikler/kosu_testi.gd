@@ -9,7 +9,7 @@ const DT := 1.0 / 60.0
 const SINYALLER := ["geri_sayim_degisti", "tur_basladi", "zipladi", "atildi", "tuzak_uyari", "tuzak_calisti",
 		"tuzak_bosa_gitti", "tuzak_isabet", "tuzak_hazir", "kosucu_oldu", "yeniden_dogdu", "checkpoint",
 		"yardim_kilit", "yardim_yakaladi", "catal_secildi", "kosucu_bitirdi", "takim_kazandi", "tur_bitti",
-		"duraklatildi_degisti", "atilma_kenarda", "kil_payi", "ruh_hamlesi", "ruh_yari_degisti"]
+		"duraklatildi_degisti", "atilma_kenarda", "kil_payi", "ruh_hamlesi", "ruh_yari_degisti", "kandirma_odulu"]
 const T := KosuTuzak.Tur
 
 class KayitliGirdi extends Girdi:
@@ -130,6 +130,7 @@ func _calis() -> void:
 	_t_tuzaklar()
 	_t_tuzakci()
 	_t_catal()
+	_t_kandirma()
 	_t_yardim()
 	_t_parkur()
 	_t_ekran()
@@ -510,6 +511,138 @@ func _t_catal() -> void:
 	var olum: int = o.kosucular[0].olum_sayisi
 	_kos(o, 2.0)
 	_dogrula("sol kol cokerken sag koldaki kosucu guvende", o.kosucular[0].olum_sayisi == olum and o.kosucular[0].canli())
+	_bitir(o)
+
+# --- 6b. kandirma odulu (13 Aralik, Emre karari; sayilar varsayim) ---
+# Bosa giden tuzak + kosucu kayaya <= kandirma_mesafesi: kosucu kisa +hiz, tuzak uzun bekler (catalda ortak).
+func _kandirma_bekle(o: Node, tz: KosuTuzak) -> float:
+	_kos(o, 4.0, func(): return tz.durum == "bekleme")
+	return o.zaman
+
+func _t_kandirma() -> void:
+	print("-- kandirma odulu")
+	# a) kosucu tuzagin kayasinda ama dokunulmaz (ruh alevi etkilemez): tuzak bosa gider, odul verilir
+	var o := _oyun()
+	var d: KosuDenge = o.denge
+	var p: KosuParkur = o.parkur
+	_yarisa(o)
+	var r := _tuzak_kur(o, T.ALEV)
+	var ti: int = r[0]
+	var tz: KosuTuzak = r[1]
+	var c: Vector2 = r[2]
+	var k: KosuKosucu = o.kosucular[0]
+	_koy(o, 0, c.x, c.y)
+	k.dokunulmaz_kalan = 20.0
+	_bas_ile(o, ti)
+	var b0 := _kandirma_bekle(o, tz)
+	var ko := _kayitlar("kandirma_odulu")
+	_dogrula("kandirma: bosa giden tuzakta odul (takim 0)", _kayitlar("tuzak_bosa_gitti").size() == 1
+			and ko.size() == 1 and ko[0][0] == 0, str(ko))
+	_dogrula("kandirma: hiz suresi %.1f sn" % d.kandirma_hiz_suresi,
+			absf(k.hiz_odulu_kalan - d.kandirma_hiz_suresi) < 0.03, "%.2f" % k.hiz_odulu_kalan)
+	_dogrula("kandirma: tuzak beklemesi %.1f sn'ye uzar" % d.kandirma_beklemesi,
+			absf(tz.bekleme_kalan - d.kandirma_beklemesi) < 0.03, "%.2f" % tz.bekleme_kalan)
+	_dogrula("kandirma: kosucu kolu titrer", o.titresim.tek_kayit.any(func(x): return x[0] == 1 and x[1] == "kandirma"))
+	# hiz: bir kare ileri kosu
+	_ileri(o, 0)
+	o._process(DT)
+	var hz := k.hiz.length()
+	_dogrula("kandirma: kosu hizi +%%%d" % roundi(d.kandirma_hiz_orani * 100.0),
+			absf(hz - d.kosu_hizi * (1.0 + d.kandirma_hiz_orani)) < 0.05, "%.2f m/sn" % hz)
+	_g(o, 1)._y = Vector2.ZERO
+	_kos(o, d.kandirma_hiz_suresi + 0.1)
+	_ileri(o, 0)
+	o._process(DT)
+	hz = k.hiz.length()
+	_g(o, 1)._y = Vector2.ZERO
+	_dogrula("kandirma: hiz suresi bitince normal hiz", k.hiz_odulu_kalan <= 0.0 and absf(hz - d.kosu_hizi) < 0.05,
+			"%.2f m/sn" % hz)
+	_kos(o, 9.0, func(): return tz.durum == "hazir")
+	_dogrula("kandirma: dugme ~%.1f sn bekler (normal %.1f)" % [d.kandirma_beklemesi, d.tuzak_beklemesi],
+			absf(o.zaman - b0 - d.kandirma_beklemesi) < 0.05, "%.2f sn" % (o.zaman - b0))
+	_bitir(o)
+
+	# b) kosucu yakin BASKA bir kayada (0 < mesafe <= kandirma_mesafesi): odul verilir
+	o = _oyun()
+	d = o.denge
+	p = o.parkur
+	_yarisa(o)
+	r = _tuzak_kur(o, T.ALEV)
+	ti = r[0]
+	tz = r[1]
+	k = o.kosucular[0]
+	var komsu := -1
+	for i in p.kayalar.size():
+		if i == tz.kaya or p.kayalar[i]["tip"] != "kaya":
+			continue
+		var m: float = o._kayaya_uzaklik(0, tz.kaya, p.kaya_merkez(0, i, o.zaman))
+		if m > 0.5 and m <= d.kandirma_mesafesi - 0.5:
+			komsu = i
+			break
+	if komsu < 0:
+		_dogrula("kandirma: yakin komsu kaya bulundu", false)
+	else:
+		var kc := p.kaya_merkez(0, komsu, o.zaman)
+		_koy(o, 0, kc.x, kc.y)
+		k.dokunulmaz_kalan = 20.0
+		var mes: float = o._kayaya_uzaklik(0, tz.kaya, Vector2(k.u, k.v))
+		_bas_ile(o, ti)
+		_kandirma_bekle(o, tz)
+		_dogrula("kandirma: %.1f m'deki kosucuya da odul" % mes, _kayitlar("kandirma_odulu").size() == 1
+				and k.hiz_odulu_kalan > 0.0)
+	_bitir(o)
+
+	# c) kandirma_mesafesi disinda: odul yok, normal bekleme
+	o = _oyun()
+	d = o.denge
+	p = o.parkur
+	_yarisa(o)
+	k = o.kosucular[0]
+	r = _tuzak_kur(o, T.ALEV)
+	var ti2: int = r[0]
+	var tz2: KosuTuzak = r[1]
+	# tuzagin gerisinde, mesafenin biraz disinda bir kaya (kamera kosucuyu izler; dugme gorunur kalsin)
+	var uzak := -1
+	for i in p.kayalar.size():
+		if p.kayalar[i]["tip"] != "kaya" or float(p.kayalar[i]["v1"]) > float(p.kayalar[tz2.kaya]["v0"]):
+			continue
+		var m2: float = o._kayaya_uzaklik(0, tz2.kaya, p.kaya_merkez(0, i, o.zaman))
+		if m2 > d.kandirma_mesafesi + 0.5 and m2 < d.kandirma_mesafesi + 8.0:
+			uzak = i
+	if uzak < 0:
+		_dogrula("kandirma: uzak kaya bulundu", false)
+	else:
+		var uc := p.kaya_merkez(0, uzak, o.zaman)
+		_koy(o, 0, uc.x, uc.y)
+		k.dokunulmaz_kalan = 20.0
+		var mes2: float = o._kayaya_uzaklik(0, tz2.kaya, Vector2(k.u, k.v))
+		_bas_ile(o, ti2)
+		_kandirma_bekle(o, tz2)
+		_dogrula("kandirma: %.1f m uzaktaki kosucuya odul yok" % mes2, _kayitlar("tuzak_bosa_gitti").size() == 1
+				and _kayitlar("kandirma_odulu").is_empty() and k.hiz_odulu_kalan <= 0.0)
+		_dogrula("kandirma: odulsuz tuzak normal %.1f sn bekler" % d.tuzak_beklemesi,
+				absf(tz2.bekleme_kalan - d.tuzak_beklemesi) < 0.03, "%.2f" % tz2.bekleme_kalan)
+	_bitir(o)
+
+	# d) catal: odul ortak beklemeyi iki kola da uzatir
+	o = _oyun()
+	d = o.denge
+	p = o.parkur
+	_yarisa(o)
+	var cat: Dictionary = p.catallar[0]
+	var sol: KosuTuzak = p.tuzagi(0, cat["sol"])
+	var sag: KosuTuzak = p.tuzagi(0, cat["sag"])
+	k = o.kosucular[0]
+	var sc := p.kaya_merkez(0, cat["sag"], o.zaman)
+	_koy(o, 0, sc.x, sc.y)
+	k.dokunulmaz_kalan = 20.0
+	_bas_ile(o, sol.sira)
+	_kandirma_bekle(o, sol)
+	_dogrula("kandirma catal: odul verildi", _kayitlar("kandirma_odulu").size() == 1, "mesafe %.1f m"
+			% o._kayaya_uzaklik(0, sol.kaya, Vector2(k.u, k.v)))
+	_dogrula("kandirma catal: iki kol da %.1f sn bekler" % d.kandirma_beklemesi,
+			absf(sol.bekleme_kalan - d.kandirma_beklemesi) < 0.03 and absf(sag.bekleme_kalan - d.kandirma_beklemesi) < 0.03
+			and not p.basilabilir(0, sag.sira), "sol %.2f, sag %.2f" % [sol.bekleme_kalan, sag.bekleme_kalan])
 	_bitir(o)
 
 # --- 7. yardim: kilit ve yakalama ---

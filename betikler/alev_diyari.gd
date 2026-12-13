@@ -24,6 +24,10 @@ signal takim_bitirdi(takim: int, sira: int)    # sira: 1 = bitise ilk varan
 signal takim_yandi(takim: int)
 signal tur_bitti(puanlar: Array)
 signal duraklatildi_degisti(durum: bool)
+# His eklemeleri (13 Aralik, Emre karari; sayilar varsayim)
+signal buhar_sicramasi(takim: int)             # sovalye kendi ruhunun buharindan gecti, hiz patlamasi
+signal tam_zamaninda(takim: int)               # ruh alevi sovalye girmeden hemen once sondurdu, enerji iadesi
+signal kil_payi(takim: int, tur: String)       # tur: "duvar" / "gayzer" / "top"
 
 const IX := 0.70710678
 const IY := 0.35355339
@@ -558,6 +562,20 @@ func _olay_sinyalleri(t: int) -> void:
 		ruzgar_hazir_degil.emit(t)
 	if r.ruzgar_verdi:
 		ruzgar_verdi.emit(t)
+	# --- his eklemeleri (13 Aralik, Emre karari) ---
+	if r.tam_zamaninda:
+		_olay_ekle("tam_zamaninda", t, Vector3(r.u, r.v, r.z), 0.0, 0.0)
+		titresim.desen(self, t, [1], d.titresim_tam_zamaninda_deseni, "tam_zamaninda")
+		tam_zamaninda.emit(t)
+	if s.buhar_aldi:
+		_olay_ekle("buhar_sicramasi", t, Vector3(s.u, s.v, 0.6), 0.0, 0.0)
+		titresim.desen(self, t, [0], d.titresim_buhar_deseni, "buhar_sicramasi")
+		buhar_sicramasi.emit(t)
+	if s.kil_payi_tur != "":
+		_olay_ekle("kil_payi", t, Vector3(s.u, s.v, 0.6), 0.0, 0.0)
+		kare_olaylari[kare_olaylari.size() - 1]["tur"] = s.kil_payi_tur
+		titresim.desen(self, t, [0], d.titresim_kil_payi_deseni, "kil_payi")
+		kil_payi.emit(t, s.kil_payi_tur)
 	var sunaklar: Array = parkur.sunak_yandi[t]
 	for i in sunaklar.size():
 		if sunaklar[i] and not o["sunak"][i]:

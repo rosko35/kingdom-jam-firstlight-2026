@@ -8,6 +8,8 @@ extends Control
 # - Ortada geri sayim, "DUELLO!", sonuc ve duraklatma; altta ilk 5 sn tus ipuclari.
 # - Can %30'un altindaysa o takimin ekran kenari harf hucreleriyle kalp atisi gibi kizarir.
 
+const Stil = preload("res://betikler/arayuz_stil.gd")
+
 var oyun: Node = null
 var yazi: SystemFont
 
@@ -47,12 +49,13 @@ func _draw() -> void:
 	match oyun.faz:
 		"geri_sayim":
 			var n := int(ceil(oyun.geri_sayim))
-			draw_rect(Rect2(760.0, 400.0, 400.0, 130.0), Color(0, 0, 0, 0.7))
-			_orta_x(str(n) if n > 0 else "BASLA", 960.0, 500.0, Color("#ffd9a0"), 92)
+			Stil.gotik_orta(self, str(n) if n > 0 else "BASLA", 960.0, 505.0, Color("#ffd9a0"), 120, 12)
+			Stil.susleme(self, 960.0, 545.0, Color(Stil.ALTIN, 0.85), 6, 18)
 		"gecis":
 			var a := clampf(oyun.faz_t * 4.0, 0.0, 1.0)
-			draw_rect(Rect2(610.0, 400.0, 700.0, 150.0), Color(0, 0, 0, 0.75 * a))
-			_orta_x("DUELLO!", 960.0, 505.0, Color("#ff9a4a").lerp(Color.WHITE, 0.3 * sin(oyun.faz_t * 10.0)), 96)
+			var dc := Color("#ff9a4a").lerp(Color.WHITE, 0.3 * sin(oyun.faz_t * 10.0))
+			Stil.gotik_orta(self, "DUELLO!", 960.0, 505.0, Color(dc, a), 112, 12)
+			Stil.susleme(self, 960.0, 545.0, Color(Stil.KOR, 0.85 * a), 8, 18)
 		"sonuc":
 			_sonuc()
 	if oyun.ipucu_orani() > 0.0:
@@ -60,17 +63,18 @@ func _draw() -> void:
 	if oyun.montaj_etiket != "":
 		_yaz(oyun.montaj_etiket, oyun.montaj_yer, Color("#ffd9a0"), 18)
 	if oyun.duraklatildi:
-		draw_rect(Rect2(660.0, 450.0, 600.0, 130.0), Color(0, 0, 0, 0.8))
-		_orta_x("DURAKLATILDI", 960.0, 510.0, Color("#ffd9a0"), 48)
+		Stil.panel(self, Rect2(660.0, 450.0, 600.0, 130.0), Stil.ALTIN.darkened(0.2), 18, Color(0, 0, 0, 0.85))
+		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 518.0, Color("#ffd9a0"), 56, 0)
 		_orta_x("Options ile devam", 960.0, 560.0, Color("#9a8fa8"), 18)
 
 func _panel(t: int) -> void:
 	var x0 := 10.0 if t == 0 else 1920.0 - 10.0 - PANEL_EN
 	var tr: Color = Figur.TAKIM_RENGI[t]
-	draw_rect(Rect2(x0, 8.0, PANEL_EN, PANEL_BOY), Color(0, 0, 0, 0.66))
-	draw_rect(Rect2(x0, 8.0, PANEL_EN, PANEL_BOY), tr.darkened(0.5), false, 2.0)
+	var pr := Rect2(x0, 8.0, PANEL_EN, PANEL_BOY)
+	Stil.panel(self, pr, tr.darkened(0.15), 18, Color(0.03, 0.025, 0.04, 0.72))
+	Stil.ust_susleme(self, pr, tr, 18, "†")
 	var sol := x0 + 16.0
-	var w := _yaz("%s TAKIM" % oyun._ad(t), Vector2(sol, 36.0), tr, 24)
+	var w := Stil.gotik_yaz(self, "%s TAKIM" % oyun._ad(t), Vector2(sol, 38.0), tr.lerp(Color.WHITE, 0.1), 30, 4)
 	if oyun.guclu_takim == t:
 		# iksir fazinda panel kalabalik: kisa etiket (muhurleme cubuguyla cakismasin)
 		var kisa: bool = oyun.faz == "geri_sayim" or oyun.faz == "iksir" or oyun.faz == "gecis"
@@ -92,8 +96,7 @@ func _iksir_paneli(t: int, sol: float) -> void:
 	var q := k.kalite()
 	var bx := sol + 400.0
 	_yaz("muhurleme", Vector2(bx - 108.0, 34.0), Color("#c8bcb4"), 15)
-	draw_rect(Rect2(bx, 20.0, 170.0, 18.0), Color("#1e1a22"))
-	draw_rect(Rect2(bx, 20.0, 170.0 * q, 18.0), Color("#b8ffb0").lerp(Color("#ffd23a"), q))
+	Stil.cubuk(self, Vector2(bx, 18.0), Stil.hucre_sayisi(170.0, 18), q, Color("#b8ffb0").lerp(Color("#ffd23a"), q), 18)
 	_yaz("x%.2f" % k.guc(d), Vector2(bx + 178.0, 35.0), Color("#ffd23a"), 16)
 	# tarifler: iksir = ot + ot ; sunakta olan ot parlak, sonda durum
 	for i in 3:
@@ -148,13 +151,16 @@ func _duello_paneli(t: int, sol: float) -> void:
 	var en := PANEL_EN - 140.0
 	var oran := clampf(s.can / d.can, 0.0, 1.0)
 	var fazla := clampf((s.can - d.can) / (d.can_ust_siniri - d.can), 0.0, 1.0)
-	draw_rect(Rect2(bx, by, en, 28.0), Color("#1e1a22"))
 	var dusuk := s.can < d.can * d.dusuk_can_esigi
 	var nabiz_hizi := 6.0 if oyun.ani_olum else 3.0     # ani olumde kirmizi nabiz hizlanir
 	var cc := tr if not dusuk else Color("#ff3a2a").lerp(Color.WHITE, 0.25 * (1.0 if fposmod(oyun.zaman * nabiz_hizi, 1.0) >= 0.5 else 0.0))
-	draw_rect(Rect2(bx, by, en * oran, 28.0), cc)
+	# harf hucreli can cubugu (█ ▓ ▒ ░); 100 ustu altin alt yarim hucrelerle (▄)
+	var can_n := Stil.hucre_sayisi(en, 24)
+	Stil.cubuk(self, Vector2(bx, by - 1.0), can_n, oran, cc, 24, Color(1, 1, 1, 0.2))
 	if fazla > 0.0:
-		draw_rect(Rect2(bx, by + 20.0, en * fazla, 8.0), Color("#ffd23a"))
+		var fk := maxi(1, int(round(can_n * fazla)))
+		draw_string(Stil.mono(), Vector2(bx, by - 1.0 + Stil.mono().get_ascent(24)), "▄".repeat(fk),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#ffd23a"))
 	_yaz("%d" % ceili(s.can), Vector2(bx + en + 12.0, by + 24.0), Color.WHITE if not dusuk else Color("#ff6a4a"), 26)
 	# bag gostergesi (can cubugunun altinda): dolunca yanip soner, "BAG HAZIR" / "RUH UZAKTA"
 	var gy := by + 32.0
@@ -162,13 +168,12 @@ func _duello_paneli(t: int, sol: float) -> void:
 	var bo := clampf(s.bag / d.bag_en_cok, 0.0, 1.0)
 	var hazir := s.bag_dolu(d)
 	var yan := fposmod(oyun.zaman * 4.0, 1.0) >= 0.5
-	draw_rect(Rect2(bx, gy, gen, 12.0), Color("#1e1a22"))
 	var bc := tr.lerp(Color("#e8d8ff"), 0.35)
 	if hazir:
 		bc = tr.lerp(Color.WHITE, 0.6 if yan else 0.2)
-	draw_rect(Rect2(bx, gy, gen * bo, 12.0), bc)
-	for i in range(1, 10):
-		draw_line(Vector2(bx + gen * i / 10.0, gy), Vector2(bx + gen * i / 10.0, gy + 12.0), Color(0, 0, 0, 0.5), 1.0)
+	# bag: 10 kalp (her biri %10)
+	var kw := Stil.kalpler(self, Vector2(bx, gy - 4.0), 10, bo, bc, 16, Color(1, 1, 1, 0.14))
+	gen = minf(gen, kw + 4.0)
 	var bag_metin := "BAG"
 	var bag_renk := Color("#c8bcb4")
 	if hazir:
@@ -193,12 +198,10 @@ func _duello_paneli(t: int, sol: float) -> void:
 		var ad: String = Kazan.IKSIR_ADLARI[i]
 		var kutu := Rect2(x, y - 20.0, 128.0, 28.0)
 		if secili:
-			draw_rect(kutu, ic.darkened(0.55))
-			draw_rect(kutu, ic.lerp(Color.WHITE, 0.4), false, 2.0)
-			_yaz(">" + ad, Vector2(x + 8.0, y), Color.WHITE, 17)
+			Stil.ince_kutu(self, kutu, ic.lerp(Color.WHITE, 0.4), ic.darkened(0.55))
+			_yaz("►" + ad, Vector2(x + 6.0, y), Color.WHITE, 17)
 		elif var_mi:
-			draw_rect(kutu, ic.darkened(0.75))
-			draw_rect(kutu, ic.darkened(0.2), false, 1.0)
+			Stil.ince_kutu(self, kutu, ic.darkened(0.2), ic.darkened(0.75))
 			_yaz(ad, Vector2(x + 14.0, y), ic, 17)
 		elif kullanildi:
 			draw_rect(kutu, Color("#141216"))
@@ -242,17 +245,16 @@ func _duello_paneli(t: int, sol: float) -> void:
 		var kc := tr.lerp(Color.WHITE, 0.85) if menzilde else Color("#d8d0e0")
 		# Rev2: panelin altina bitisik kendi kutusu (panel kenarina tasmaz, koyu zemin, yuksek kontrast)
 		var kutu := Rect2(sol - 16.0, 8.0 + PANEL_BOY, PANEL_EN, 36.0)
-		draw_rect(kutu, Color(0, 0, 0, 0.85))
-		draw_rect(kutu, tr.darkened(0.3) if menzilde else Color("#5a5466"), false, 2.0)
+		Stil.ince_kutu(self, kutu, tr.darkened(0.1) if menzilde else Color("#5a5466"), Color(0, 0, 0, 0.85))
 		_yaz("RUH: Carpi YAKALA!" if menzilde else "RUH: YAKLAS!", Vector2(sol, kutu.position.y + 25.0), kc, 20)
-		draw_rect(Rect2(sol + 250.0, kutu.position.y + 14.0, 160.0, 9.0), Color("#1e1a22"))
-		draw_rect(Rect2(sol + 250.0, kutu.position.y + 14.0, 160.0 * q, 9.0), kc)
+		Stil.cubuk(self, Vector2(sol + 250.0, kutu.position.y + 9.0), Stil.hucre_sayisi(160.0, 16), q, kc, 16)
 
 func _orta_ust() -> void:
 	var d: SavasDenge = oyun.denge
 	var baslik := ""
 	var metin := ""
 	var kirmizi := false
+	var dolum := -1.0       # duelloda siradaki dag olayina ilerleme: kutunun alt kenari dolar
 	match oyun.faz:
 		"geri_sayim", "iksir":
 			baslik = "IKSIR"
@@ -275,18 +277,18 @@ func _orta_ust() -> void:
 				baslik = "SIRADAKI: " + OLAY_ADLARI.get(ol.siradaki, ol.siradaki)
 				metin = "%.0f sn" % ceilf(kalan) if kalan > 0.0 and kalan < 60.0 else "-"
 				kirmizi = kalan <= 3.0
-			var ag: float = clampf(1.0 - ol.kalan(oyun.duello_t) / maxf(ol.aralik(oyun.duello_t), 0.001), 0.0, 1.0)
-			draw_rect(Rect2(840.0, 80.0, 240.0, 4.0), Color("#1e1a22"))
-			draw_rect(Rect2(840.0, 80.0, 240.0 * ag, 4.0), Color("#9ad8f6"))
+			dolum = clampf(1.0 - ol.kalan(oyun.duello_t) / maxf(ol.aralik(oyun.duello_t), 0.001), 0.0, 1.0)
 		"son_vurus":
 			# Denetim #01: son vurusta dag olayi kutusu yok (final kare temiz; kamera hedefi degismez)
 			return
 		"sonuc":
 			baslik = "DUELLO SURESI"
 			metin = "%d:%02d" % [int(oyun.duello_t) / 60, int(oyun.duello_t) % 60]
-	draw_rect(Rect2(830.0, 12.0, 260.0, 74.0), Color(0, 0, 0, 0.8))
-	draw_rect(Rect2(830.0, 12.0, 260.0, 74.0), Color("#6a4a32"), false, 2.0)
-	_orta_x(baslik, 960.0, 36.0, Color("#c8bcb4"), 16)
+	var ok := Rect2(830.0, 12.0, 260.0, 74.0)
+	Stil.panel(self, ok, Color("#b08454"), 16, Color(0, 0, 0, 0.8))
+	if dolum >= 0.0:
+		Stil.alt_kenar_dolum(self, ok, dolum, Color("#9ad8f6"), 16)
+	_orta_x(baslik, 960.0, 38.0, Color("#c8bcb4"), 16)
 	var mc := Color("#ff8a6a") if kirmizi else Color("#f0e6dc")
 	if kirmizi:
 		mc = mc.lerp(Color.WHITE, 0.35 * (1.0 if fposmod(oyun.zaman * 2.5, 1.0) >= 0.5 else 0.0))
@@ -321,7 +323,7 @@ func _kenar_kizarmasi() -> void:
 func _ipuclari(a: float) -> void:
 	var c := Color("#e8ded4")
 	c.a = a
-	draw_rect(Rect2(260.0, 1006.0, 1400.0, 74.0), Color(0, 0, 0, 0.7 * a))
+	Stil.panel(self, Rect2(260.0, 1006.0, 1400.0, 80.0), Color(Stil.SOLUK, a), 16, Color(0, 0, 0, 0.7 * a))
 	if oyun.faz == "iksir":
 		_orta_x("SOVALYE  Carpi: halka SUNAGA degince runu muhurle (ritim)", 960.0, 1034.0, c, 17)
 		_orta_x("RUH  sol cubuk uc   Carpi: ot al (en cok 2) / kendi sunaginin yaninda sunaga birak", 960.0, 1062.0, c, 17)
@@ -333,15 +335,16 @@ func _ipuclari(a: float) -> void:
 # Sonuc paneli ust ortada ve kisa: altta zafer / olum pozlari gorunsun.
 func _sonuc() -> void:
 	var r := Rect2(560.0, 172.0, 800.0, 214.0)
-	draw_rect(r, Color(0, 0, 0, 0.85))
-	draw_rect(r, Color("#6a4a32"), false, 2.0)
 	var baslik := "BERABERE"
 	var bc := Color("#ffd9a0")
 	if oyun.kazanan == 0 or oyun.kazanan == 1:
 		baslik = "%s TAKIM KAZANDI" % oyun._ad(oyun.kazanan)
 		bc = Figur.TAKIM_RENGI[oyun.kazanan]
-	_orta_x(baslik, 960.0, 232.0, bc, 46)
-	_orta_x(oyun.sonuc_metni, 960.0, 270.0, Color("#c8bcb4"), 19)
+	Stil.panel(self, r, bc.darkened(0.15), 18, Color(0, 0, 0, 0.85))
+	Stil.ust_susleme(self, r, bc, 18, "†")
+	Stil.gotik_orta(self, baslik, 960.0, 230.0, bc.lerp(Color.WHITE, 0.1), 52, 0)
+	Stil.susleme(self, 960.0, 254.0, Color(Stil.ALTIN, 0.7), 8, 14)
+	_orta_x(oyun.sonuc_metni, 960.0, 282.0, Color("#c8bcb4"), 19)
 	for t in 2:
 		var s: SavasSovalye = oyun.sovalyeler[t]
 		_orta_x("%s  can %d" % [oyun._ad(t), ceili(s.can)], 780.0 + t * 360.0, 318.0, Figur.TAKIM_RENGI[t], 24)
@@ -355,14 +358,13 @@ func _ani_olum_yazisi() -> void:
 		return
 	if oyun._ani_olum_yazi > 0.0:
 		var a := clampf(oyun._ani_olum_yazi / 0.4, 0.0, 1.0)
-		_orta_x("ANI OLUM!", 960.0, 330.0, Color("#ff5a3a").lerp(Color.WHITE, 0.3 * a), 72)
+		Stil.gotik_orta(self, "ANI OLUM!", 960.0, 330.0, Color("#ff5a3a").lerp(Color.WHITE, 0.3 * a), 80, 10)
 	if oyun.faz == "duello":
 		# Rev2: koyu zemin kutusu (sure kutusunun altinda, arka planla karismasin)
 		var yazi_t := "ANI OLUM: ilk kilic isabeti kazanir"
 		var w := _en(yazi_t, 17) + 24.0
 		var kr := Rect2(960.0 - w * 0.5, 92.0, w, 26.0)
-		draw_rect(kr, Color(0, 0, 0, 0.85))
-		draw_rect(kr, Color("#8a3a2a"), false, 2.0)
+		Stil.ince_kutu(self, kr, Color("#a84a32"), Color(0, 0, 0, 0.85))
 		_orta_x(yazi_t, 960.0, 111.0, Color("#ff9a7a"), 17)
 
 # Mukemmel parry: yavaslama boyunca altin cerceve ve kisa yazi (bulanik parlama yok).
@@ -373,4 +375,4 @@ func _mukemmel_flas() -> void:
 	var c := Color("#ffd23a")
 	draw_rect(Rect2(0, 0, 1920, 1080), Color(1.0, 0.95, 0.7, 0.10 * a))
 	draw_rect(Rect2(6, 6, 1908, 1068), Color(c, 0.9 * a), false, 12.0)
-	_orta_x("MUKEMMEL PARRY!", 960.0, 230.0, Color(c, a), 52)
+	Stil.gotik_orta(self, "MUKEMMEL PARRY!", 960.0, 236.0, Color(c, a), 64, 10)

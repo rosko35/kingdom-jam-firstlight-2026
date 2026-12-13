@@ -4,6 +4,16 @@ extends RefCounted
 # Plan 2.4: yalnizca bu alti engel var.
 enum Tur { ALEV_DUVARI, GAYZER, ATES_TOPU, KOPRU, KOR_YAGMURU, KIZGIN_ZEMIN }
 
+# Ates topunun isittigi alan: merkezden yatay yaricap ve bu yukseklikten asagisi (m).
+# (Eskiden isi_orani icinde sabit sayilardi; deger degismedi, kil payi da ayni alani kullanir.)
+const TOP_YARICAP := 0.9
+const TOP_YUKSEKLIK := 1.0
+# Korun sovalyeye carptigi yaricap (m) (vurus ile ayni; tam zamaninda sondurme de kullanir)
+const KOR_YARICAP := 1.0
+# Ates topu ve kor halkasi sondurulunce buharin kapladigi yaricap (m) (yer tutucu kutu boyu)
+const TOP_BUHAR := 0.8
+const KOR_BUHAR := 1.3
+
 var tur: int
 var v: float          # serit boyunca merkez
 var u: float          # serit icinde merkez (-4..4)
@@ -167,7 +177,7 @@ func isi_orani(serit: int, serit_u: float, su: float, sv: float, sz: float, d: D
 		Tur.ATES_TOPU:
 			if dur >= 1.0:
 				var mu := serit_u + top_u
-				if Vector2(su - mu, sv - v).length() < 0.9 and sz < 1.0:
+				if Vector2(su - mu, sv - v).length() < TOP_YARICAP and sz < TOP_YUKSEKLIK:
 					return d.alev_isinmasi
 		Tur.KIZGIN_ZEMIN:
 			if dur > 0.0 and _kutuda(serit_u, su, sv) and sz < 0.2:
@@ -187,7 +197,7 @@ func vurus(serit: int, serit_u: float, su: float, sv: float, d: Denge) -> float:
 	halka_vurdu[serit] = true
 	var hu := serit_u + u + halka_yeri.x
 	var hv := v + halka_yeri.y
-	if Vector2(su - hu, sv - hv).length() < 1.0:
+	if Vector2(su - hu, sv - hv).length() < KOR_YARICAP:
 		return d.kor_carpma_isisi
 	return 0.0
 
@@ -220,3 +230,49 @@ func yakin_nokta(serit_u: float, su: float, sv: float) -> Vector2:
 		return Vector2(serit_u + u + halka_yeri.x, v + halka_yeri.y)
 	var mu := serit_u + u
 	return Vector2(clampf(su, mu - en * 0.5, mu + en * 0.5), clampf(sv, v - boy * 0.5, v + boy * 0.5))
+
+# --- His eklemeleri (13 Aralik, Emre karari) ---
+
+# Kutunun icinde mi (merkez noktasi; alev duvari ve gayzerin "degme" testi isi_orani ile ayni)
+func kutuda(serit_u: float, su: float, sv: float) -> bool:
+	return _kutuda(serit_u, su, sv)
+
+# Sondurulen alevin yerinde kalan buharin kapladigi alan (u, v; dunya metresi).
+func buhar_bolgesi(serit_u: float) -> Rect2:
+	match tur:
+		Tur.ATES_TOPU:
+			return Rect2(serit_u + top_u - TOP_BUHAR, v - TOP_BUHAR, TOP_BUHAR * 2.0, TOP_BUHAR * 2.0)
+		Tur.KOR_YAGMURU:
+			var hu := serit_u + u + halka_yeri.x
+			var hv := v + halka_yeri.y
+			return Rect2(hu - KOR_BUHAR, hv - KOR_BUHAR, KOR_BUHAR * 2.0, KOR_BUHAR * 2.0)
+	return Rect2(serit_u + u - en * 0.5, v - boy * 0.5, en, boy)
+
+# Bu noktada alevin tehlike alaninda mi (geometri; alevin o an yanip yanmadigina bakmaz).
+# dt_ileri: ates topu bu kadar saniye sonraki konumuyla (yansimadan, serit sinirinda durur) sinanir.
+func _tehlike_alaninda(serit_u: float, p: Vector2, dt_ileri: float, d: Denge) -> bool:
+	match tur:
+		Tur.ALEV_DUVARI, Tur.GAYZER:
+			return _kutuda(serit_u, p.x, p.y)
+		Tur.ATES_TOPU:
+			var bu := clampf(top_u + top_yon * d.ates_topu_hizi * dt_ileri, -en * 0.5, en * 0.5)
+			return Vector2(p.x - (serit_u + bu), p.y - v).length() < TOP_YARICAP
+		Tur.KOR_YAGMURU:
+			return Vector2(p.x - (serit_u + u + halka_yeri.x), p.y - (v + halka_yeri.y)).length() < KOR_YARICAP
+	return false
+
+# Tam zamaninda sondurme: sovalye su an alanin DISINDA ve mevcut hiziyla 'sure' sn icinde alana
+# girecek mi? (Duz cizgi tahmini, 8 ornek.)
+func girecek_mi(serit_u: float, p: Vector2, hiz: Vector2, sure: float, d: Denge) -> bool:
+	if hiz.length() < 0.01 or _tehlike_alaninda(serit_u, p, 0.0, d):
+		return false
+	const N := 8
+	for i in N:
+		var t := sure * float(i + 1) / float(N)
+		if _tehlike_alaninda(serit_u, p + hiz * t, t, d):
+			return true
+	return false
+
+# Ates topunun su anki merkezi (u, v; dunya)
+func top_merkezi(serit_u: float) -> Vector2:
+	return Vector2(serit_u + top_u, v)

@@ -27,6 +27,7 @@ var sondurdu := false
 var enerji_yetmedi := false      # yalnizca Carpi'ye basildi ve enerji < sondurme_enerjisi
 var ruzgar_hazir_degil := false  # Kare'ye basildi ama enerji dolu degil
 var ruzgar_verdi := false
+var tam_zamaninda := false       # 13 Aralik: sovalye alana girmeden hemen once sondurdu, enerjinin yarisi geri
 var _kurtarma_etki := 0.0        # kurtarma pozu suresi
 var _sunak_sayisi := 0           # yanan sunak sayisi (artinca enerji dolar, plan 2.6)
 
@@ -50,6 +51,7 @@ func guncelle(dt: float, g: Girdi, s: Sovalye, p: Parkur, d: Denge, oyun: bool) 
 	enerji_yetmedi = false
 	ruzgar_hazir_degil = false
 	ruzgar_verdi = false
+	tam_zamaninda = false
 	# sunak ruhun enerjisini doldurur (plan 2.6); kendi seridinin sunaklarina bakar
 	var n: int = p.sunak_yandi[takim].count(true)
 	if n > _sunak_sayisi:
@@ -102,10 +104,18 @@ func guncelle(dt: float, g: Girdi, s: Sovalye, p: Parkur, d: Denge, oyun: bool) 
 		else:
 			var e: Engel = hedef
 			if e != null and enerji >= d.sondurme_enerjisi:
-				var yer: Vector2 = e.yakin_nokta(p.serit_u[takim], u, v)
+				var su: float = p.serit_u[takim]
+				var yer: Vector2 = e.yakin_nokta(su, u, v)
+				# 13 Aralik (Emre karari): tam zamaninda sondurme ve buhar sicramasi
+				var tam := e.girecek_mi(su, Vector2(s.u, s.v), s.hiz_vektoru, d.tam_zamaninda_penceresi, d)
+				var buhar := e.buhar_bolgesi(su)
 				e.sondur(takim, d)
+				p.buhar_ekle(takim, buhar, d.buhar_suresi)
 				sondurdu = true
 				enerji -= d.sondurme_enerjisi
+				if tam:
+					enerji += d.sondurme_enerjisi * d.tam_zamaninda_iade
+					tam_zamaninda = true
 				_etki = 0.4
 				patlama = true
 				patlama_yeri = yer
