@@ -57,7 +57,7 @@ func _ready() -> void:
 	_perde.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	katman.add_child(_perde)
 	_ipucu = Label.new()
-	_ipucu.add_theme_font_override("font", Stil.mono())
+	_ipucu.add_theme_font_override("font", Stil.gotik_yazi())
 	_ipucu.add_theme_font_size_override("font_size", 24)
 	_ipucu.add_theme_color_override("font_color", Stil.KEMIK)
 	_ipucu.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
@@ -222,7 +222,7 @@ func _process(dt: float) -> void:
 		return
 	_sonuc_t += dt
 	if mod == "tek":
-		_ipucu.text = "DAIRE (PS)  /  B (XBOX): LOBIYE DON"
+		_ipucu.text = "Daire (PS)  /  B (Xbox): Lobiye Dön"
 		_ipucu.visible = _sonuc_t > 1.0
 		if _sonuc_t >= SONUC_ILK:
 			for g in _girdiler:

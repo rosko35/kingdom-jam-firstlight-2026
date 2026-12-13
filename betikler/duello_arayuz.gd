@@ -18,7 +18,7 @@ const STAMINA := Color("#f2d060")
 const MANA := Color("#b48cff")
 
 var oyun: Node = null
-var yazi: SystemFont
+var yazi: Font                                  # 13 Aralik, Emre: butun HUD yazisi Grenze Gotisch
 var _iz: Array = [0.0, 0.0, 0.0, 0.0]         # geciken can izi
 var _sahip: Array = [null, null, null, null]
 var _vuruldu: Array = [0.0, 0.0, 0.0, 0.0]    # cubuk sarsilmasi
@@ -95,7 +95,7 @@ func _rol_tus_adi(rol: int, ad: String) -> String:
 	return " / ".join(adlar)
 
 func _ready() -> void:
-	yazi = Dokular.yazi_tipi(700)
+	yazi = Stil.gotik_yazi()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ikon_katmani = IkonKatmani.new()
 	_ikon_katmani.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -189,7 +189,7 @@ func _draw() -> void:
 		var a2 := clampf((1.4 - _ani_t) * 3.0, 0.0, 1.0)
 		var c2 := Color("#ff3a2a").lerp(Color.WHITE, 0.5 + 0.5 * sin(_ani_t * 26.0))
 		Stil.gotik_orta(self, "Ani Ölüm", 960.0, 420.0, Color(c2, a2), 120, 12)
-		_orta_x("ILK ISABET KAZANIR", 960.0, 470.0, Color(Stil.KEMIK, a2), 22)
+		_orta_x("İlk İsabet Kazanır", 960.0, 476.0, Color(Stil.KEMIK, a2), 30)
 	if _sinema >= 0.2 or not ipuclari_goster:
 		pass
 	elif oyun.faz == "raunt" and oyun.raunt_no == 1 and oyun.raunt_t < 5.0 and not oyun.ani_olum:
@@ -202,9 +202,9 @@ func _draw() -> void:
 		Stil.panel(self, r, Stil.ALTIN, 18)
 		Stil.gotik_orta(self, "Duraklatıldı", 960.0, 535.0, Stil.KEMIK, 64, 8)
 		_ikonlar.clear()                        # karartmanin altinda kalan ikonlar basilmaz
-		var dm := "DEVAM"
-		var dw := _rol_ikon(Vector2(960.0 - _en(dm, 16) * 0.5 - 30.0, 574.0), -1, "options", 9.0)
-		_yaz(dm, Vector2(960.0 - _en(dm, 16) * 0.5 - 44.0 + dw, 580.0), Stil.SOLUK.lerp(Color.WHITE, 0.3), 16)
+		var dm := "Devam"
+		var dw := _rol_ikon(Vector2(960.0 - _en(dm, 22) * 0.5 - 30.0, 574.0), -1, "options", 9.0)
+		_yaz(dm, Vector2(960.0 - _en(dm, 22) * 0.5 - 44.0 + dw, 582.0), Stil.SOLUK.lerp(Color.WHITE, 0.3), 22)
 	_ikon_katmani.liste = _ikonlar.duplicate()
 	_ikonlar.clear()
 	_ikon_katmani.queue_redraw()
@@ -232,8 +232,8 @@ func _sinema_ciz() -> void:
 	var nb := 0.5 + 0.5 * sin(oyun.gercek_t * 14.0)
 	var boy := int(round(lerpf(150.0, 112.0, clampf(k * 1.6, 0.0, 1.0))))
 	Stil.gotik_orta(self, "Bond Ulti!", 960.0, bant + 118.0, Color(tr.lerp(Color.WHITE, 0.3 + 0.3 * nb), k), boy, 12)
-	_orta_x("%s  -  K%d SOVALYE  +  K%d RUH" % [["MAVI", "KIRMIZI"][_sinema_takim], _sinema_takim * 2 + 1, _sinema_takim * 2 + 2],
-			960.0, bant + 156.0, Color(Stil.KEMIK, k), 22)
+	_orta_x("%s  -  K%d Şövalye  +  K%d Ruh" % [["Mavi", "Kırmızı"][_sinema_takim], _sinema_takim * 2 + 1, _sinema_takim * 2 + 2],
+			960.0, bant + 160.0, Color(Stil.KEMIK, k), 28)
 	Stil.susleme(self, 960.0, bant + 176.0, Color(tr.lerp(Stil.ALTIN, 0.5), 0.9 * k), 6, 18)
 
 # --- takim paneli ---
@@ -267,7 +267,7 @@ func _panel(t: int) -> void:
 	var uo: float = clampf(oyun.ulti_bar[t] / maxf(oyun.denge.ulti_bar_ust, 1.0), 0.0, 1.0)
 	var hazir: bool = oyun.ulti_hazir(t)
 	var nb := 0.5 + 0.5 * sin(oyun.gercek_t * 9.0)
-	_yaz("BOND ULTI", Vector2(x0 + 22.0, 186.0), Stil.ALTIN if hazir else Stil.SOLUK.lerp(Color.WHITE, 0.35), 15)
+	_yaz("Bond Ulti", Vector2(x0 + 22.0, 188.0), Stil.ALTIN if hazir else Stil.SOLUK.lerp(Color.WHITE, 0.35), 20)
 	draw_rect(ub, Color(0, 0, 0, 0.35))
 	var uc := Color(tr.lerp(Stil.ALTIN, 0.55), 0.88)
 	if hazir:
@@ -283,9 +283,9 @@ func _panel(t: int) -> void:
 		if _tipler[t * 2] != _tipler[t * 2 + 1]:
 			_kol_ikon(Vector2(ub.end.x + 52.0, 180.0), t * 2 + 1, "l2", 10.0)
 			lx = 72.0
-		_yaz("HAZIR", Vector2(ub.end.x + lx, 186.0), Color(Stil.ALTIN.lerp(Color.WHITE, nb * 0.6)), 15)
+		_yaz("Hazır", Vector2(ub.end.x + lx, 188.0), Color(Stil.ALTIN.lerp(Color.WHITE, nb * 0.6)), 20)
 	else:
-		_yaz("%%%d" % int(uo * 100.0), Vector2(ub.end.x + 14.0, 186.0), Stil.SOLUK.lerp(Color.WHITE, 0.4), 14)
+		_yaz("%%%d" % int(uo * 100.0), Vector2(ub.end.x + 14.0, 188.0), Stil.SOLUK.lerp(Color.WHITE, 0.4), 18)
 
 func _oyuncu_satiri(t: int, rol: int, x: float, y: float) -> void:
 	var ix := t * 2 + rol
@@ -297,8 +297,8 @@ func _oyuncu_satiri(t: int, rol: int, x: float, y: float) -> void:
 		sars = Vector2(sin(oyun.gercek_t * 90.0) * 3.0, 0.0) * (_vuruldu[ix] / 0.18)
 	var yer := Vector2(x, y) + sars
 	var ayakta: bool = o.ayakta
-	_yaz("SOVALYE" if rol == 0 else "RUH", yer + Vector2(0.0, 18.0), Stil.KEMIK if ayakta else Stil.SOLUK, 14)
-	_yaz("STAMINA" if rol == 0 else "MANA", yer + Vector2(0.0, 37.0), Color(STAMINA if rol == 0 else MANA, 0.85), 11)
+	_yaz("Şövalye" if rol == 0 else "Ruh", yer + Vector2(0.0, 19.0), Stil.KEMIK if ayakta else Stil.SOLUK, 20)
+	_yaz("Stamina" if rol == 0 else "Mana", yer + Vector2(0.0, 40.0), Color(STAMINA if rol == 0 else MANA, 0.9), 16)
 	# can
 	var cb := Rect2(yer + Vector2(78.0, 0.0), Vector2(478.0, 24.0))
 	draw_rect(cb, Color(0, 0, 0, 0.35))
@@ -314,12 +314,12 @@ func _oyuncu_satiri(t: int, rol: int, x: float, y: float) -> void:
 	for i in range(1, 4):
 		draw_rect(Rect2(cb.position + Vector2(cb.size.x * i / 4.0, 0.0), Vector2(1.0, cb.size.y)), Color(0, 0, 0, 0.45))
 	if not ayakta:
-		_orta_x("NAKAVT", cb.position.x + cb.size.x * 0.5, cb.position.y + 18.0, Color("#ff8a6a"), 16)
+		_orta_x("Nakavt", cb.position.x + cb.size.x * 0.5, cb.position.y + 19.0, Color("#ff8a6a"), 20)
 	else:
 		var cm := "%d / %d" % [int(ceil(o.can)), int(o.can_ust)]
-		draw_string_outline(yazi, Vector2(roundf(cb.position.x + cb.size.x * 0.5 - _en(cm, 16) * 0.5), cb.position.y + 18.0), cm,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0.02, 0.02, 0.04, 0.95))
-		_orta_x(cm, cb.position.x + cb.size.x * 0.5, cb.position.y + 18.0, Color("#fff8e8"), 16)
+		draw_string_outline(yazi, Vector2(roundf(cb.position.x + cb.size.x * 0.5 - _en(cm, 19) * 0.5), cb.position.y + 19.0), cm,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0.02, 0.02, 0.04, 0.95))
+		_orta_x(cm, cb.position.x + cb.size.x * 0.5, cb.position.y + 19.0, Color("#fff8e8"), 19)
 	# stamina / mana
 	var ik: float = (o.stamina / maxf(o.stamina_ust, 1.0)) if rol == 0 else (o.mana / maxf(o.mana_ust, 1.0))
 	var ib := Rect2(yer + Vector2(78.0, 29.0), Vector2(478.0, 10.0))
@@ -342,7 +342,7 @@ func _beceri_cubugu(t: int) -> void:
 		var ix := t * 2 + rol
 		var o = oyun.oyuncular[ix]
 		var gx := x0 + rol * (4.0 * KARO + 3.0 * KARO_ARA + GRUP_ARA)
-		_yaz("SOVALYE" if rol == 0 else "RUH", Vector2(gx, y0 - 7.0), Color(Stil.KEMIK if o.ayakta else Stil.SOLUK, 0.85), 12)
+		_yaz("Şövalye" if rol == 0 else "Ruh", Vector2(gx, y0 - 8.0), Color(Stil.KEMIK if o.ayakta else Stil.SOLUK, 0.9), 18)
 		var liste: Array
 		if rol == 0:
 			liste = [["dash", "daire", o.dash_bekleme, d.dash_bekleme, d.dash_stamina, true],
@@ -389,8 +389,8 @@ func _orta_ust() -> void:
 		if kalan <= 10.0 and oyun.faz == "raunt":
 			c = Color("#ff5a3a") if fmod(oyun.gercek_t, 0.5) < 0.25 else Color("#ffd9a0")
 		Stil.gotik_orta(self, "%d" % int(ceil(kalan)), 960.0, 84.0, c, 52, 4)
-	_orta_x("RAUNT %d" % oyun.raunt_no, 960.0, 44.0, Stil.ALTIN, 13)
-	_orta_x("%d - %d" % [oyun.raunt_skor[0], oyun.raunt_skor[1]], 960.0, 102.0, Stil.SOLUK.lerp(Color.WHITE, 0.4), 13)
+	_orta_x("Raunt %d" % oyun.raunt_no, 960.0, 40.0, Stil.ALTIN, 20)
+	_orta_x("%d - %d" % [oyun.raunt_skor[0], oyun.raunt_skor[1]], 960.0, 108.0, Stil.SOLUK.lerp(Color.WHITE, 0.4), 18)
 
 func _raunt_sonu_yazisi() -> void:
 	var t: float = _raunt_sonu["t"]
@@ -405,9 +405,9 @@ func _raunt_sonu_yazisi() -> void:
 	Stil.gotik_orta(self, metin, 960.0, 300.0, Color(c, a), boy, 12)
 	Stil.susleme(self, 960.0, 336.0, Color(Stil.ALTIN, 0.85 * a), 8, 18)
 	if kz == 2:
-		_orta_x("RAUNT TEKRAR OYNANIR", 960.0, 372.0, Color(Stil.KEMIK, a), 18)
+		_orta_x("Raunt Tekrar Oynanır", 960.0, 376.0, Color(Stil.KEMIK, a), 28)
 	else:
-		_orta_x("%d - %d" % [oyun.raunt_skor[0], oyun.raunt_skor[1]], 960.0, 376.0, Color(Stil.KEMIK, a), 24)
+		_orta_x("%d - %d" % [oyun.raunt_skor[0], oyun.raunt_skor[1]], 960.0, 380.0, Color(Stil.KEMIK, a), 30)
 
 func _sonuc() -> void:
 	var s: Dictionary = oyun.sonuc
@@ -415,25 +415,24 @@ func _sonuc() -> void:
 		return
 	var a := clampf(oyun.faz_t * 3.0, 0.0, 1.0)
 	draw_rect(Rect2(0, 0, 1920, 1080), Color(0.01, 0.01, 0.03, 0.45 * a))
+	# 13 Aralik, Emre: ortak skor tablosu (ana menu ile ayni gorsel dil)
 	var kz: int = s.get("kazanan", 0)
-	var c: Color = (TAKIM[clampi(kz, 0, 1)] as Color).lerp(Color.WHITE, 0.25)
-	var r := Rect2(560, 300, 800, 400)
-	Stil.panel(self, r, Color(c, a), 18)
-	Stil.ust_susleme(self, r, Color(Stil.ALTIN, a), 14)
-	Stil.gotik_orta(self, "Düello", 960.0, 372.0, Color(Stil.ALTIN, a), 44, 6)
-	Stil.gotik_orta(self, "%s Takım Kazandı" % Stil.takim_adi(kz), 960.0, 462.0, Color(c, a), 76, 10)
-	Stil.susleme(self, 960.0, 494.0, Color(Stil.ALTIN, 0.85 * a), 8, 18)
+	var baslik := "Berabere"
+	var bc := SonucTablosu.ALTIN
+	if kz == 0 or kz == 1:
+		baslik = "%s Takım Kazandı" % Stil.takim_adi(kz)
+		bc = (TAKIM[kz] as Color).lerp(Color.WHITE, 0.25)
 	var rn: Array = s.get("rauntlar", [0, 0])
 	var pn: Array = s.get("puanlar", [0, 0])
-	_orta_x("RAUNTLAR   MAVI %d  -  %d KIRMIZI" % [rn[0], rn[1]], 960.0, 548.0, Color(Stil.KEMIK, a), 22)
-	for t in 2:
-		var x := 780.0 + t * 360.0
-		_orta_x("MAVI" if t == 0 else "KIRMIZI", x, 598.0, Color(TAKIM[t], a), 18)
-		Stil.gotik_orta(self, "+%d" % pn[t], x, 652.0, Color(Stil.ALTIN if t == kz else Stil.KEMIK, a), 52, 6)
-	_orta_x("CADININ PUANI", 960.0, 630.0, Color(Stil.SOLUK.lerp(Color.WHITE, 0.3), a), 14)
-	if oyun.faz_t > oyun.denge.yeniden_bekleme and fmod(oyun.gercek_t, 1.0) < 0.65:
-		var yw := _rol_ikon(Vector2(876.0, 676.0), -1, "a", 9.0)
-		_yaz("DEVAM" if AkisDurum.zincir else "YENIDEN OYNA", Vector2(868.0 + yw, 682.0), Color(Stil.KEMIK, a), 16)
+	var v := {"baslik": baslik, "baslik_renk": bc, "ust": "Düello",
+		"sutunlar": ["Mavi", "Kırmızı"], "sutun_renk": [TAKIM[0], TAKIM[1]],
+		"satirlar": [["Raunt", str(rn[0]), str(rn[1])], ["Puan", "+%d" % pn[0], "+%d" % pn[1]]],
+		"vurgu": 1, "alfa": a, "merkez": Vector2(960, 507)}      # buton yokken ust kenar sabit kalsin
+	if oyun.faz_t > oyun.denge.yeniden_bekleme:
+		v["merkez"] = Vector2(960, 540)
+		v["alt"] = "Devam" if AkisDurum.zincir else "Yeniden Oyna"
+		v["alt_ikon"] = KolAyari.ikon(0, "carpi")
+	SonucTablosu.ciz(self, v)
 
 # --- tus sekilleri (cizim; hicbir oyunun simge dosyasi degil) ---
 func _tus_sekli(m: Vector2, ad: String, r: float) -> void:
@@ -450,7 +449,7 @@ func _tus_sekli(m: Vector2, ad: String, r: float) -> void:
 			draw_arc(m, r * 0.62, 0.0, TAU, 18, Color("#ff5a4a"), 2.5)
 		"r1", "l1", "l2":
 			draw_rect(Rect2(m - Vector2(r + 2.0, r * 0.6), Vector2(r * 2.0 + 4.0, r * 1.2)), Color("#d8d0c0"), false, 2.0)
-			_orta_x(ad.to_upper(), m.x, m.y + 4.0, Color("#f0e8d8"), 11)
+			_orta_x(ad.to_upper(), m.x, m.y + 5.0, Color("#f0e8d8"), 14)
 		"ucgen":
 			var p := PackedVector2Array([m + Vector2(0, -r * 0.7), m + Vector2(r * 0.68, r * 0.5), m + Vector2(-r * 0.68, r * 0.5),
 					m + Vector2(0, -r * 0.7)])

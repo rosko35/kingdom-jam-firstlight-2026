@@ -142,20 +142,16 @@ func _sonuc() -> void:
 		var k := 0 if oyun.puan[0] > oyun.puan[1] else 1
 		baslik = "%s TAKIM KAZANDI" % oyun._ad(k)
 		bc = Figur.TAKIM_RENGI[k]
-	Stil.panel(self, sr, bc.darkened(0.15), 18, Color(0, 0, 0, 0.8))
-	Stil.ust_susleme(self, sr, bc, 18, "†")
-	Stil.gotik_orta(self, baslik, 960.0, 428.0, bc.lerp(Color.WHITE, 0.1), 56, 0)
-	Stil.susleme(self, 960.0, 454.0, Color(Stil.ALTIN, 0.7), 10, 14)
-	_orta(oyun.sonuc_metni, 494.0, Color("#ffd27a"), 26)
+	# 13 Aralik (Emre): ortak skor tablosu (ana menuyle ayni gorsel dil); veriler eskisiyle ayni.
+	var durum := []
+	var olcu := []
 	for t in 2:
 		var s = oyun.sovalyeler[t]
-		var satir := "%s  %s   %s" % [
-			oyun._ad(t).rpad(8),
-			("bitirdi %5.1f sn" % s.bitis_suresi) if s.bitirdi else ("yandi  %5.0f m" % s.v),
-			"cadinin puani: %d" % oyun.puan[t]]
-		_orta(satir, 546.0 + t * 42.0, Figur.TAKIM_RENGI[t], 24)
-	_orta("puanlar bir sonraki minigame'e aktarilir", 646.0, Color("#8a7a74"), 18)
-	# test kolayligi, planda yok
-	var p := 0.5 + 0.5 * sin(oyun.zaman * 4.0)
-	_orta("%s  ya da  Ü   ->   tekrar oyna" % _tus_adlari("carpi"), 690.0,
-			Color("#ffd27a").lerp(Color("#fff6d8"), p), 22)
+		durum.append("Bitirdi" if s.bitirdi else "Yandı")
+		olcu.append(("%.1f sn" % s.bitis_suresi) if s.bitirdi else ("%.0f m" % s.v))
+	SonucTablosu.ciz(self, {"baslik": Stil.gotik(baslik), "baslik_renk": bc,
+		"ust": Stil.gotik(str(oyun.sonuc_metni)),
+		"sutunlar": ["Mavi", "Kırmızı"], "sutun_renk": [Figur.TAKIM_RENGI[0], Figur.TAKIM_RENGI[1]],
+		"satirlar": [["Durum", durum[0], durum[1]], ["Süre / Mesafe", olcu[0], olcu[1]],
+			["Cadının Puanı", str(oyun.puan[0]), str(oyun.puan[1])]],
+		"vurgu": 2, "alt": "Devam" if AkisDurum.zincir else "Yeniden Oyna"})

@@ -147,7 +147,7 @@ func _giris() -> void:
 # "Esin bunu takdir edecek". 3. satir: duz beyaz, orantili aciklama (1-2 satir) ve kucuk sari altin sayaci.
 # Etkin gorev tam opak; siradaki soluk; biten gorevde portrenin ustunde tik ve kart soluk.
 
-const KART_ZEMIN2 := Color(0.106, 0.141, 0.251, 0.6)     # seffaf HUD (13 Aralik, Emre): 0,88 -> 0,6;    # ~#1B2440
+const KART_ZEMIN2 := Color(0.106, 0.141, 0.251, 0.88)    # ~#1B2440 (Vice City easter egg: seffaf HUD turunun disinda, Emre 13 Aralik)
 const KART_EN2 := 420.0
 const KART_ARA := 8.0
 const KART_PAY := 12.0

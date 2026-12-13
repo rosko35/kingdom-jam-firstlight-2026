@@ -323,11 +323,26 @@ func _korler(vurgu: Color) -> void:
 		draw_rect(Rect2(h, Vector2(6, 10)), Color(vurgu.r * 0.25, vurgu.g * 0.12, 0.02, a * 0.6))
 		draw_string(f, h + Vector2(0, 9), harf, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(vurgu, a))
 
+# 13 Aralik (Emre: tek yazi tipi): buyuk harfli Turkce etiket -> Kelime Basi Buyuk (gotik buyuk harfle okunmaz).
+static func _kelime_basi(m: String) -> String:
+	var sonuc := PackedStringArray()
+	for k in m.split(" "):
+		var kucuk := k.replace("I", "ı").replace("İ", "i").to_lower()
+		var i := 0
+		while i < kucuk.length() and not kucuk[i].to_upper() != kucuk[i]:
+			i += 1
+		if i < kucuk.length():
+			var h := kucuk[i]
+			var b := "I" if h == "ı" else ("İ" if h == "i" else h.to_upper())
+			kucuk = kucuk.left(i) + b + kucuk.substr(i + 1)
+		sonuc.append(kucuk)
+	return " ".join(sonuc)
+
 func _baslik(v: Dictionary, vurgu: Color) -> void:
-	var f := Stil.mono()
-	var sira: String = v["sira"]
-	var en := f.get_string_size(sira, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	draw_string(f, Vector2(roundf(EN * 0.5 - en * 0.5), 62), sira, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Stil.SOLUK)
+	var f := Stil.gotik_yazi()
+	var sira: String = _kelime_basi(v["sira"])
+	var en := f.get_string_size(sira, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+	draw_string(f, Vector2(roundf(EN * 0.5 - en * 0.5), 64), sira, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Stil.SOLUK)
 	Stil.gotik_orta(self, v["ad"], EN * 0.5, 138.0, vurgu.lerp(Color.WHITE, 0.15), 78, 10)
 	Stil.susleme(self, EN * 0.5, 178.0, Color(vurgu, 0.55), 10, 16)
 
@@ -363,11 +378,11 @@ func _panel(i: int, p: Dictionary, vurgu: Color, odak: int) -> void:
 	draw_polyline(ic, Color(vurgu, 0.25 * a), 1.0)
 
 	var ust := PANEL_UST + kay.y
-	var f := Stil.mono()
+	var f := Stil.gotik_yazi()
 	# numara rozeti + rol + baslik
 	var no := str(i + 1)
 	Stil.gotik_yaz(self, no, Vector2(k[0].x + 22.0, ust + 84.0), Color(vurgu, a), 72, 6)
-	draw_string(f, Vector2(k[0].x + 92.0, ust + 40.0), p["rol"], HORIZONTAL_ALIGNMENT_LEFT, -1, 20,
+	draw_string(f, Vector2(k[0].x + 92.0, ust + 40.0), _kelime_basi(p["rol"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 24,
 			Color(Stil.SOLUK.lerp(vurgu, 0.4), a))
 	Stil.gotik_yaz(self, p["baslik"], Vector2(k[0].x + 90.0, ust + 84.0), Color(Stil.KEMIK, a), 44, 6)
 
@@ -386,15 +401,15 @@ func _panel(i: int, p: Dictionary, vurgu: Color, odak: int) -> void:
 	var gen := k[1].x - k[0].x - 68.0
 	var satirlar: Array = p["satirlar"]
 	for s in satirlar:
-		for parca in _sar(s, gen, 20):
+		for parca in _sar(s, gen, 23):
 			var x := k[3].x + (PANEL_ALT - y) / (PANEL_ALT - PANEL_UST) * EGIM + 34.0
-			_satir(parca, Vector2(x, y), Color(Stil.KEMIK, a), 20)
+			_satir(parca, Vector2(x, y), Color(Stil.KEMIK, a), 23)
 			y += 36.0
 		y += 18.0
 
 # Kelime kelime sarma; {X} gibi simgeler 36 px sayilir.
 func _sar(s: String, gen: float, boy: int) -> Array:
-	var f := Stil.mono()
+	var f := Stil.gotik_yazi()
 	var bosluk := f.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 	var sonuc: Array = []
 	var satir := ""
@@ -420,7 +435,7 @@ func _sar(s: String, gen: float, boy: int) -> Array:
 
 # {X} Carpi, {K} Kare, {S} sol analog simgesiyle tek satir yazi.
 func _satir(s: String, yer: Vector2, renk: Color, boy: int) -> void:
-	var f := Stil.mono()
+	var f := Stil.gotik_yazi()
 	var x := yer.x
 	var parcalar := s.split("{")
 	for j in parcalar.size():
@@ -446,9 +461,9 @@ func _tus(tur: String, m: Vector2, r: float, a := 1.0) -> void:
 		var kutu := Rect2(m - Vector2(21.0, r), Vector2(42.0, r * 2.0))
 		draw_rect(kutu, Color(0.08, 0.07, 0.1, a))
 		draw_rect(kutu, Color(1, 1, 1, 0.45 * a), false, 1.5)
-		var f := Stil.mono()
-		var en := f.get_string_size(tur, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		draw_string(f, Vector2(m.x - en * 0.5, m.y + 5.0), tur, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.92, 0.92, 0.96, a))
+		var f := Stil.gotik_yazi()
+		var en := f.get_string_size(tur, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		draw_string(f, Vector2(m.x - en * 0.5, m.y + 6.0), tur, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.92, 0.92, 0.96, a))
 		return
 	draw_circle(m, r, Color(0.08, 0.07, 0.1, a))
 	draw_arc(m, r, 0.0, TAU, 28, Color(1, 1, 1, 0.35 * a), 1.5, true)
@@ -472,7 +487,7 @@ func _tus(tur: String, m: Vector2, r: float, a := 1.0) -> void:
 
 # Alt bant: sahte yukleme cubugu, mesaj, ipucu; dolunca hazir yuvalari.
 func _alt(v: Dictionary, vurgu: Color) -> void:
-	var f := Stil.mono()
+	var f := Stil.gotik_yazi()
 	var o := yukleme()
 	var y0 := 905.0
 	if not yuklendi():
@@ -482,11 +497,11 @@ func _alt(v: Dictionary, vurgu: Color) -> void:
 		var x0 := roundf(EN * 0.5 - gen * 0.5)
 		Stil.cubuk(self, Vector2(x0, y0), n, o, vurgu, 22, Color(1, 1, 1, 0.14))
 		var yuzde := "%d%%" % int(o * 100.0)
-		draw_string(f, Vector2(x0 + gen + 16.0, y0 + 20.0), yuzde, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Stil.KEMIK)
+		draw_string(f, Vector2(x0 + gen + 16.0, y0 + 20.0), yuzde, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Stil.KEMIK)
 		var mesajlar: Array = v["mesajlar"]
 		var msj: String = mesajlar[int(zaman / 1.6) % mesajlar.size()] + ".".repeat(1 + int(zaman * 3.0) % 3)
-		var en := f.get_string_size(msj, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		draw_string(f, Vector2(roundf(EN * 0.5 - en * 0.5), y0 + 72.0), msj, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Stil.SOLUK)
+		var en := f.get_string_size(msj, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
+		draw_string(f, Vector2(roundf(EN * 0.5 - en * 0.5), y0 + 74.0), msj, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Stil.SOLUK)
 		return
 	# yuklendi: dort hazir yuvasi
 	var yuva_en := 330.0
@@ -498,15 +513,15 @@ func _alt(v: Dictionary, vurgu: Color) -> void:
 		var takim := MAVI if i < 2 else KIRMIZI
 		var h: bool = hazir[i]
 		Stil.ince_kutu(self, r, Color(takim, 0.9 if h else 0.4), Color(takim.r * 0.15, takim.g * 0.15, takim.b * 0.15, 0.9) if h else Stil.ZEMIN)
-		draw_string(f, r.position + Vector2(18.0, 37.0), v.get("oyuncular", OYUNCU_ADI)[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 22,
+		draw_string(f, r.position + Vector2(18.0, 37.0), _kelime_basi(v.get("oyuncular", OYUNCU_ADI)[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 26,
 				Stil.KEMIK if h else Stil.SOLUK)
 		if h:
-			draw_string(f, r.position + Vector2(yuva_en - 96.0, 37.0), "HAZIR", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, takim.lerp(Color.WHITE, 0.3))
+			draw_string(f, r.position + Vector2(yuva_en - 18.0 - f.get_string_size("Hazır", HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x, 38.0), "Hazır", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, takim.lerp(Color.WHITE, 0.3))
 		else:
 			_tus("X", r.position + Vector2(yuva_en - 32.0, 29.0), 15.0, 0.6 + 0.4 * absf(sin(zaman * 3.0)))
 		x += yuva_en + ara
 	var alt := "Herkes {X} ile hazır olunca başlar   ·   Options: hemen başla"
 	var en2 := 0.0
 	for pr in alt.split("{X}"):
-		en2 += f.get_string_size(pr, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	_satir(alt, Vector2(roundf(EN * 0.5 - (en2 + 36.0) * 0.5), y0 + 100.0), Color(Stil.SOLUK, 1.0), 20)
+		en2 += f.get_string_size(pr, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	_satir(alt, Vector2(roundf(EN * 0.5 - (en2 + 36.0) * 0.5), y0 + 100.0), Color(Stil.SOLUK, 1.0), 24)

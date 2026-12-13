@@ -271,9 +271,9 @@ func _ipucu(ci: CanvasItem, x: float, y: float) -> void:
 	var kollar := Input.get_connected_joypads()
 	if not kollar.is_empty():
 		tip = KolAyari.cihaz_tipi(kollar[0])
-	var f := Stil.mono()
-	var boy := 18
-	var parcalar := [["carpi", "Sec"], ["daire", "Devam"], ["options", "Devam"]]
+	var f := Stil.gotik_yazi()
+	var boy := 24
+	var parcalar := [["carpi", "Seç"], ["daire", "Devam"], ["options", "Devam"]]
 	var ik := 30.0
 	var toplam := 0.0
 	for p in parcalar:

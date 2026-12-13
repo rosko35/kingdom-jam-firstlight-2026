@@ -11,6 +11,7 @@ extends "res://betikler/karakter_katmani.gd"
 
 const Malzeme := preload("res://betikler/duello_malzeme.gd")
 const DFigur := preload("res://betikler/duello_figur.gd")
+const _GOTIK := preload("res://betikler/arayuz_stil.gd")
 
 const FO := 1.34                     # figur olcegi (sovalye ~1,8 m x FO)
 var KOLON_BOY := 3.3                # kur()da denge.kolon_boyu ile guncellenir
@@ -244,7 +245,7 @@ func _olaylar() -> void:
 			"hucum_isabet":
 				_patla(u, v, 1.0, 14, 5.5, 0.32, ["*", "+", "x", "."], ALTIN_R, 3.0, 12.0, yon, 0.8)
 				_cizgiler(u, v, 1.0, yon, 7, BEYAZ_R)
-				_yaz("HUCUM!", u, v, 2.6, _tr(t).lerp(Color.WHITE, 0.45), 0.5, 22)
+				_yaz("HÜCUM!", u, v, 2.6, _tr(t).lerp(Color.WHITE, 0.45), 0.5, 22)
 			"kaldir_isabet":
 				_patla(u, v, 0.6, 12, 4.0, 0.4, ["^", "'", "*", "."], BEYAZ_R, 6.0, 12.0)
 				_dalga(u, v, 0.1, 1.3, 0.18, Color("#fff0c0"))
@@ -262,7 +263,7 @@ func _olaylar() -> void:
 			"stamina_yok":
 				_yaz("YORGUN", u, v, 2.6, Color("#b8b0a0"), 0.45, 15)
 			"es_uzak":
-				_yaz("ES UZAKTA", u, v, 2.6, Color("#a8a0d8"), 0.45, 15)
+				_yaz("EŞ UZAKTA", u, v, 2.6, Color("#a8a0d8"), 0.45, 15)
 			"mana_yok":
 				_yaz("MANA YOK", u, v, 2.6, Color("#a8a0d8"), 0.45, 15)
 			"top_atildi":
@@ -289,7 +290,7 @@ func _olaylar() -> void:
 				_yaz("PATLAMA!", u, v, 3.2, Color("#ffd27a"), 0.9, 30)
 			"heal_basladi":
 				_dalga(u, v, 0.1, 1.2, 0.3, Color("#7dffa0"), "+")
-				_yaz("+HEAL", u, v, 2.7, Color("#8dffb0"), 0.6, 18)
+				_yaz("+Heal", u, v, 2.7, Color("#8dffb0"), 0.6, 18)
 			"heal_kesildi":
 				_patla(u, v, 1.2, 6, 2.0, 0.3, ["x", "-", "."], TOZ_R, 1.0, 0.0)
 				_yaz("HEAL KESILDI", u, v, 2.7, Color("#c0b0a0"), 0.5, 15)
@@ -1188,11 +1189,12 @@ func _ust_bilgi(o, i: int) -> void:
 	# kim kim: ilk 5 sn kol etiketi
 	var goster: bool = oyun.faz == "geri_sayim" or (oyun.faz == "raunt" and oyun.raunt_t < 5.0 and oyun.raunt_no == 1)
 	if goster:
-		var metin := "K%d %s" % [i + 1, "SOVALYE" if o.rol == 0 else "RUH"]
-		var w := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var gf: Font = _GOTIK.gotik_yazi()             # 13 Aralik, Emre: oyunun tek yazi tipi Grenze Gotisch
+		var metin := "K%d %s" % [i + 1, "Şövalye" if o.rol == 0 else "Ruh"]
+		var w := gf.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		var yer := m + Vector2(-w * 0.5, -21.0)
-		draw_rect(Rect2(yer + Vector2(-4.0, -12.0), Vector2(w + 8.0, 16.0)), Color(0.02, 0.02, 0.04, 0.85))
-		draw_string(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, tr.lerp(Color.WHITE, 0.35))
+		draw_rect(Rect2(yer + Vector2(-5.0, -15.0), Vector2(w + 10.0, 20.0)), Color(0.02, 0.02, 0.04, 0.85))
+		draw_string(gf, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, tr.lerp(Color.WHITE, 0.35))
 
 func _yazilari_ciz2() -> void:
 	var kalan := []
@@ -1203,13 +1205,14 @@ func _yazilari_ciz2() -> void:
 		kalan.append(y)
 		var boy: int = y["boy"]
 		var pop := DFigur.geri_sek(clampf(k / 0.18, 0.0, 1.0))
-		var b := int(round(boy * (0.6 + 0.4 * pop)))
+		var b := int(round(maxi(boy, 20) * (0.6 + 0.4 * pop)))
 		var e := (ekran(y["u"], y["v"], y["z"]) + Vector2(0.0, -k * 26.0)).round()
 		var c: Color = y["renk"]
 		c.a = clampf((1.0 - k) * 3.0, 0.0, 1.0)
-		var metin: String = y["m"]
-		var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x
+		var gf: Font = _GOTIK.gotik_yazi()             # gotik yazi: "YORGUN" -> "Yorgun"
+		var metin: String = _GOTIK.gotik(y["m"])
+		var en := gf.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x
 		var yer := e + Vector2(-en * 0.5, 0.0)
-		draw_string_outline(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, b, 6, Color(0.02, 0.01, 0.03, c.a))
-		draw_string(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, b, c)
+		draw_string_outline(gf, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, b, 6, Color(0.02, 0.01, 0.03, c.a))
+		draw_string(gf, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, b, c)
 	_yazilar2 = kalan

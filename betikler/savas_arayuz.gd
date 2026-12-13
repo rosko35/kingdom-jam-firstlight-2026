@@ -376,16 +376,14 @@ func _sonuc() -> void:
 	if oyun.kazanan == 0 or oyun.kazanan == 1:
 		baslik = "%s TAKIM KAZANDI" % oyun._ad(oyun.kazanan)
 		bc = Figur.TAKIM_RENGI[oyun.kazanan]
-	Stil.panel(self, r, bc.darkened(0.15), 18, Color(0, 0, 0, 0.85))
-	Stil.ust_susleme(self, r, bc, 18, "†")
-	Stil.gotik_orta(self, baslik, 960.0, 230.0, bc.lerp(Color.WHITE, 0.1), 52, 0)
-	Stil.susleme(self, 960.0, 254.0, Color(Stil.ALTIN, 0.7), 8, 14)
-	_orta_x(oyun.sonuc_metni, 960.0, 282.0, Color("#c8bcb4"), 19)
-	for t in 2:
-		var s: SavasSovalye = oyun.sovalyeler[t]
-		_orta_x("%s  can %d" % [oyun._ad(t), ceili(s.can)], 780.0 + t * 360.0, 318.0, Figur.TAKIM_RENGI[t], 24)
-	var p := 0.5 + 0.5 * sin(oyun.zaman * 4.0)
-	_orta_x("%s  ->  tekrar oyna" % _tus("carpi", [0, 1, 2, 3]), 960.0, 362.0, Color("#ffd9a0").lerp(Color.WHITE, p), 20)
+	# 13 Aralik (Emre): ortak skor tablosu (ana menuyle ayni gorsel dil); ust ortada kalir, pozlar gorunsun.
+	var s0: SavasSovalye = oyun.sovalyeler[0]
+	var s1: SavasSovalye = oyun.sovalyeler[1]
+	SonucTablosu.ciz(self, {"baslik": Stil.gotik(baslik), "baslik_renk": bc,
+		"ust": Stil.gotik(str(oyun.sonuc_metni)),
+		"sutunlar": ["Mavi", "Kırmızı"], "sutun_renk": [Figur.TAKIM_RENGI[0], Figur.TAKIM_RENGI[1]],
+		"satirlar": [["Şövalye Canı", str(ceili(s0.can)), str(ceili(s1.can))]],
+		"vurgu": 0, "alt": "Devam" if AkisDurum.zincir else "Yeniden Oyna", "merkez": Vector2(960, r.get_center().y + 90.0)})
 
 # Ani olum (Ali karari 10): baslayinca ortada buyuk yazi, sonra duello boyunca sure kutusunun altinda kalici not.
 # Yer tutucu metinler, Emirhan'a haber.

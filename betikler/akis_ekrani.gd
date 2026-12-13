@@ -77,10 +77,11 @@ func _gradyan(ust: Color, alt: Color) -> void:
 func _orta(metin: String, y: float, renk: Color, boy: int, kontur := 8) -> void:
 	Stil.gotik_orta(self, metin, EN * 0.5, y, renk, boy, kontur)
 
-func _mono_orta(metin: String, x: float, y: float, boy: int, renk: Color) -> void:
-	var f := Stil.mono()
-	var en := f.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
-	draw_string(f, Vector2(roundf(x - en * 0.5), y), metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, renk)
+# Alt dugme: menu butonu gorunumlu kutu + gotik yazi (Carpi / A)
+func _alt_dugme(metin: String, alfa: float) -> void:
+	var r := Rect2(EN * 0.5 - 210.0, 990.0, 420.0, 56.0)
+	SonucTablosu.kutu(self, r, alfa)
+	Stil.gotik_orta(self, "Çarpı / A: " + metin, EN * 0.5, r.get_center().y + 10.0, Color(SonucTablosu.KEMIK, alfa), 28, 0)
 
 func _gerilen(k: float) -> float:
 	return clampf(k, 0.0, 1.0)
@@ -111,12 +112,14 @@ func _ciz_gizli() -> void:
 		draw_line(Vector2(0, yy), Vector2(EN, yy), Color(MACENTA, 0.45), 2.0)
 	var a := _gerilen(_t / 0.6)
 	var nabiz := 0.85 + 0.15 * sin(_t * 6.0)
-	_orta("Gizli Bölüm Açıldı", 330.0, Color(SARI, a * nabiz), 120, 14)
-	_orta("Vice City Tatili", 450.0, Color(MERCAN, _gerilen((_t - 0.5) / 0.6)), 84, 12)
+	# 13 Aralik (Emre): kart ana menu butonlariyla ayni dilde (SonucTablosu.kutu + Grenze Gotisch)
+	SonucTablosu.kutu(self, Rect2(EN * 0.5 - 560.0, 200.0, 1120.0, 400.0), a)
+	_orta("Gizli Bölüm Açıldı", 340.0, Color(SARI, a * nabiz), 110, 14)
+	_orta("Vice City Tatili", 450.0, Color(MERCAN, _gerilen((_t - 0.5) / 0.6)), 80, 12)
 	var b := _gerilen((_t - 1.2) / 0.6)
-	_mono_orta("Puan yok. Kimse kaybetmez. Esine bir hediye al.", EN * 0.5, 540.0, 26, Color(Color.WHITE, b * 0.9))
+	_orta("Puan yok. Kimse kaybetmez. Eşine bir hediye al.", 540.0, Color(SonucTablosu.KEMIK, b * 0.95), 34, 6)
 	if _t >= ILK_BEKLEME:
-		_mono_orta("Alt dugme (Carpi / A): gec", EN * 0.5, 1020.0, 20, Color(Color.WHITE, 0.55 + 0.3 * sin(_t * 4.0)))
+		_alt_dugme("Geç", 0.6 + 0.4 * absf(sin(_t * 2.0)))
 
 
 # ---------------------------------------------------------------- FINAL
@@ -126,48 +129,42 @@ func _ciz_final() -> void:
 	draw_rect(Rect2(0, 0, EN, 6.0), Color(MACENTA, 0.9))
 	draw_rect(Rect2(0, BOY - 6.0, EN, 6.0), Color(MERCAN, 0.9))
 	var a := _gerilen(_t / 0.7)
-	_orta("Teşekkürler", 190.0, Color(SARI, a), 124, 14)
-	_orta("Oynadığınız için", 262.0, Color(Stil.KEMIK, a * 0.9), 40, 6)
-	# oyun satirlari
-	var y := 380.0
+	# 13 Aralik (Emre): ortak skor tablosu (SonucTablosu), ana menu butonlariyla ayni gorsel dil.
+	# Satirlar: oyun basina kazanan ve turnuva puanlari; son satir toplam (vurgu).
+	var satirlar: Array = []
 	var toplam := [0, 0]
 	for k in sonuclar:
 		var oyun: String = k["oyun"]
 		var s: Dictionary = k["sonuc"]
 		var ad: String = ADLAR.get(oyun, oyun)
 		var gorunum := _gorunum(k, ad)
-		var st: float = a * _gerilen((_t - 0.3 - 0.0) / 0.5)
-		Stil.gotik_yaz(self, ad, Vector2(430.0, y), Color(Stil.KEMIK, st), 46, 6)
-		var wt: String = gorunum["metin"]
-		var w := Stil.gotik_en(wt, 46)
-		Stil.gotik_yaz(self, wt, Vector2(1490.0 - w, y), Color(gorunum["renk"], st), 46, 6)
 		var p = s.get("puanlar")
+		var satir := [ad, gorunum["kisa"], "-", "-"]
 		if p is Array and p.size() >= 2:
 			toplam[0] += int(p[0])
 			toplam[1] += int(p[1])
-		y += 88.0
-	# toplam puan
-	var ty := 380.0 + maxi(sonuclar.size(), 1) * 88.0 + 36.0
-	draw_line(Vector2(430.0, ty - 62.0), Vector2(1490.0, ty - 62.0), Color(Stil.ALTIN, 0.5), 2.0)
+			satir[2] = str(int(p[0]))
+			satir[3] = str(int(p[1]))
+		satirlar.append(satir)
+	var vurgu := -1
 	if toplam[0] + toplam[1] > 0:
-		var tt := _gerilen((_t - 0.8) / 0.6)
-		Stil.gotik_yaz(self, "Toplam puan", Vector2(430.0, ty), Color(Stil.ALTIN, tt), 46, 6)
-		var m := "Mavi %d" % toplam[0]
-		var k := "%d Kırmızı" % toplam[1]
-		var kw := Stil.gotik_en(k, 46)
-		Stil.gotik_yaz(self, m, Vector2(1090.0 - Stil.gotik_en(m, 46), ty), Color(MAVI, tt), 46, 6)
-		Stil.gotik_yaz(self, "-", Vector2(1120.0, ty), Color(Stil.KEMIK, tt), 46, 6)
-		Stil.gotik_yaz(self, k, Vector2(1490.0 - kw, ty), Color(KIRMIZI, tt), 46, 6)
+		vurgu = satirlar.size()
+		satirlar.append(["Toplam", "Mavi" if toplam[0] > toplam[1] else ("Kırmızı" if toplam[1] > toplam[0] else "Berabere"),
+			str(toplam[0]), str(toplam[1])])
+	var v := {"baslik": "Teşekkürler", "ust": "Oynadığınız için", "baslik_renk": SonucTablosu.ALTIN,
+		"sutunlar": ["Kazanan", "Mavi", "Kırmızı"], "sutun_renk": [SonucTablosu.KEMIK, MAVI, KIRMIZI],
+		"satirlar": satirlar, "vurgu": vurgu, "alfa": a, "merkez": Vector2(EN * 0.5, BOY * 0.5)}
 	if _t >= ILK_BEKLEME:
-		_mono_orta("Alt dugme (Carpi / A): lobiye don", EN * 0.5, 1020.0, 22, Color(Color.WHITE, 0.55 + 0.3 * sin(_t * 4.0)))
+		v["alt"] = "Lobiye Dön"
+	SonucTablosu.ciz(self, v)
 
 func _gorunum(k: Dictionary, _ad: String) -> Dictionary:
 	var s: Dictionary = k["sonuc"]
 	if k["oyun"] == "vice_city_tatili" or s.get("puan", true) == false:
-		return {"metin": "Mola, puan yok", "renk": MERCAN}
+		return {"metin": "Mola, puan yok", "kisa": "Mola", "renk": MERCAN}
 	var kz = s.get("kazanan", 2)
 	if kz == 0:
-		return {"metin": "Mavi Takım", "renk": MAVI}
+		return {"metin": "Mavi Takım", "kisa": "Mavi", "renk": MAVI}
 	if kz == 1:
-		return {"metin": "Kırmızı Takım", "renk": KIRMIZI}
-	return {"metin": "Berabere", "renk": Stil.KEMIK}
+		return {"metin": "Kırmızı Takım", "kisa": "Kırmızı", "renk": KIRMIZI}
+	return {"metin": "Berabere", "kisa": "Berabere", "renk": Stil.KEMIK}

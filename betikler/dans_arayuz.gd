@@ -24,6 +24,7 @@ const Stil = preload("res://betikler/arayuz_stil.gd")
 var oyun: Node = null
 var yazi: SystemFont
 var yazi_ince: SystemFont
+var gyazi: Font   # 13 Aralik (Emre): butun HUD govde yazilari Grenze Gotisch (ana menuyle ayni)
 
 const RENK := {"a": Color("#6eaaff"), "b": Color("#ff86d6"), "daire": Color("#ff5a5a"), "ucgen": Color("#3ee39a")}
 const SIRA := {"b": 0, "a": 1, "daire": 2, "ucgen": 3}   # atlas sutunu
@@ -57,6 +58,7 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	yazi = Dokular.yazi_tipi(700)
 	yazi_ince = Dokular.yazi_tipi(400)
+	gyazi = Stil.gotik_yazi()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# sekiller buyuk cizilip bir kez dokuya alinir, her karede kucultulmus doku basilir (FPS)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -184,25 +186,25 @@ func _orta_kutu() -> Rect2:
 # --- yardimcilar ---
 
 func _yaz(metin: String, yer: Vector2, c: Color, boy := 16, f: Font = null) -> float:
-	var ff: Font = f if f != null else yazi
+	var ff: Font = f if f != null else gyazi
 	draw_string(ff, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
 	return ff.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 
 # Seffaf HUD (13 Aralik, Emre): kutusuz yazi, ince koyu konturla
 func _yaz_k(metin: String, yer: Vector2, c: Color, boy := 16) -> float:
-	draw_string_outline(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 5, Color(0, 0, 0, 0.9 * c.a))
+	draw_string_outline(gyazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 5, Color(0, 0, 0, 0.9 * c.a))
 	return _yaz(metin, yer, c, boy)
 
 func _en(metin: String, boy: int) -> float:
-	return yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
+	return gyazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 
 func _orta_x(metin: String, x: float, y: float, c: Color, boy := 16) -> void:
 	_yaz(metin, Vector2(roundf(x - _en(metin, boy) * 0.5), y), c, boy)
 
 func _golgeli(metin: String, x: float, y: float, c: Color, boy: int, kalin := 5) -> void:
 	var yer := Vector2(roundf(x - _en(metin, boy) * 0.5), y)
-	draw_string_outline(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, kalin, Color(0, 0, 0, c.a))
-	draw_string(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
+	draw_string_outline(gyazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, kalin, Color(0, 0, 0, c.a))
+	draw_string(gyazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
 
 static func _alfa(c: Color, a: float) -> Color:
 	return Color(c.r, c.g, c.b, c.a * a)
@@ -387,12 +389,12 @@ func _ciz() -> void:
 	match oyun.faz:
 		"geri_sayim":
 			var n := int(ceil(oyun.geri_sayim))
-			Stil.gotik_orta(self, str(n) if n > 0 else "DANS!", 960.0, 338.0, Color("#ffd9a0"), 112, 12)
-			_golgeli("buyucu ciftleri piste cagiriyor", 960.0, 372.0, Color("#e0d0c0"), 16, 4)
+			Stil.gotik_orta(self, str(n) if n > 0 else "Dans!", 960.0, 338.0, Color("#ffd9a0"), 112, 12)
+			_golgeli("Büyücü çiftleri piste çağırıyor", 960.0, 378.0, Color("#e0d0c0"), 24, 4)
 		"dans":
 			if oyun.muzik_t < 0.8:
 				var a: float = 1.0 - oyun.muzik_t / 0.8
-				Stil.gotik_orta(self, "DANS!", 960.0, 338.0, Color(1.0, 0.85, 0.5, a), 96, 12)
+				Stil.gotik_orta(self, "Dans!", 960.0, 338.0, Color(1.0, 0.85, 0.5, a), 96, 12)
 			_asama_afisi()
 		"sonuc":
 			_sonuc()
@@ -403,8 +405,8 @@ func _ciz() -> void:
 	# secenekli duraklatma menusu (oyunun "DuraklatmaMenusu" cocugu) varsa kendi yazimizi cizmeyiz
 	if oyun.duraklatildi and not oyun.has_node("DuraklatmaMenusu"):
 		Stil.panel(self, Rect2(660.0, 450.0, 600.0, 130.0), Stil.ALTIN.darkened(0.2), 18, Color(0, 0, 0, 0.85))
-		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 518.0, Color("#ffd9a0"), 56, 0)
-		_orta_x("%s ile devam" % duraklat_adi(), 960.0, 560.0, Color("#9a8fa8"), 18)
+		Stil.gotik_orta(self, "Duraklatıldı", 960.0, 518.0, Color("#ffd9a0"), 56, 0)
+		_orta_x("%s ile devam" % duraklat_adi(), 960.0, 560.0, Color("#9a8fa8"), 22)
 
 # Hat icin cok silik ince kilavuz (takim renginde, yukarida kaybolur)
 func _kilavuz(oi: int) -> void:
@@ -451,13 +453,13 @@ func _etiket(oi: int, a: float) -> void:
 	var o: DansOyuncu = oyun.oyuncular[oi]
 	var tr: Color = Figur.TAKIM_RENGI[o.takim]
 	var m := halka(oi)
-	var metin := "KOL %d  %s" % [oi + 1, "SOVALYE" if o.rol == 0 else "RUH"]
-	var boy := 15
+	var metin := "Kol %d  %s" % [oi + 1, "Şövalye" if o.rol == 0 else "Ruh"]
+	var boy := 18
 	var en := _en(metin, boy) + 16.0
 	var kutu := Rect2(roundf(m.x - en * 0.5), roundf(m.y - HALKA_R - 40.0), en, 24.0)
 	draw_rect(kutu, Color(tr.r * 0.22, tr.g * 0.22, tr.b * 0.22, 0.85 * a))
 	draw_rect(kutu, _alfa(tr, a), false, 1.5)
-	_orta_x(metin, m.x, kutu.position.y + 17.0, _alfa(tr.lerp(Color.WHITE, 0.55), a), boy)
+	_orta_x(metin, m.x, kutu.position.y + 18.0, _alfa(tr.lerp(Color.WHITE, 0.55), a), boy)
 	# o oyuncunun kendi dort dugmesi (kol tipine gore); 1. asamada olmayan tus soluk
 	_xbox = _tipler[oi] == "xbox"
 	var tuslar: Array = ["b", "a", "daire", "ucgen"]
@@ -744,7 +746,7 @@ func _mukemmel_yazisi(oi: int) -> void:
 		return
 	var a := 1.0 if gecen < sure * 0.6 else (sure - gecen) / (sure * 0.4)
 	var m := halka(oi)
-	_golgeli("MUKEMMEL", m.x, roundf(m.y - HALKA_R - 10.0 - gecen * 40.0), _alfa(ALTIN, a), 14, 4)
+	_golgeli("Mükemmel", m.x, roundf(m.y - HALKA_R - 10.0 - gecen * 40.0), _alfa(ALTIN, a), 20, 4)
 
 # Carpan rozeti: karakterin yaninda (esinin olmayan tarafinda), x1'de yok; bag bonusunda takim renginde
 func _carpan_rozeti(oi: int) -> void:
@@ -756,7 +758,7 @@ func _carpan_rozeti(oi: int) -> void:
 	var tr: Color = Figur.TAKIM_RENGI[o.takim]
 	var m := rozet_yeri(oi)
 	var nab: float = clampf(1.0 - (oyun.zaman - _rozet_t[oi]) / 0.35, 0.0, 1.0)
-	var boy := int(18.0 + 8.0 * nab)
+	var boy := int(22.0 + 8.0 * nab)
 	var metin := "x%d" % c
 	var en := _en(metin, boy) + 14.0
 	var yuk := float(boy) + 8.0
@@ -801,7 +803,7 @@ func _orta_ust() -> void:
 		kalan = 0.0
 	var dk := int(ceil(kalan))
 	_yaz_k("%d:%02d" % [dk / 60, dk % 60], Vector2(kutu.position.x + 14.0, kutu.position.y + 30.0), Color("#ffe6b0"), 26)
-	_yaz_k("ASAMA %d/3" % maxi(oyun.asama, 1), Vector2(kutu.position.x + 98.0, kutu.position.y + 26.0), Color("#d8c0a0"), 14)
+	_yaz_k("Aşama %d/3" % maxi(oyun.asama, 1), Vector2(kutu.position.x + 98.0, kutu.position.y + 28.0), Color("#d8c0a0"), 20)
 
 # Asama yazisi: orta kutunun hemen altinda, kucuk ve kisa
 func _asama_afisi() -> void:
@@ -816,18 +818,18 @@ func _asama_afisi() -> void:
 		for tp in ["ps", "xbox"]:
 			if _tipler.has(tp):
 				gor.append(tp)
-		var w := _en("ASAMA 2  +", 15) + 8.0 + 24.0 * gor.size() + _en("+ TUTMA", 15)
+		var w := _en("Aşama 2  +", 20) + 8.0 + 24.0 * gor.size() + _en("+ Tutma", 20)
 		var x := 960.0 - w * 0.5
-		x += _yaz("ASAMA 2  +", Vector2(x, y), Color(1.0, 0.85, 0.5, a), 15) + 8.0 + 11.0
+		x += _yaz_k("Aşama 2  +", Vector2(x, y), Color(1.0, 0.85, 0.5, a), 20) + 8.0 + 11.0
 		for tp in gor:
 			_xbox = tp == "xbox"
 			_sekil(Vector2(x, y - 5.0), 11.0, "ucgen", _rk("ucgen"), a)
 			x += 24.0
 		_xbox = false
 		x += -24.0 + 13.0 + 6.0
-		_yaz("+ TUTMA", Vector2(x, y), Color(1.0, 0.85, 0.5, a), 15)
+		_yaz_k("+ Tutma", Vector2(x, y), Color(1.0, 0.85, 0.5, a), 20)
 	else:
-		_golgeli("ASAMA 3  en hizli + KOMBO", 960.0, y, Color(1.0, 0.85, 0.5, a), 15, 4)
+		_golgeli("Aşama 3  En Hızlı + Kombo", 960.0, y, Color(1.0, 0.85, 0.5, a), 20, 4)
 
 # Ilk 5 sn: alt ortada tek satir tus ipucu
 # 13 Aralik (Emre): yazili ipuclari kapali (yalniz cizim; denge alanlari ve ipucu suresi ayni). true = eski hal.
@@ -837,39 +839,33 @@ func _tus_ipucu(a: float) -> void:
 		return
 	var y := 1046.0
 	# dugme sekilleri kol tipine gore her oyuncunun kendi etiketinin ustunde (_etiket); burada yalniz yazi
-	var bas := "Nota halkaya gelince ayni tusa bas"
-	var son := "(soluk dugme 2. asamada)"
-	var w := _en(bas, 17) + 14.0 + _en(son, 14)
+	var bas := "Nota halkaya gelince aynı tuşa bas"
+	var son := "(soluk düğme 2. aşamada)"
+	var w := _en(bas, 20) + 14.0 + _en(son, 17)
 	var x := 960.0 - w * 0.5
 	draw_rect(Rect2(x - 14.0, y - 24.0, w + 28.0, 34.0), Color(0, 0, 0, 0.72 * a))
-	x += _yaz(bas, Vector2(x, y), Color(1.0, 0.92, 0.75, a), 17) + 14.0
-	_yaz(son, Vector2(x, y), Color(0.75, 0.7, 0.7, a), 14)
+	x += _yaz(bas, Vector2(x, y), Color(1.0, 0.92, 0.75, a), 20) + 14.0
+	_yaz(son, Vector2(x, y), Color(0.75, 0.7, 0.7, a), 17)
 
+# Tur sonu skor tablosu (13 Aralik, Emre): ana menuyle ayni gorsel dil, ortak cizici SonucTablosu.
 func _sonuc() -> void:
 	var s: Dictionary = oyun.sonuc
 	if s.is_empty():
 		return
 	var kaz: int = s["kazanan"]
-	var cc := Color("#ffd9a0") if kaz == 2 else (Figur.TAKIM_RENGI[kaz] as Color).lerp(Color.WHITE, 0.2)
-	var sr := Rect2(560.0, 110.0, 800.0, 460.0)
-	Stil.panel(self, sr, cc.darkened(0.15), 18, Color(0, 0, 0, 0.86))
-	Stil.ust_susleme(self, sr, cc, 18, "†")
-	Stil.gotik_orta(self, s["metin"], 960.0, 178.0, cc, 54, 0)
-	Stil.susleme(self, 960.0, 204.0, Color(Stil.ALTIN, 0.7), 8, 14)
-	var basliklar := ["SKOR", "EN UZUN SERI", "ISABET", "TURNUVA PUANI"]
-	for t in 2:
-		var x := 760.0 if t == 0 else 1160.0
-		var tr: Color = Figur.TAKIM_RENGI[t]
-		Stil.gotik_orta(self, oyun._ad(t), x, 246.0, tr, 34, 0)
-		var degerler := [str(s["skor"][t]), str(s["en_uzun_seri"][t]), "%%%d" % roundi(s["isabet_yuzdesi"][t]),
-			"+%d" % s["puanlar"][t]]
-		for i in 4:
-			var yy := 290.0 + i * 58.0
-			_orta_x(basliklar[i], x, yy, Color("#a89ab0"), 14)
-			_orta_x(degerler[i], x, yy + 30.0, Color.WHITE if i < 3 else ALTIN, 28 if i == 0 else 24)
-	var yn := "ile devam" if AkisDurum.zincir else "ile yeniden"      # Akis: sonuc ekraninda Carpi = sonraki oyun
-	var yx := 960.0 - (_en(yn, 16) + 28.0) * 0.5
-	_xbox = _tipler[0] == "xbox"      # 0. yuvanin (mavi sovalye) kol tipine gore
-	_sekil(Vector2(yx + 10.0, 544.0), 11.0, "a", _rk("a"))
-	_xbox = false
-	_yaz(yn, Vector2(yx + 28.0, 550.0), Color("#9a8fa8"), 16)
+	var baslik := "Berabere" if kaz == 2 else ("Mavi Çift Kazandı" if kaz == 0 else "Kırmızı Çift Kazandı")
+	var br: Color = SonucTablosu.ALTIN if kaz == 2 else (Figur.TAKIM_RENGI[kaz] as Color).lerp(Color.WHITE, 0.2)
+	var renk := [(Figur.TAKIM_RENGI[0] as Color).lerp(Color.WHITE, 0.15), (Figur.TAKIM_RENGI[1] as Color).lerp(Color.WHITE, 0.15)]
+	var satirlar := [
+		["Skor", str(s["skor"][0]), str(s["skor"][1])],
+		["En Uzun Seri", str(s["en_uzun_seri"][0]), str(s["en_uzun_seri"][1])],
+		["İsabet", "%%%d" % roundi(s["isabet_yuzdesi"][0]), "%%%d" % roundi(s["isabet_yuzdesi"][1])],
+		["Puan", "+%d" % s["puanlar"][0], "+%d" % s["puanlar"][1]],
+	]
+	SonucTablosu.ciz(self, {
+		"baslik": baslik, "baslik_renk": br,
+		"sutunlar": ["Mavi", "Kırmızı"], "sutun_renk": renk,
+		"satirlar": satirlar, "vurgu": 3,
+		"alt": "Devam" if AkisDurum.zincir else "Yeniden Oyna",      # Akis: sonuc ekraninda Carpi = sonraki oyun
+		"alt_ikon": KolAyari.ikon(0, "carpi"),      # 0. yuvanin (mavi sovalye) kol tipine gore
+		"alfa": 1.0, "merkez": Vector2(960, 540) })
