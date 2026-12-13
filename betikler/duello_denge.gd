@@ -83,6 +83,28 @@ extends Resource
 @export var hava_kontrol := 0.85                      # EK VARSAYIM: havada kosu hizi carpani
 @export var top_alt_gecis_z := 1.2                    # sovalye bundan yuksekteyken top altindan gecer
 @export var inis_suresi := 0.06                       # EK VARSAYIM
+# --- agir vurus (13 Aralik, Emre karari: KARE basili; sayilar varsayim) ---
+@export var agir_tutma_esigi := 0.15                  # Kare bu kadar basili kalinca yuklemeye girer (kisa basis = kombo)
+@export var agir_yuk_suresi := 0.4                    # dolunca kendiliginden vurur
+@export var agir_asgari_yuk := 0.1                    # bundan once birakilirsa yuk iptal (kombo zinciri surer)
+@export var agir_erken_carpani := 0.6                 # dolmadan birakilan vurusun hasar carpani (dolu = 1)
+@export var agir_yuruyus := 0.4                       # yuklerken yuruyus carpani
+@export var agir_hasar := 26.0
+@export var agir_stamina := 30.0
+@export var agir_menzili := 2.3
+@export var agir_acisi := 45.0
+@export var agir_itme := 3.0
+@export var agir_sendeleme := 0.4
+@export var agir_hazirlik := 0.07
+@export var agir_etkin := 0.1
+@export var agir_toparlanma := 0.35
+@export var agir_adim_mesafe := 0.8
+@export var agir_blok_carpani := 0.5                  # normal blok kirilir: yari hasar + sendeleme
+@export var duraksama_agir := 0.12
+@export var sarsinti_agir := 13.0
+@export var titresim_agir_yuk := Vector3(0.15, 0.1, 0.1)
+@export var titresim_agir_veren := Vector3(0.7, 0.5, 0.16)
+@export var titresim_agir_alan := Vector3(0.7, 1.0, 0.25)
 @export var dalis_stamina := 18.0
 @export var dalis_inis_hizi := 16.0                   # EK VARSAYIM (m/sn asagi)
 @export var dalis_ileri_hizi := 6.0                   # EK VARSAYIM
@@ -227,7 +249,7 @@ extends Resource
 @export var sarsinti_ulti_isabet := 9.0
 @export var ulti_birikim := 0.6                       # ruh buyuk topu biriktirir
 @export var ulti_verme := 0.25                        # top ruhtan sovalyeye ucar
-@export var ulti_aura_suresi := 0.35                  # sovalye auraya burunur
+@export var ulti_aura_suresi := 0.5                  # sovalye auraya burunur
 @export var ulti_toparlanma := 0.35                   # savurustan sonra kilit suresi
 @export var ulti_top_sayisi := 5
 @export var ulti_zayif_top_sayisi := 3                # yalniz sovalye ayaktaysa
@@ -250,6 +272,14 @@ extends Resource
 @export var titresim_ulti_dalga := Vector3(1.0, 0.7, 0.25)
 @export var titresim_ulti_alan := Vector3(0.6, 0.9, 0.15)
 @export var titresim_heal := Vector3(0.2, 0.0, 0.12)
+
+@export_group("Sunum: hasar / heal sayilari (13 Aralik, Emre)")
+@export var sayi_kritik_esik := 15.0                  # bu ve ustu hasar kritik gorunumle (turuncu, yildizli)
+@export var sayi_azami := 14                          # ayni anda en cok sayi (havuz siniri)
+@export var sayi_olcek := 2.0                         # hasar / heal sayisi cizim olcegi (tam sayi)
+@export var sayi_kritik_olcek := 1.0                  # kritik sayi (atlasi zaten iri) olcegi
+@export var ulti_aura_giris := 0.22                   # top emilir, aura asagidan yukari buyur (sn)
+@export var heal_sayi_adimi := 9.0                    # heal bu kadar can verdikce "+N" cikar
 
 @export_group("Sektirme")
 @export var top_hasar_carpani_ust := 2.0               # EK VARSAYIM: art arda sektirme tavani

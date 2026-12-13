@@ -101,7 +101,7 @@ func _calis() -> void:
 			toplar.append(k["top"])
 			patlamalar.append(k["patlama"])
 			sektirmeler.append(k["sektirme"])
-			for ad in ["blok", "parry", "mukemmel", "hucum", "kaldir", "dal_dalis", "dalga", "heal", "heal_kesildi", "ulti", "ulti_isabet"]:
+			for ad in ["blok", "parry", "mukemmel", "hucum", "kaldir", "dal_dalis", "dalga", "agir", "agir_isabet", "blok_kirildi", "heal", "heal_kesildi", "ulti", "ulti_isabet"]:
 				yeni_say[ad] = yeni_say.get(ad, 0) + int(k.get(ad, 0))
 			bitisler[k["bitis"]] = bitisler.get(k["bitis"], 0) + 1
 			var ilk := true
@@ -140,7 +140,7 @@ func _calis() -> void:
 		satir += "%s %d (%%%.0f)  " % [ad, nedenler[ad], 100.0 * nedenler[ad] / maxi(toplam, 1)]
 	print("nakavt nedeni (%d): %s" % [toplam, satir])
 	var yeni := ""
-	for ad in ["blok", "parry", "mukemmel", "hucum", "kaldir", "dal_dalis", "dalga"]:
+	for ad in ["blok", "parry", "mukemmel", "hucum", "kaldir", "dal_dalis", "dalga", "agir", "agir_isabet", "blok_kirildi"]:
 		yeni += "%s %.2f  " % [ad, float(yeni_say.get(ad, 0)) / maxi(sureler.size(), 1)]
 	print("raunt basina (yeni): " + yeni)
 	print("rauntta ilk dusen: sovalye %d  ruh %d" % [ilk_dusen["sovalye"], ilk_dusen["ruh"]])

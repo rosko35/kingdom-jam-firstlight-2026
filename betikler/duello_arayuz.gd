@@ -352,7 +352,7 @@ func _tus_sekli(m: Vector2, ad: String, r: float) -> void:
 
 func _ipuclari(a: float) -> void:
 	var satirlar := [
-		["SOVALYE", [["b", "KOMBO"], ["a", "ZIPLA (havada KARE: DALIS)"], ["daire", "DASH (sonra KARE: HUCUM)"], ["ucgen", "TEKME"]]],
+		["SOVALYE", [["b", "KOMBO (basili tut: AGIR VURUS)"], ["a", "ZIPLA (havada KARE: DALIS)"], ["daire", "DASH (sonra KARE: HUCUM)"], ["ucgen", "TEKME"]]],
 		["", [["r1", "BLOK / PARRY"], ["l1", "KILIC DALGASI"], ["", "2 vurustan sonra:"], ["ucgen", "HAVAYA KALDIR"], ["a", "DALIS"]]],
 		["RUH", [["b", "ALEV TOPU"], ["a", "ISINLAN"], ["daire", "HEAL"], ["ucgen", "ESINE HEAL"], ["l2", "BOND ULTI (bar dolunca, iki es de basabilir)"]]],
 	]

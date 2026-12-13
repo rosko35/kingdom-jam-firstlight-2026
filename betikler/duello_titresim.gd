@@ -62,6 +62,11 @@ func guncelle(dt: float, oyun: Node) -> void:
 			"kaldir_isabet":
 				tek(oyun, _sira(t, 0), d.titresim_kaldir_veren, "kaldir_veren")
 				tek(oyun, _sira(e["hedef_takim"], e["hedef_rol"]), d.titresim_kaldir_alan, "kaldir")
+			"agir_yuk":
+				tek(oyun, _sira(t, 0), d.titresim_agir_yuk, "agir_yuk")
+			"agir_isabet":
+				tek(oyun, _sira(t, 0), d.titresim_agir_veren, "agir_veren")
+				tek(oyun, _sira(e["hedef_takim"], e["hedef_rol"]), d.titresim_agir_alan, "agir_alan")
 			"dalga_hazir":
 				tek(oyun, _sira(t, 0), d.titresim_dalga_hazir, "dalga_hazir")
 			"dalga_savur":

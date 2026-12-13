@@ -61,6 +61,12 @@ var hucum_kalan := 0.0        # hucum kaymasinin kalan suresi
 var kaldirma_t := 0.0         # havaya kaldirildi: gecen sure
 var kaldirma_sure := 0.0      # > 0 ise havada / savunmasiz (z egrisi buradan)
 var dalga_bekleme := 0.0
+var b_basili := false         # Kare basili mi (duello.gd her kare yazar)
+var b_tut_t := 0.0            # Kare kac sn'dir basili
+var agir_kilit := false       # bu basista yukleme zaten denendi (tus birakilinca acilir)
+var agir_yuk := 0.0           # yuklemede gecen sure
+var agir_guc := 1.0           # vurusun hasar carpani (erken birakma < 1)
+var _agir_adim := 0           # yukleme erken iptal edilirse geri verilecek kombo adimi
 
 func _init(p_takim: int, p_sira: int, q: Vector2, d: DengeT) -> void:
 	takim = p_takim
@@ -238,6 +244,11 @@ func guncelle(dt: float, cubuk: Vector2, oyun) -> void:
 	var arena: ArenaT = oyun.arena
 	_sayaclar(dt, d)
 	durum_t += dt
+	if b_basili:
+		b_tut_t += dt
+	else:
+		b_tut_t = 0.0
+		agir_kilit = false
 	if ulti_kilit and ayakta:
 		dokunulmaz = maxf(dokunulmaz, 0.05)
 		tampon.clear()
@@ -271,6 +282,8 @@ func guncelle(dt: float, cubuk: Vector2, oyun) -> void:
 				_dus(dt, d)
 			if _eylem_dene(istek, oyun):
 				return
+			if _agir_yuk_dene(oyun):
+				return
 			_yuru(dt, istek, d.sovalye_hizi, arena)
 			if istek.length() > 0.1:
 				yon = istek.normalized()
@@ -281,6 +294,42 @@ func guncelle(dt: float, cubuk: Vector2, oyun) -> void:
 			_kombo_adimi(dt, istek, oyun)
 		"tekme", "kaldir":
 			_tekme_adimi(dt, istek, oyun)
+		"agir_yuk":
+			agir_yuk += dt
+			_yuru(dt, istek, d.sovalye_hizi * d.agir_yuruyus, arena)
+			if istek.length() > 0.1:
+				yon = istek.normalized()
+			if tamponda("daire", d) and _dash_dene(istek, oyun):
+				return
+			if tamponda("a", d) and _zipla_dene(oyun):
+				return
+			if tamponda("r1", d) and _blok_dene(oyun):
+				return
+			if not b_basili and agir_yuk < d.agir_asgari_yuk:
+				_serbest()                    # cok kisa tutus: yuk iptal, kombo zinciri kaldigi yerden
+				kombo_adim = _agir_adim
+				kombo_pencere = d.kombo_penceresi if _agir_adim > 0 else 0.0
+			elif not b_basili or agir_yuk >= d.agir_yuk_suresi:
+				_agir_vur(istek, oyun)
+		"agir":
+			evre_t += dt
+			if evre == "hazirlik":
+				if evre_t >= d.agir_hazirlik:
+					evre_t -= d.agir_hazirlik
+					evre = "etkin"
+					oyun.olay("agir_savur", self, {"yon": yon, "guc": agir_guc})
+			elif evre == "etkin":
+				var ai: float = d.agir_adim_mesafe / d.agir_etkin * dt
+				if hedef != null and hedef.ayakta:
+					ai = clampf(p().distance_to(hedef.p()) - d.kombo_adim_durma, 0.0, ai)
+				yerlestir(arena.coz(p() + yon * ai, yaricap))
+				if evre_t >= d.agir_etkin:
+					evre_t -= d.agir_etkin
+					evre = "toparlanma"
+					oyun.agir_vurus.emit(takim, isabet_oldu)
+			elif evre_t >= d.agir_toparlanma:
+				_serbest()
+				_eylem_dene(istek, oyun)
 		"blok":
 			blok_t += dt
 			_yuru(dt, istek, d.sovalye_hizi * d.blok_yuruyus, arena)
@@ -461,6 +510,43 @@ func blok_tuttu(mukemmel: bool, d: DengeT) -> void:
 		stamina = minf(stamina_ust, stamina + d.parry_stamina_iade)
 		stamina_bekleme = 0.0
 		blok_bekleme = 0.0
+
+# --- agir vurus: Kare basili tutulur (kisa basis kombo olarak hemen cikar; esik gecince yukleme) ---
+func _agir_yuk_dene(oyun) -> bool:
+	var d: DengeT = oyun.denge
+	if not b_basili or agir_kilit or b_tut_t < d.agir_tutma_esigi or havada():
+		return false
+	agir_kilit = true
+	if stamina < d.agir_stamina:
+		oyun.olay("stamina_yok", self, {})
+		return false
+	var adim := kombo_adim if (kombo_adim < d.kombo_hasar.size() and (kombo_pencere > 0.0 or evre == "toparlanma")) else 0
+	tuket("b")
+	_eylemi_kes()
+	_agir_adim = adim
+	agir_yuk = 0.0
+	durum = "agir_yuk"
+	durum_t = 0.0
+	durum_sure = d.agir_yuk_suresi
+	oyun.olay("agir_yuk", self, {"yon": yon})
+	oyun.agir_yukleniyor.emit(takim)
+	return true
+
+func _agir_vur(istek: Vector2, oyun) -> void:
+	var d: DengeT = oyun.denge
+	if stamina < d.agir_stamina:
+		_serbest()
+		oyun.olay("stamina_yok", self, {})
+		return
+	_harca(d.agir_stamina, d)
+	agir_guc = lerpf(d.agir_erken_carpani, 1.0, clampf(agir_yuk / maxf(d.agir_yuk_suresi, 0.01), 0.0, 1.0))
+	durum = "agir"
+	durum_t = 0.0
+	durum_sure = d.agir_hazirlik + d.agir_etkin + d.agir_toparlanma
+	evre = "hazirlik"
+	evre_t = 0.0
+	_saldiriya_don(istek, oyun, d.agir_menzili + 0.6, d.yonelme_acisi)
+	oyun.kayit["agir"] += 1
 
 # --- kilic dalgasi (L1) ---
 func _dalga_dene(istek: Vector2, oyun) -> bool:
@@ -656,6 +742,8 @@ func _kombo_adimi(dt: float, istek: Vector2, oyun) -> void:
 	else:
 		_yuru(dt, istek, d.sovalye_hizi * d.savururken_hiz, arena)
 		if tamponda("daire", d) and _dash_dene(istek, oyun):
+			return
+		if durum != "dash_vurus" and _agir_yuk_dene(oyun):
 			return
 		if evre_t >= d.kombo_toparlanma[i]:
 			var adim := kombo_adim

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://betikler/olum_dansi.gd" id="1"]
 [ext_resource type="Resource" path="res://betikler/dans_denge.tres" id="2"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://betikler/dans_katmani.gd" id="4"]
 [ext_resource type="Script" path="res://betikler/dans_arayuz.gd" id="5"]
 [ext_resource type="Script" path="res://betikler/dans_efekt.gd" id="6"]
+[ext_resource type="Script" path="res://betikler/dans_ses_yonetici.gd" id="7"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_zemin"]
 shader = ExtResource("3")
@@ -36,3 +37,6 @@ offset_right = 1920.0
 offset_bottom = 1080.0
 mouse_filter = 2
 script = ExtResource("5")
+
+[node name="SesYonetici" type="Node" parent="."]
+script = ExtResource("7")

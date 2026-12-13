@@ -318,6 +318,21 @@ static func sovalye_hedef(s, a: Anim, d) -> Dictionary:
 			if usk < 0.25:
 				return _ara(_p(DALGA_YUK), _p(DALGA_SAV), cikis(usk / 0.25))
 			return _ara(_p(DALGA_SAV), _p(DALGA_YUK), yumusak(clampf((usk - 0.6) / 0.4, 0.0, 1.0)) * 0.4)
+		"agir_yuk":
+			var ay := _p(DALGA_YUK)
+			var ayk: float = clampf(s.agir_yuk / maxf(d.agir_yuk_suresi, 0.01), 0.0, 1.0)
+			ay["ezil"] = 1.04 - 0.12 * ayk + 0.02 * sin(a.t * 80.0) * ayk
+			ay["kalca"] = 0.86 - 0.12 * ayk
+			ay["egim"] = -0.08 - 0.16 * ayk
+			ay["kuz"] = 1.2 + 0.35 * ayk
+			return ay
+		"agir":
+			if s.evre == "hazirlik":
+				return _p(DALGA_YUK)
+			var agk: float = (s.evre_t + (0.0 if s.evre == "etkin" else d.agir_etkin)) / maxf(d.agir_etkin + d.agir_toparlanma, 0.001)
+			if agk < 0.3:
+				return _ara(_p(DALGA_YUK), _p(DALGA_SAV), cikis(agk / 0.3))
+			return _ara(_p(DALGA_SAV), _p(DALGA_YUK), yumusak(clampf((agk - 0.65) / 0.35, 0.0, 1.0)) * 0.35)
 		"dalga":
 			var yuk := _p(DALGA_YUK)
 			if s.evre == "hazirlik":

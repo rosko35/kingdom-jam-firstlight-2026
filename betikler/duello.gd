@@ -50,6 +50,8 @@ signal blok(takim: int)                            # R1 basildi (blok penceresi 
 signal parry(takim: int, mukemmel: bool)           # blok bir saldiriyi / topu karsiladi
 signal hucum(takim: int, isabet: bool)             # dash sonrasi kilitlenen atilis vurusu bitti
 signal kombo_dal(takim: int, tur: String)          # "kaldir" (Ucgen) / "dalis" (Carpi)
+signal agir_yukleniyor(takim: int)                 # Kare basili: agir vurus yuklenmeye basladi
+signal agir_vurus(takim: int, isabet: bool)         # agir vurus savruldu (etkin evre bitti)
 signal kilic_dalgasi(takim: int)                   # L1: dalga kilictan cikti
 signal dalga_isabet(takim: int, hedef_rol: int)
 # 13 Aralik (2. tur): ruhun kalkani kalkti (top_deflect / kalkan_* sinyalleri yok), yerine heal; bond ulti
@@ -236,7 +238,7 @@ func _raunt_kur() -> void:
 	raunt_kalan = denge.raunt_suresi
 	ani_olum = false
 	kayit = {"top": 0, "patlama": 0, "sektirme": 0, "nakavt": [], "blok": 0, "parry": 0, "mukemmel": 0,
-			"hucum": 0, "kaldir": 0, "dal_dalis": 0, "dalga": 0, "heal": 0, "heal_kesildi": 0, "heal_can": 0.0,
+			"hucum": 0, "kaldir": 0, "dal_dalis": 0, "dalga": 0, "agir": 0, "agir_isabet": 0, "blok_kirildi": 0, "heal": 0, "heal_kesildi": 0, "heal_can": 0.0,
 			"ulti": 0, "ulti_t": -1.0, "ulti_isabet": 0}
 
 func _raunt_baslat() -> void:
@@ -439,6 +441,7 @@ func _raunt_adimi(dt: float, ger := -1.0) -> void:
 		if sinema:
 			o.tampon.clear()
 		if o.rol == 0:
+			o.b_basili = g.basili("b") and not sinema
 			o.guncelle(dt, gy, self)
 		else:
 			o.guncelle(dt, gy, g.basili("b") and not sinema, self)
@@ -454,6 +457,8 @@ func _raunt_adimi(dt: float, ger := -1.0) -> void:
 			_tekme_coz(a[0])
 		elif a[1] == "kaldir":
 			_kaldir_coz(a[0])
+		elif a[1] == "agir":
+			_agir_coz(a[0])
 		else:
 			_kilic_coz(a[0], a[2])
 	_dalga_adimi(dt)
@@ -765,6 +770,9 @@ func _ulti_adimi(dt: float, ger: float) -> void:
 					olay("ulti_top_verildi", s, {"takim": t, "rol": 0})
 					ulti_top_verildi.emit(t)
 					s.ulti_kilitle("ulti_aura")
+					var ah = _ulti_hedef(t, s.p())          # aurada hedefe doner (savurmada ani donus olmasin)
+					if ah != null and ah.p().distance_to(s.p()) > 0.1:
+						s.yon = (ah.p() - s.p()).normalized()
 					_ulti_asama(ul, "aura")
 			"aura":
 				if at >= d.ulti_aura_suresi:
@@ -1040,6 +1048,40 @@ func _kilic_coz(s, adim_no: int) -> void:
 		if o.rol == 1:
 			sn = maxf(sn, d.ruh_yakin_sendeleme)
 		_vur(o, hasar, yn, d.kombo_itme[i], sn, "bitirici" if bitirici else "kombo")
+
+# Agir vurus (Kare basili): normal blogu kirar (yari hasar + sendeleme), mukemmel parry durdurur
+func _agir_coz(s) -> void:
+	var d := denge
+	var sp: Vector2 = s.p()
+	var hasar: float = d.agir_hasar * s.agir_guc
+	for o in oyuncular:
+		if o.takim == s.takim or not o.ayakta or s.vurulanlar.has(o):
+			continue
+		if o.z > d.yakin_ust_z and not (o.rol == 0 and o.kaldirildi()):
+			continue
+		if not _konide(sp, s.yon, o.p(), d.agir_menzili, d.agir_acisi):
+			continue
+		s.vurulanlar.append(o)
+		if o.dokunulmaz > 0.0:
+			continue
+		var f: Vector2 = o.p() - sp
+		var yn: Vector2 = f.normalized() if f.length() > 0.05 else s.yon
+		var kirildi := false
+		if o.rol == 0 and o.blokta(d):
+			if o.blok_t <= d.parry_penceresi:
+				_blokla(o, s, "agir", yn)
+				continue
+			kirildi = true
+			kayit["blok_kirildi"] += 1
+			olay("blok_kirildi", o, {"yon": yn})
+		s.isabet_oldu = true
+		kayit["agir_isabet"] += 1
+		var verilen: float = hasar * (d.agir_blok_carpani if kirildi else 1.0)
+		olay("agir_isabet", o, {"takim": s.takim, "rol": 0, "hedef_rol": o.rol, "hedef_takim": o.takim,
+				"yon": yn, "guc": verilen, "kirildi": kirildi})
+		duraksat(d.duraksama_agir)
+		sars(d.sarsinti_agir)
+		_vur(o, verilen, yn, d.agir_itme, d.agir_sendeleme, "agir")
 
 func _tekme_coz(s) -> void:
 	var d := denge
@@ -1579,7 +1621,7 @@ func _sahne_kur(sahne: String) -> void:
 			ruhlar[0].can = 40.0
 			_eg(1).bas["ucgen" if sahne == "heal_es" else "daire"] = true
 			_yakala = func(): return not healler.is_empty() and healler[0]["t"] > 0.9
-		"ulti_hazir", "ulti_birikim", "ulti_dalga":
+		"ulti_hazir", "ulti_birikim", "ulti_dalga", "ulti_verme", "ulti_alma", "ulti_aura", "ulti_savurma":
 			yerlestir(0, Vector2(-3.0, -1.0), Vector2(1.0, 0.0))
 			yerlestir(1, Vector2(-6.0, 0.5), Vector2(1.0, 0.0))
 			yerlestir(2, Vector2(3.5, 0.5), Vector2(-1.0, 0.0))
@@ -1589,7 +1631,12 @@ func _sahne_kur(sahne: String) -> void:
 				_yakala = func(): return raunt_t > 0.5
 			else:
 				_eg(1).bas["l2"] = true
-				if sahne == "ulti_birikim":
+				if sahne in ["ulti_verme", "ulti_alma", "ulti_aura", "ulti_savurma"]:
+					var asama: String = {"ulti_verme": "verme", "ulti_alma": "aura", "ulti_aura": "aura", "ulti_savurma": "toparlanma"}[sahne]
+					var esik: float = {"ulti_verme": denge.ulti_verme * 0.6, "ulti_alma": denge.ulti_aura_giris * 0.45,
+							"ulti_aura": denge.ulti_aura_suresi * 0.8, "ulti_savurma": denge.ulti_toparlanma * 0.2}[sahne]
+					_yakala = func(): return not ultiler.is_empty() and ultiler[0]["asama"] == asama and ultiler[0]["asama_t"] >= esik
+				elif sahne == "ulti_birikim":
 					_yakala = func(): return not ultiler.is_empty() and ultiler[0]["asama"] == "birikim" and ultiler[0]["asama_t"] > denge.ulti_birikim * 0.85
 				else:
 					var gordu := [false]
@@ -1659,6 +1706,22 @@ func _sahne_kur(sahne: String) -> void:
 						return true
 					return false
 				return _olay_oldu("dalis_inis")
+		"agir_yuk", "agir":
+			yerlestir(0, Vector2(-1.0, 0.0), Vector2(1.0, 0.0))
+			yerlestir(2, Vector2(1.2, 0.0), Vector2(-1.0, 0.0))
+			yerlestir(1, Vector2(-6.0, 0.5), Vector2(0.0, 0.0))
+			yerlestir(3, Vector2(6.0, 3.0), Vector2(0.0, 0.0))
+			_eg(0).tut["b"] = true
+			if sahne == "agir_yuk":
+				_yakala = func(): return sovalyeler[0].durum == "agir_yuk" and sovalyeler[0].agir_yuk > denge.agir_yuk_suresi * 0.7
+			else:
+				var ag := [-1.0]
+				_yakala = func():
+					if _olay_oldu("agir_isabet"):
+						ag[0] = 0.0
+					elif ag[0] >= 0.0:
+						ag[0] += 1.0
+					return ag[0] >= 3.0
 		"dalga":
 			yerlestir(0, Vector2(-3.0, 0.0), Vector2(1.0, 0.0))
 			yerlestir(2, Vector2(0.8, 0.0), Vector2(-1.0, 0.0))

@@ -282,6 +282,8 @@ func _sovalye(oyun, i: int, s, g: BotGirdi, dt: float) -> void:
 		if mes < d.dalis_yaricap * 0.8 and s.z > 0.6 and s.stamina >= d.dalis_stamina:
 			g.bas["b"] = true
 		return
+	if s.durum == "agir_yuk":
+		g.tut["b"] = mes < d.agir_menzili + 2.5      # hedef kacarsa erken birakir
 	var zincir: bool = s.evre == "toparlanma" and s.durum != "tekme" and s.durum != "kaldir" and s.durum != "dalga" and s.kombo_adim < d.kombo_hasar.size()
 	if mes <= d.kombo_menzili - 0.2 and hedef.z <= d.yakin_ust_z:
 		g.cubuk = cubuk_yonu(hp - sp)
@@ -291,7 +293,9 @@ func _sovalye(oyun, i: int, s, g: BotGirdi, dt: float) -> void:
 		if f.length() > 0.05:
 			duvar_m = arena.engele_uzaklik(hp, f.normalized(), hedef.yaricap, d.tekme_itme)
 		var tekme_iyi: bool = korunuyor or duvar_m < d.tekme_itme * 0.8 or (peel and not zincir)
-		if serbest and s.tekme_bekleme <= 0.0 and s.stamina >= d.tekme_stamina and tekme_iyi \
+		if serbest and s.stamina >= d.agir_stamina + 20.0 and ((s.b_tut_t > 0.0 and not s.agir_kilit) or rng.randf() < lerpf(0.4, 1.6, zr) * dt):
+			g.tut["b"] = true                   # arada agir vurus: Kare'yi basili tutar (yuk dolunca kendiliginden vurur)
+		elif serbest and s.tekme_bekleme <= 0.0 and s.stamina >= d.tekme_stamina and tekme_iyi \
 				and rng.randf() < lerpf(4.0, 30.0, zr) * dt:
 			g.bas["ucgen"] = true
 		elif (zincir or s.kombo_pencere > 0.0) and s.kombo_adim == 2 and _dal[i] > 0:
