@@ -90,6 +90,7 @@ func _ready() -> void:
 		var s = load(AYARLAR_SAHNE)
 		if s is PackedScene:
 			_ayar = s.instantiate()
+			_ayar.set("deneysel_acik", true)
 			add_child(_ayar)
 	Input.joy_connection_changed.connect(_kol_degisti)
 	var argv := OS.get_cmdline_user_args()
@@ -463,7 +464,8 @@ func _taraftan_cik() -> void:
 	if donus != "" and ResourceLoader.exists(donus):
 		_sahneye_gec(donus)
 	else:
-		ekran = "oyun"
+		# 13 Aralik (Emre karari): Oyuna Basla, Emirhan'in akisini baslatir (jam sirasi). Oyun listesi (ekran "oyun") menuden acilmaz.
+		Akis.jam_baslat()
 
 func _oyun_kaydir(yon: int) -> void:
 	var i := oyun_sec
