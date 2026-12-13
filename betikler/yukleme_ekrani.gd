@@ -35,6 +35,7 @@ const K := "res://arayuz/yukleme/"
 const OYUNLAR := {
 	"alev_diyari": {
 		"sira": "1. SINAV", "ad": "Alev Diyarı", "sonraki": "res://sahneler/alev_diyari.tscn",
+		"cadi": "Odununuz kutsal... sakın yakmayın. Lav arkanızda.",
 		"vurgu": Color("#ff8a4a"),
 		"paneller": [
 			{"rol": "ŞÖVALYE", "baslik": "Odunu Taşı", "klip": K + "alev_1.ogv",
@@ -52,6 +53,7 @@ const OYUNLAR := {
 	},
 	"golge_mahzeni": {
 		"sira": "2. SINAV", "ad": "Gölge Mahzeni", "sonraki": "res://sahneler/golge_mahzeni.tscn",
+		"cadi": "Karanlıkta golem uyur... ışığınızı ona göstermeyin.",
 		"vurgu": Color("#b98cff"),
 		"paneller": [
 			{"rol": "ŞÖVALYE + RUH", "baslik": "Işıkta Mührü Kır", "klip": K + "mahzen_1.ogv",
@@ -69,6 +71,7 @@ const OYUNLAR := {
 	},
 	"vice_city_tatili": {
 		"sira": "MOLA", "ad": "Vice City Tatili", "sonraki": "res://sahneler/vice_city_tatili.tscn",
+		"cadi": "Bugün sınav yok... eşlerinizi mutlu edin.",
 		"vurgu": Color("#f36a78"),
 		"paneller": [
 			{"rol": "RUH", "baslik": "Altın Topla", "klip": K + "tatil_1.ogv",
@@ -86,6 +89,7 @@ const OYUNLAR := {
 	},
 	"hayat_kosusu": {
 		"sira": "3. SINAV", "ad": "Hayat Koşusu", "sonraki": "res://sahneler/hayat_kosusu.tscn",
+		"cadi": "Ölüler diyarında roller değişti... hayata ilk dönen kazanır.",
 		"vurgu": Color("#7fe0c8"),
 		"oyuncular": ["Mavi Hayalet", "Mavi Kadın", "Kırmızı Hayalet", "Kırmızı Kadın"],
 		"paneller": [
@@ -104,6 +108,7 @@ const OYUNLAR := {
 	},
 	"olum_dansi": {
 		"sira": "4. SINAV", "ad": "Ölüm Dansı", "sonraki": "res://sahneler/olum_dansi.tscn",
+		"cadi": "Müzik benim, adımlar sizin... ritmi kaçırmayın.",
 		"vurgu": Color("#e8c46e"),
 		"paneller": [
 			{"rol": "HERKES", "baslik": "Notaya Bas", "klip": K + "dans_1.ogv",
@@ -121,6 +126,7 @@ const OYUNLAR := {
 	},
 	"son_savas": {
 		"sira": "5. SINAV", "ad": "Son Savaş", "sonraki": "res://sahneler/son_savas.tscn",
+		"cadi": "",  # Son Savas: cadi girisi yok (Ali karari, 13 Aralik)
 		"vurgu": Color("#9fd4ff"),
 		"paneller": [
 			{"rol": "İKSİR (40 SN)", "baslik": "İksir Hazırla", "klip": K + "savas_1.ogv",
@@ -139,6 +145,7 @@ const OYUNLAR := {
 	},
 	"duello": {
 		"sira": "KLASİK MOD", "ad": "Düello", "sonraki": "res://sahneler/duello.tscn",
+		"cadi": "Kılıçlar ve ruhlar... son ayakta kalan kazanır.",
 		"vurgu": Color("#ff6b5a"),
 		"paneller": [
 			{"rol": "ŞÖVALYE", "baslik": "Kılıç Ustası", "klip": K + "duello_1.ogv",
@@ -163,11 +170,15 @@ const OYUNCU_ADI := ["Mavi Şövalye", "Mavi Ruh", "Kırmızı Şövalye", "Kır
 const EGRI := [[0.0, 0.0], [1.1, 0.17], [2.0, 0.21], [3.4, 0.46], [4.3, 0.5], [6.0, 0.77], [7.4, 0.86], [9.0, 1.0]]
 
 @export var oyun := "alev_diyari"
+# Oyun baslamadan cadi girisi (TASLAK). Ses dosyasi varsa calinir: sesler/cadi/<oyun>.wav
+@export var cadi_girisi := true
+const CADI_SES := "res://sesler/cadi/%s.wav"
 
 var zaman := 0.0
 var hazir := [false, false, false, false]
 var _girdiler: Array = []
 var _gecildi := false
+var _otomatik := false
 var _ekran_kipi := false
 var _oynaticilar: Array = []
 
@@ -180,6 +191,9 @@ func _ready() -> void:
 		oyun = _arg(argv, "--oyun")
 	for i in 4:
 		_girdiler.append(Girdi.new(i, i))
+	_otomatik = argv.has("--otomatik")
+	if argv.has("--cadisiz"):
+		cadi_girisi = false
 	_klipleri_kur()
 	var yol := _arg(argv, "--ekran")
 	if yol != "":
@@ -242,6 +256,8 @@ func _process(dt: float) -> void:
 			g.titret(0.3, 0.0, 0.08)
 		if g.yeni_basildi("options"):
 			_gec()
+	if _otomatik and yuklendi():
+		hazir = [true, true, true, true]
 	if yuklendi() and not hazir.has(false):
 		_gec()
 	queue_redraw()
@@ -255,8 +271,22 @@ func _gec() -> void:
 		return
 	_gecildi = true
 	var s: String = veri()["sonraki"]
-	if ResourceLoader.exists(s):
+	if not ResourceLoader.exists(s):
+		return
+	if not cadi_girisi or veri().get("cadi", "") == "":
 		get_tree().change_scene_to_file(s)
+		return
+	# Oyun sahnesini kur ve dondur; cadi ustunde konusup gidince agac devam eder (betikler/cadi_girisi.gd).
+	var agac := get_tree()
+	var oyun_sahnesi: Node = (load(s) as PackedScene).instantiate()
+	agac.paused = true
+	agac.root.add_child(oyun_sahnesi)
+	agac.current_scene = oyun_sahnesi
+	var giris := CadiGirisi.new()
+	giris.metin = veri()["cadi"]
+	giris.ses_yolu = CADI_SES % oyun
+	agac.root.add_child(giris)
+	queue_free()
 
 # ------------------------------------------------------------------ cizim
 
