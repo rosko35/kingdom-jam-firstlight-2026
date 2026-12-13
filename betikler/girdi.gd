@@ -84,7 +84,7 @@ func yeni_basildi(ad: String) -> bool:
 	return _basili.get(ad, false) and not _onceki.get(ad, false)
 
 func titret(zayif: float, guclu: float, sure: float) -> void:
-	if not titresim_acik:
+	if not titresim_acik or not Ayarlar.titresim:
 		return
 	Input.start_joy_vibration(cihaz, zayif, guclu, sure)
 

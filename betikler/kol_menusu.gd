@@ -1,108 +1,72 @@
+class_name KolMenusu
 extends Control
 
-# Kol menusu (YER TUTUCU; 13 Aralik, Emre istegi). Dort ekran: ANA, TARAF SECIMI, OYUN SECIMI, KONTROLLER.
-# Takim sonra degistirecek (lobi / menu Emirhan'in alani); bu yuzden tek dosya, tek Control, _draw ile.
+# Ana menu + taraf secimi + oyun secimi (13 Aralik, Emre istegi; yerlesim yer tutucu, sheet'ler takimin:
+# arayuz/menu/). Tek Control, _draw ile. Ayarlar ayri sahne (sahneler/ayarlar_paneli.tscn).
 # Taraf secimi sonucu KolAyari.ata([c0, c1, c2, c3]) ile yazilir (yuva -> cihaz, -1 = kol yok);
 # butun oyunlar kolu Girdi -> KolAyari uzerinden okur.
 #
+# Disaridan (duraklatma menusu):
+#   KolMenusu.acilis_ekrani = "taraf" / "oyun"  -> sahne o ekranda acilir, degisken bosaltilir.
+#   KolMenusu.donus_sahnesi = "res://..."        -> taraf secimi bitince oyun listesi yerine o sahne acilir.
+#   KolMenusu.son_oyun                           -> menuden en son baslatilan oyunun sahne yolu.
+#
 # Calistirma: Godot --path . res://sahneler/kol_menusu.tscn
-# Ekran goruntusu: ... -- --ekran yol.png --ekran_adi ana|taraf|oyun|kontroller_ps|kontroller_xbox
-#                        [--sahte] [--oyun_no N]
+# Ekran goruntusu: ... -- --ekran yol.png --ekran_adi ana|taraf|oyun|ayar_ses|ayar_goruntu|
+#                        ayar_kontrol_ps|ayar_kontrol_xbox  [--sahte] [--oyun_no N]
 #   --sahte: gercek kol yerine 4 sahte kol (2 PS, 2 Xbox); ekran goruntusu olmadan da calisir,
 #            o zaman klavye (oklar, Enter, Y, Esc) 1. sahte kolu surer (kural denemesi icin).
 
 const Stil = preload("res://betikler/arayuz_stil.gd")
+const Sheet = preload("res://betikler/menu_sheet.gd")
 
 const EN := 1920.0
 const BOY := 1080.0
 const MAVI := Color("#4f8dff")
 const KIRMIZI := Color("#ff4f5e")
 const YESIL := Color("#5ee08a")
+const ALTIN := Color("#e8c46e")
 const ARKA := Color("#0b0810")
-const PS_RENK := {"carpi": Color("#5aa9ff"), "kare": Color("#ff7ac8"), "daire": Color("#ff5a5a"),
-	"ucgen": Color("#5ee08a")}
+const PANEL_ZEMIN := Color(0.085, 0.085, 0.10, 0.90)
 const BASLAMA_SURESI := 1.0
 const ESIK := 0.6            # cubuk: yon sayilma esigi
 const BIRAK := 0.35          # cubuk: yeniden yon icin birakma esigi
+const GECIS_EN_AZ := 0.25    # sahne degistirmeden once en az bekleme (onay dugmesi oyuna sizmasin)
+const GECIS_EN_COK := 1.5    # dugme hic birakilmazsa bu kadar sonra yine gecilir
 
-# 13 Aralik (Emirhan, akis): OYNA = jam versiyonu (Akis: Hayat Kosusu -> Olum Dansi -> Duello -> gizli bolum:
-# Vice City Tatili -> final), TAM VERSIYON = Alev Diyari / Golge Mahzeni tek tek (bitince lobiye doner).
-const ANA_SECENEK := ["OYNA", "TAM VERSIYON", "KONTROLLER"]
+const VIDEO := "res://arayuz/menu/menu_arkaplan_oyundaki_video.ogv"
+const SABIT := "res://arayuz/menu/menu_arkaplan_sabit.png"
+const AYARLAR_SAHNE := "res://sahneler/ayarlar_paneli.tscn"
+const BUTONLAR := ["menu_buton_oyuna_basla", "menu_buton_ayarlar", "menu_buton_cikis"]
+const BUTON_Y := 560.0
+const BUTON_ARA := 132.0
 
-# Oyun secimi (yalniz TAM VERSIYON). "grup" basliklari listede secilemez. "anahtar" = Akis / yukleme ekrani anahtari.
-# Jam versiyonunun oyunlari (Hayat Kosusu, Olum Dansi, Duello, Vice City) buradan secilmez, Akis siraya dizer.
-# Son Savas bilerek listede degil (takim karari bekliyor); eklemek icin bir satir: {"ad": "Son Savas", "anahtar": "son_savas"}.
+# Oyun secimi. "grup" basliklari listede secilemez.
 const OYUNLAR := [
-	{"grup": "TAM VERSIYON"},
-	{"ad": "Alev Diyari", "anahtar": "alev_diyari", "yol": "res://sahneler/alev_diyari.tscn"},
-	{"ad": "Golge Mahzeni", "anahtar": "golge_mahzeni", "yol": "res://sahneler/golge_mahzeni.tscn"},
+	{"grup": "KLASIK MOD"},
+	{"ad": "Hayat Koşusu", "yol": "res://sahneler/hayat_kosusu.tscn"},
+	{"ad": "Ölüm Dansı", "yol": "res://sahneler/olum_dansi.tscn"},
+	{"ad": "Düello", "yol": "res://sahneler/duello.tscn"},
+	{"ad": "Vice City Tatili", "yol": "res://sahneler/vice_city_tatili.tscn"},
+	{"grup": "HIKAYE"},
+	{"ad": "Alev Diyarı", "yol": "res://sahneler/alev_diyari.tscn"},
+	{"ad": "Gölge Mahzeni", "yol": "res://sahneler/golge_mahzeni.tscn"},
+	{"ad": "Son Savaş", "yol": "res://sahneler/son_savas_sesli.tscn"},
 ]
 
-# Kontrol tablolari: CLAUDE.md 2.8, G8, V6, H9, D7, S11, DU5. Yalniz gosterim; tus atamasi degismez.
-# Satir: [tuslar, sovalye, ruh]. Tus adi KolAyari ikon adi; "+" ve "yazi:..." duz yazi olarak cizilir.
-const KONTROLLER := [
-	{"ad": "Hayat Kosusu", "s": "SOVALYE (HAYALET, TUZAKCI)", "r": "RUH (KADIN, KOSUCU)", "satirlar": [
-		[["sol_cubuk"], "Ucus (ic kenardan obur yariya gecer)", "Kosu"],
-		[["carpi"], "En yakin dugmeye bas (rakip kopru, 3 m)", "Ziplama"],
-		[["kare"], "Rakip koprude: ruh hamlesi. Esinin koprusunde: yardim (yakala / kilitle)",
-			"Atilma (yerde kenarda durur)"],
-		[["options"], "Duraklat", "Duraklat"],
-	]},
-	{"ad": "Olum Dansi", "s": "SOVALYE", "r": "RUH", "satirlar": [
-		[["carpi", "kare", "daire"], "Notaya bas (1. asamadan)", "Notaya bas"],
-		[["ucgen"], "Notaya bas (2. asamadan)", "Notaya bas"],
-		[["yazi:Iki komsu tus"], "Kombo (3. asama)", "Kombo"],
-		[["yazi:Basili tutma"], "Tutma notasi", "Tutma notasi"],
-		[["options"], "Duraklat", "Duraklat"],
-	]},
-	{"ad": "Duello", "s": "SOVALYE", "r": "RUH", "satirlar": [
-		[["sol_cubuk"], "Kosu", "Ucus"],
-		[["kare"], "Kombo (3 vurus); basili tut: agir vurus; havada dalis; dash sonrasi dash vurusu",
-			"Alev topu"],
-		[["carpi"], "Ziplama", "Isinlanma"],
-		[["daire"], "Dash", "Heal (kendine)"],
-		[["ucgen"], "Tekme; 2 vurustan sonra havaya kaldiran tekme", "Heal (esine, 8 m)"],
-		[["l2"], "Bond Ulti (bar dolunca)", "Bond Ulti (bar dolunca)"],
-		[["r1"], "Blok / parry", "-"],
-		[["l1"], "Kilic dalgasi", "-"],
-		[["options"], "Duraklat", "Duraklat"],
-	]},
-	{"ad": "Vice City Tatili", "s": "SOVALYE", "r": "RUH", "satirlar": [
-		[["sol_cubuk"], "Yuru", "Uc (altina dokununca alir)"],
-		[["carpi"], "Tezgah onunde: satin al. Hediye eldeyken esinin yaninda: ver", "-"],
-		[["options"], "Duraklat", "Duraklat"],
-	]},
-	{"ad": "Alev Diyari", "s": "SOVALYE", "r": "RUH", "satirlar": [
-		[["sol_cubuk"], "Kosu", "Ucus"],
-		[["carpi"], "Sicrama", "Sondurme / odunu kurtarma"],
-		[["kare"], "Atilma", "Ruh ruzgari"],
-		[["options"], "Duraklat", "Duraklat"],
-	]},
-	{"ad": "Golge Mahzeni", "s": "SOVALYE", "r": "RUH", "satirlar": [
-		[["sol_cubuk"], "Kosu", "Ucus"],
-		[["carpi"], "Kilic (isiktaki kendi muhru)", "Sahte kivilcim (rakip odada)"],
-		[["kare"], "Kalkan darbesi", "-"],
-		[["r2"], "-", "Isigi buyut (basili)"],
-		[["options"], "Duraklat", "Duraklat"],
-	]},
-	{"ad": "Son Savas", "s": "SOVALYE", "r": "RUH", "satirlar": [
-		[["sol_cubuk"], "Iksir: - (sunak basinda). Duello: kosu", "Ucus"],
-		[["carpi"], "Iksir: muhurle (ritim). Duello: kilic (kisa: hafif; basili tut: yuklu agir vurus)",
-			"Iksir: ot al / kendi sunagina birak. Duello: arena nesnesini tetikle"],
-		[["kare"], "Duello: parry", "Duello: secili iksiri kullan"],
-		[["r2"], "Duello: atilma", "Duello: iksir sec"],
-		[["kare", "+", "carpi"], "Duello: bag hamlesi (gosterge dolu, ruh 3 m icinde)", "-"],
-		[["options"], "Duraklat", "Duraklat"],
-	]},
-]
+static var acilis_ekrani := ""       # "taraf" / "oyun": sahne o ekranda acilir, sonra bosaltilir
+static var son_oyun := ""            # menuden en son baslatilan oyunun sahne yolu
+static var donus_sahnesi := ""       # doluysa taraf secimi bitince bu sahne acilir, sonra bosaltilir
 
 var ekran := "ana"
 var ana_sec := 0
-var mod := "jam"                 # "jam" (OYNA) ya da "tam" (TAM VERSIYON); taraf secimi sonrasi ne olacagini belirler
 var oyun_sec := 1                # OYUNLAR dizini (grup olmayan)
-var kont_sekme := 0              # 0 PlayStation, 1 Xbox
-var kont_oyun := 0
 var uyari := ""                  # oyun seciminde kisa hata yazisi
+
+# Ana menu butonlari (sheet animasyonu)
+var _b_durum := ["parilti_giris", "normal", "normal"]
+var _b_t := [0.0, 0.0, 0.0]
+var _ana_kilit := false          # basilma animasyonu surerken girdi alinmaz
 
 # Taraf secimi
 var kollar: Array = []           # bagli cihaz numaralari
@@ -110,6 +74,9 @@ var konum := {}                  # cihaz -> yuva (0..3) ya da -1 (ortada)
 var hazir := {}                  # cihaz -> bool
 var sayac := 0.0                 # herkes hazir olali gecen sure
 
+var _ayar: Control = null        # ayarlar paneli (ayri sahne)
+var _gecis := ""                 # acilacak sahne (onay dugmesi birakilinca)
+var _gecis_t := 0.0
 var _sahte := false
 var _sahte_tip := {}             # sahte cihaz -> "ps" / "xbox"
 var _ekran_kipi := false
@@ -118,18 +85,57 @@ var _t := 0.0
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	set_process(true)
+	_arka_plan_kur()
+	if ResourceLoader.exists(AYARLAR_SAHNE):
+		var s = load(AYARLAR_SAHNE)
+		if s is PackedScene:
+			_ayar = s.instantiate()
+			add_child(_ayar)
 	Input.joy_connection_changed.connect(_kol_degisti)
 	var argv := OS.get_cmdline_user_args()
 	_sahte = argv.has("--sahte")
 	if _sahte:
 		_sahte_tip = {0: "ps", 1: "xbox", 2: "ps", 3: "xbox"}
 	_kollari_yenile()
+	var ilk := acilis_ekrani
+	acilis_ekrani = ""
+	if ilk == "taraf":
+		_taraf_ac()
+	elif ilk == "oyun":
+		ekran = "oyun"
 	var yol := _arg(argv, "--ekran")
 	if yol != "":
 		_ekran_kipi = true
 		_ekran_hazirla(_arg(argv, "--ekran_adi"), _arg(argv, "--oyun_no"))
 		_ekran_al(yol)
+
+# Arka plan: sabit PNG + ustunde dongulu video (video yuklenemezse PNG kalir). Ikisi de bu Control'un
+# cizdiklerinin ARKASINDA (show_behind_parent).
+func _arka_plan_kur() -> void:
+	if ResourceLoader.exists(SABIT):
+		var d = load(SABIT)
+		if d is Texture2D:
+			var r := TextureRect.new()
+			r.texture = d
+			r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			r.stretch_mode = TextureRect.STRETCH_SCALE
+			r.size = Vector2(EN, BOY)
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			r.show_behind_parent = true
+			add_child(r)
+	if ResourceLoader.exists(VIDEO):
+		var a = load(VIDEO)
+		if a is VideoStream:
+			var v := VideoStreamPlayer.new()
+			v.stream = a
+			v.loop = true
+			v.expand = true
+			v.volume_db = -80.0
+			v.size = Vector2(EN, BOY)
+			v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			v.show_behind_parent = true
+			add_child(v)
+			v.play()
 
 func _arg(argv: PackedStringArray, ad: String) -> String:
 	var i := argv.find(ad)
@@ -148,19 +154,22 @@ func _ekran_hazirla(ad: String, oyun_no: String) -> void:
 			ekran = "oyun"
 			if _sahte:
 				KolAyari.ata([0, 3, -1, 1])
-		"kontroller_ps":
-			ekran = "kontroller"
-			kont_sekme = 0
-		"kontroller_xbox":
-			ekran = "kontroller"
-			kont_sekme = 1
+		"ayar_ses", "ayar_goruntu", "ayar_kontrol_ps", "ayar_kontrol_xbox":
+			ekran = "ana"
+			_b_durum = ["normal", "parilti_dongu", "normal"]
+			ana_sec = 1
+			if _ayar != null:
+				_ayar.call("ac")
+				_ayar.set("sekme", 0 if ad == "ayar_ses" else (1 if ad == "ayar_goruntu" else 2))
+				_ayar.set("kol_tipi", 1 if ad == "ayar_kontrol_xbox" else 0)
+				if oyun_no != "":
+					_ayar.set("oyun", int(oyun_no))
 		_:
 			ekran = "ana"
-	if oyun_no != "":
-		kont_oyun = clampi(int(oyun_no), 0, KONTROLLER.size() - 1)
+			_b_durum = ["parilti_dongu", "normal", "normal"]
 
 func _ekran_al(yol: String) -> void:
-	for i in 8:
+	for i in 40:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var doku := get_viewport().get_texture()
@@ -168,6 +177,9 @@ func _ekran_al(yol: String) -> void:
 	if img != null:
 		img.save_png(yol)
 	get_tree().quit()
+
+func _ayar_acik() -> bool:
+	return _ayar != null and _ayar.visible
 
 # ---------------------------------------------------------------- kollar
 
@@ -211,9 +223,32 @@ func _yuva_sahibi(y: int) -> int:
 
 # ---------------------------------------------------------------- girdi
 
+func _onay_basili() -> bool:
+	if Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER):
+		return true
+	for c in Input.get_connected_joypads():
+		if Input.is_joy_button_pressed(c, JOY_BUTTON_A):
+			return true
+	return false
+
+func _sahneye_gec(yol: String) -> void:
+	_gecis = yol
+	_gecis_t = 0.0
+
 func _process(dt: float) -> void:
 	_t += dt
+	# Sahne gecisi: onay dugmesi birakilana kadar bekle (basis oyuna sizmasin).
+	if _gecis != "":
+		_gecis_t += dt
+		if (_gecis_t >= GECIS_EN_AZ and not _onay_basili()) or _gecis_t >= GECIS_EN_COK:
+			var yol := _gecis
+			_gecis = ""
+			set_process(false)
+			get_tree().change_scene_to_file(yol)
+		return
+	_butonlari_ilerlet(dt)
 	if not _ekran_kipi and not _sahte:
+		var engel := _ayar_acik()
 		for c in Input.get_connected_joypads():
 			var v := Vector2(Input.get_joy_axis(c, JOY_AXIS_LEFT_X), Input.get_joy_axis(c, JOY_AXIS_LEFT_Y))
 			var eski: Vector2i = _cubuk.get(c, Vector2i.ZERO)
@@ -226,12 +261,14 @@ func _process(dt: float) -> void:
 				yeni.x = int(signf(v.x))
 			if absf(v.y) > ESIK and absf(v.y) > absf(v.x):
 				yeni.y = int(signf(v.y))
+			_cubuk[c] = yeni
+			if engel:
+				continue
 			if yeni.x != 0 and yeni.x != eski.x:
 				_komut(c, "sag" if yeni.x > 0 else "sol")
 			if yeni.y != 0 and yeni.y != eski.y:
 				_komut(c, "asagi" if yeni.y > 0 else "yukari")
-			_cubuk[c] = yeni
-	if ekran == "taraf" and not _ekran_kipi:
+	if ekran == "taraf" and not _ekran_kipi and _gecis == "":
 		var yuvada := 0
 		var hepsi := true
 		for c in kollar:
@@ -248,7 +285,7 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 func _input(olay: InputEvent) -> void:
-	if _ekran_kipi:
+	if _ekran_kipi or _gecis != "" or _ayar_acik():
 		return
 	if olay is InputEventJoypadButton and olay.pressed:
 		if _sahte:
@@ -262,8 +299,6 @@ func _input(olay: InputEvent) -> void:
 			JOY_BUTTON_DPAD_RIGHT: k = "sag"
 			JOY_BUTTON_DPAD_UP: k = "yukari"
 			JOY_BUTTON_DPAD_DOWN: k = "asagi"
-			JOY_BUTTON_LEFT_SHOULDER: k = "l1"
-			JOY_BUTTON_RIGHT_SHOULDER: k = "r1"
 		if k != "":
 			_komut(olay.device, k)
 	elif olay is InputEventKey and olay.pressed and not olay.echo:
@@ -275,29 +310,26 @@ func _input(olay: InputEvent) -> void:
 			KEY_DOWN: k = "asagi"
 			KEY_ENTER, KEY_KP_ENTER: k = "onay"
 			KEY_ESCAPE: k = "geri"
-			KEY_Q: k = "l1"
-			KEY_E: k = "r1"
 			KEY_Y: k = "ust"
 		if k != "":
 			_komut(-1, k)
 
 # c: cihaz numarasi; -1 = klavye
 func _komut(c: int, k: String) -> void:
+	if _gecis != "" or _ayar_acik():
+		return
 	uyari = ""
 	match ekran:
 		"ana":
+			if _ana_kilit:
+				return
 			match k:
-				"yukari": ana_sec = posmod(ana_sec - 1, ANA_SECENEK.size())
-				"asagi": ana_sec = posmod(ana_sec + 1, ANA_SECENEK.size())
+				"yukari": _ana_sec_degis(posmod(ana_sec - 1, BUTONLAR.size()))
+				"asagi": _ana_sec_degis(posmod(ana_sec + 1, BUTONLAR.size()))
 				"onay":
-					if ana_sec == 0:
-						mod = "jam"
-						_taraf_ac()
-					elif ana_sec == 1:
-						mod = "tam"
-						_taraf_ac()
-					else:
-						ekran = "kontroller"
+					_b_durum[ana_sec] = "basilma"
+					_b_t[ana_sec] = 0.0
+					_ana_kilit = true
 		"taraf":
 			_taraf_komut(c, k)
 		"oyun":
@@ -306,14 +338,47 @@ func _komut(c: int, k: String) -> void:
 				"asagi": _oyun_kaydir(1)
 				"geri": _taraf_ac()
 				"onay": _oyun_baslat()
-		"kontroller":
-			match k:
-				"sol", "l1": kont_sekme = 0
-				"sag", "r1": kont_sekme = 1
-				"yukari": kont_oyun = posmod(kont_oyun - 1, KONTROLLER.size())
-				"asagi": kont_oyun = posmod(kont_oyun + 1, KONTROLLER.size())
-				"geri": ekran = "ana"
 	queue_redraw()
+
+# ---------------------------------------------------------------- ana menu butonlari
+
+func _ana_sec_degis(yeni: int) -> void:
+	if yeni == ana_sec:
+		return
+	_b_durum[ana_sec] = "parilti_cikis"
+	_b_t[ana_sec] = 0.0
+	ana_sec = yeni
+	_b_durum[ana_sec] = "parilti_giris"
+	_b_t[ana_sec] = 0.0
+
+func _butonlari_ilerlet(dt: float) -> void:
+	for i in BUTONLAR.size():
+		var d: String = _b_durum[i]
+		if d == "normal":
+			continue
+		_b_t[i] = float(_b_t[i]) + dt
+		if d == "parilti_dongu" or float(_b_t[i]) < Sheet.sure(BUTONLAR[i], d):
+			continue
+		_b_t[i] = 0.0
+		match d:
+			"parilti_giris":
+				_b_durum[i] = "parilti_dongu"
+			"parilti_cikis":
+				_b_durum[i] = "normal"
+			"basilma":
+				_b_durum[i] = "parilti_dongu"
+				_ana_kilit = false
+				_ana_eylem(i)
+
+func _ana_eylem(i: int) -> void:
+	match i:
+		0: _taraf_ac()
+		1:
+			if _ayar != null:
+				_ayar.call("ac")
+		2: get_tree().quit()
+
+# ---------------------------------------------------------------- taraf secimi
 
 func _taraf_ac() -> void:
 	ekran = "taraf"
@@ -333,7 +398,7 @@ func _taraf_komut(c: int, k: String) -> void:
 		elif kollar.is_empty():
 			if k == "onay":
 				KolAyari.sifirla()
-				_taraf_sonrasi()
+				_taraftan_cik()
 			return
 		else:
 			return
@@ -389,17 +454,16 @@ func _taraf_bitir() -> void:
 	sayac = 0.0
 	for c in kollar:
 		hazir[c] = false
-	_taraf_sonrasi()
+	_taraftan_cik()
 
-# Taraf secimi bitti: jam modunda dogrudan Akis'e (oyun sirasi), tam versiyonda oyun listesine.
-func _taraf_sonrasi() -> void:
-	if mod == "jam":
-		var akis := get_node_or_null("/root/Akis")
-		if akis != null:
-			akis.jam_baslat()
-			return
-		uyari = "Akis bulunamadi (autoload kapali)"
-	ekran = "oyun"
+# Taraf secimi bitti: oyundan gelindiyse (donus_sahnesi) o oyuna, degilse oyun listesine.
+func _taraftan_cik() -> void:
+	var donus := donus_sahnesi
+	donus_sahnesi = ""
+	if donus != "" and ResourceLoader.exists(donus):
+		_sahneye_gec(donus)
+	else:
+		ekran = "oyun"
 
 func _oyun_kaydir(yon: int) -> void:
 	var i := oyun_sec
@@ -414,11 +478,8 @@ func _oyun_baslat() -> void:
 	if not ResourceLoader.exists(yol):
 		uyari = "Sahne bulunamadi: " + yol
 		return
-	var akis := get_node_or_null("/root/Akis")
-	if akis != null:
-		akis.tek_oyun(OYUNLAR[oyun_sec]["anahtar"])      # yukleme ekrani + cadi girisi, bitince lobi
-	else:
-		get_tree().change_scene_to_file(yol)
+	son_oyun = yol
+	_sahneye_gec(yol)
 
 # ---------------------------------------------------------------- cizim yardimcilari
 
@@ -432,54 +493,57 @@ func _yaz(metin: String, yer: Vector2, boy: int, renk: Color) -> float:
 func _yaz_orta(metin: String, x: float, y: float, boy: int, renk: Color) -> void:
 	_yaz(metin, Vector2(roundf(x - _en(metin, boy) * 0.5), y), boy, renk)
 
-func _tus_renk(tip: String, ad: String) -> Color:
-	if tip == "xbox":
-		return KolAyari.XBOX_RENK.get(ad, Color.WHITE)
-	return PS_RENK.get(ad, Color.WHITE)
+func _gotik(metin: String, yer: Vector2, boy: int, renk: Color) -> void:
+	draw_string(Stil.gotik_yazi(), yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, renk)
 
 func _ikon(tip: String, ad: String, merkez: Vector2, boy: float) -> void:
 	var doku := KolAyari.ikon_tip(tip, ad)
-	var renk := _tus_renk(tip, ad)
+	var renk: Color = KolAyari.XBOX_RENK.get(ad, Color.WHITE) if tip == "xbox" else Color("#5aa9ff")
 	if doku != null:
 		draw_texture_rect(doku, Rect2(merkez - Vector2(boy, boy) * 0.5, Vector2(boy, boy)), false, renk)
 	else:
 		_yaz_orta(KolAyari.tus_yazisi_tip(tip, ad), merkez.x, merkez.y + 6.0, 16, renk)
 
-func _zemin() -> void:
-	draw_rect(Rect2(0, 0, EN, BOY), ARKA)
-	draw_rect(Rect2(0, 0, EN, 150), Color(0.10, 0.06, 0.12, 0.55))
-	draw_rect(Rect2(0, BOY - 96, EN, 96), Color(0.10, 0.06, 0.12, 0.55))
+# Altin cerceveli koyu kutu (ayarlar paneliyle ayni dil).
+func _kutu(r: Rect2, renk: Color, zemin := PANEL_ZEMIN) -> void:
+	draw_rect(r, zemin)
+	draw_rect(r, renk, false, 2.0)
+	draw_rect(r.grow(-6.0), Color(renk, renk.a * 0.35), false, 1.0)
 
 func _baslik(metin: String) -> void:
-	Stil.gotik_orta(self, metin, EN * 0.5, 100.0, Stil.ALTIN, 72)
-	Stil.susleme(self, EN * 0.5, 136.0, Color(Stil.ALTIN, 0.6), 8, 16)
+	Stil.gotik_orta(self, metin, EN * 0.5, 100.0, ALTIN, 72)
+	Stil.susleme(self, EN * 0.5, 136.0, Color(ALTIN, 0.6), 8, 16)
 
 func _alt_ipucu(metin: String) -> void:
-	_yaz_orta(metin, EN * 0.5, BOY - 40.0, 22, Stil.SOLUK.lerp(Stil.KEMIK, 0.5))
+	_yaz_orta(metin, EN * 0.5, BOY - 40.0, 22, Stil.SOLUK.lerp(Stil.KEMIK, 0.6))
 
 func _draw() -> void:
-	_zemin()
+	if ekran != "ana":
+		draw_rect(Rect2(0, 0, EN, BOY), Color(0.02, 0.015, 0.03, 0.72))
 	match ekran:
 		"ana": _ciz_ana()
 		"taraf": _ciz_taraf()
 		"oyun": _ciz_oyun()
-		"kontroller": _ciz_kontroller()
+	if _gecis != "":
+		draw_rect(Rect2(0, 0, EN, BOY), Color(0, 0, 0, clampf(_gecis_t / GECIS_EN_AZ, 0.0, 1.0) * 0.85))
 
 # ---------------------------------------------------------------- ANA
 
 func _ciz_ana() -> void:
-	_baslik("Ana Menu")
-	for i in ANA_SECENEK.size():
-		var r := Rect2(EN * 0.5 - 300.0, 400.0 + i * 150.0, 600.0, 110.0)
-		var secili := i == ana_sec
-		var renk := Stil.ALTIN if secili else Stil.SOLUK
-		Stil.panel(self, r, renk, 18)
-		_yaz_orta(ANA_SECENEK[i], r.get_center().x, r.get_center().y + 14.0, 40,
-				Stil.KEMIK if secili else Stil.SOLUK)
-		if secili:
-			_yaz("►", Vector2(r.position.x + 40.0, r.get_center().y + 12.0), 32, Stil.ALTIN)
-	_yaz_orta("yer tutucu menu", EN * 0.5, 900.0, 18, Color(Stil.SOLUK, 0.7))
-	_alt_ipucu("Sol cubuk / D-pad: gezin     Alt dugme (X / A): sec     Klavye: oklar + Enter")
+	draw_rect(Rect2(0, 0, EN, BOY), Color(0.02, 0.015, 0.03, 0.25))
+	var ab := Sheet.boyut("oyun_adi")
+	Sheet.ciz(self, "oyun_adi", Sheet.kare("oyun_adi", "nabiz", _t), Vector2(roundf((EN - ab.x) * 0.5), 330.0))
+	var bb := Sheet.boyut(BUTONLAR[0])
+	for i in BUTONLAR.size():
+		var ad: String = BUTONLAR[i]
+		var d: String = _b_durum[i]
+		var k := Sheet.kare(ad, d, float(_b_t[i]), d == "parilti_dongu")
+		Sheet.ciz(self, ad, k, Vector2(roundf((EN - bb.x) * 0.5), BUTON_Y + i * BUTON_ARA))
+	var lb := Sheet.boyut("first_light_logo")
+	Sheet.ciz(self, "first_light_logo", Sheet.kare("first_light_logo", "titreme", _t),
+			Vector2(EN - lb.x - 36.0, BOY - lb.y - 24.0))
+	_yaz("Sol cubuk / D-pad: gezin    Alt dugme (X / A): sec", Vector2(40.0, BOY - 36.0), 18,
+			Color(Stil.KEMIK, 0.6))
 
 # ---------------------------------------------------------------- TARAF
 
@@ -497,23 +561,23 @@ func _yuva_kutu(y: int) -> Rect2:
 	return Rect2(sx, SUTUN_Y + (y % 2) * (YUVA_BOY + YUVA_ARA), SUTUN_EN, YUVA_BOY)
 
 func _ciz_taraf() -> void:
-	_baslik("Taraf Secimi")
+	_baslik("Taraf Seçimi")
 	Stil.gotik_orta(self, "MAVI TAKIM", _sutun_x(0) + SUTUN_EN * 0.5, SUTUN_Y - 22.0, MAVI, 40, 6)
 	Stil.gotik_orta(self, "KIRMIZI TAKIM", _sutun_x(2) + SUTUN_EN * 0.5, SUTUN_Y - 22.0, KIRMIZI, 40, 6)
-	_yaz_orta("BAGLI KOLLAR", _sutun_x(1) + SUTUN_EN * 0.5, SUTUN_Y - 26.0, 26, Stil.KEMIK)
+	Stil.gotik_orta(self, "Bağlı Kollar", _sutun_x(1) + SUTUN_EN * 0.5, SUTUN_Y - 22.0, ALTIN, 34, 6)
 	for y in 4:
 		var r := _yuva_kutu(y)
 		var renk := MAVI if y < 2 else KIRMIZI
 		var c := _yuva_sahibi(y)
-		Stil.panel(self, r, renk if c != -1 else Color(renk, 0.5), 18)
-		_yaz("SOVALYE" if y % 2 == 0 else "RUH", r.position + Vector2(28.0, 48.0), 28, renk)
+		_kutu(r, renk if c != -1 else Color(renk, 0.55))
+		_gotik("Şövalye" if y % 2 == 0 else "Ruh", r.position + Vector2(28.0, 52.0), 34, renk)
 		if c == -1:
-			_yaz_orta("- bos -", r.get_center().x, r.get_center().y + 30.0, 24, Color(Stil.SOLUK, 0.8))
+			_yaz_orta("- bos -", r.get_center().x, r.get_center().y + 30.0, 24, Color(Stil.SOLUK, 0.9))
 		else:
 			_ciz_kart(c, Vector2(r.get_center().x - KART.x * 0.5, r.position.y + 96.0), y)
 	# Orta sutun
 	var orta := Rect2(_sutun_x(1), SUTUN_Y, SUTUN_EN, YUVA_BOY * 2.0 + YUVA_ARA)
-	Stil.panel(self, orta, Stil.SOLUK, 18, Stil.ZEMIN, false)
+	_kutu(orta, Color(ALTIN, 0.7))
 	var bekleyen: Array = []
 	for c in kollar:
 		if int(konum.get(c, -1)) == -1:
@@ -547,12 +611,12 @@ func _ciz_taraf() -> void:
 				EN * 0.5, dy, 26, Stil.KEMIK)
 	elif not kollar.is_empty():
 		_yaz_orta("Sol / sag ile bir takima gec", EN * 0.5, dy, 26, Stil.KEMIK)
-	var ir := Stil.SOLUK.lerp(Stil.KEMIK, 0.55)
+	var ir := Stil.SOLUK.lerp(Stil.KEMIK, 0.7)
 	_yaz_orta("Sol / sag: takima gec, geri don      Yukari / asagi: rol degistir (SOVALYE / RUH)",
 			EN * 0.5, 900.0, 22, ir)
 	_yaz_orta("Alt dugme (X / A): HAZIR      PS / Xbox yanlissa: ust dugme (Ucgen / Y)      Sag dugme (Daire / B): ana menu",
 			EN * 0.5, 936.0, 22, ir)
-	_alt_ipucu("Dort kol sart degil: takima giren kollar hazir olunca oyun secimine gecilir")
+	_alt_ipucu("Dort kol sart degil: takima giren kollar hazir olunca devam edilir")
 
 # Kol karti: tip ikonu (alt dugme), "KOL N", tip etiketi, durum. y = yuva (-1 ortada).
 func _ciz_kart(c: int, yer: Vector2, y: int, boy := 96.0) -> void:
@@ -562,7 +626,7 @@ func _ciz_kart(c: int, yer: Vector2, y: int, boy := 96.0) -> void:
 	if y >= 0:
 		kenar = YESIL if h else (MAVI if y < 2 else KIRMIZI)
 	var r := Rect2(yer, Vector2(KART.x, boy))
-	Stil.ince_kutu(self, r, kenar, Color(0.07, 0.055, 0.09, 0.95))
+	Stil.ince_kutu(self, r, kenar, Color(0.13, 0.135, 0.15, 0.97))
 	var my := r.get_center().y
 	var ib := minf(56.0, boy - 16.0)
 	_ikon(tip, "carpi", Vector2(r.position.x + 48.0, my), ib)
@@ -583,25 +647,27 @@ func _ciz_kart(c: int, yer: Vector2, y: int, boy := 96.0) -> void:
 # ---------------------------------------------------------------- OYUN SECIMI
 
 func _ciz_oyun() -> void:
-	_baslik("Oyun Secimi")
+	_baslik("Oyun Seçimi")
 	var kutu := Rect2(EN * 0.5 - 400.0, 190.0, 800.0, 600.0)
-	Stil.panel(self, kutu, Stil.SOLUK, 18)
+	_kutu(kutu, ALTIN)
 	var y := kutu.position.y + 62.0
 	for i in OYUNLAR.size():
 		var o: Dictionary = OYUNLAR[i]
 		if o.has("grup"):
 			if i > 0:
 				y += 14.0
-			_yaz(o["grup"], Vector2(kutu.position.x + 50.0, y), 24, Stil.ALTIN)
+			_yaz(o["grup"], Vector2(kutu.position.x + 50.0, y), 24, ALTIN)
 			draw_line(Vector2(kutu.position.x + 50.0 + _en(o["grup"], 24) + 16.0, y - 8.0),
-					Vector2(kutu.end.x - 50.0, y - 8.0), Color(Stil.ALTIN, 0.4), 2.0)
+					Vector2(kutu.end.x - 50.0, y - 8.0), Color(ALTIN, 0.4), 2.0)
 			y += 58.0
 			continue
 		var secili := i == oyun_sec
 		if secili:
-			draw_rect(Rect2(kutu.position.x + 40.0, y - 38.0, kutu.size.x - 80.0, 54.0), Color(Stil.ALTIN, 0.14))
-			_yaz("►", Vector2(kutu.position.x + 60.0, y), 30, Stil.ALTIN)
-		_yaz(o["ad"], Vector2(kutu.position.x + 110.0, y), 34, Stil.KEMIK if secili else Stil.SOLUK.lerp(Stil.KEMIK, 0.35))
+			draw_rect(Rect2(kutu.position.x + 40.0, y - 40.0, kutu.size.x - 80.0, 56.0), Color(ALTIN, 0.16))
+			draw_rect(Rect2(kutu.position.x + 40.0, y - 40.0, kutu.size.x - 80.0, 56.0), Color(ALTIN, 0.7), false, 1.0)
+			_yaz("►", Vector2(kutu.position.x + 60.0, y - 2.0), 30, ALTIN)
+		_gotik(o["ad"], Vector2(kutu.position.x + 110.0, y), 40,
+				Color.WHITE if secili else Stil.SOLUK.lerp(Stil.KEMIK, 0.5))
 		y += 62.0
 	# Kol atamasi ozeti
 	var oy := 850.0
@@ -611,89 +677,14 @@ func _ciz_oyun() -> void:
 			var renk := MAVI if yv < 2 else KIRMIZI
 			var x := 130.0 + yv * 420.0
 			var r := Rect2(x, oy - 34.0, 400.0, 84.0)
-			Stil.ince_kutu(self, r, Color(renk, 0.8))
+			Stil.ince_kutu(self, r, Color(renk, 0.8), PANEL_ZEMIN)
 			_yaz(KolAyari.YUVA_ADI[yv], Vector2(x + 16.0, oy - 4.0), 20, renk)
 			if c < 0:
 				_yaz("kol yok", Vector2(x + 16.0, oy + 32.0), 22, Stil.SOLUK)
 			else:
 				_yaz("KOL %d  %s" % [c + 1, "PS" if _tip(c) == "ps" else "XBOX"], Vector2(x + 16.0, oy + 32.0), 22, Stil.KEMIK)
 	else:
-		_yaz_orta("Taraf secimi yapilmadi: yuva N = kol N (varsayilan)", EN * 0.5, oy + 10.0, 22, Stil.SOLUK.lerp(Stil.KEMIK, 0.5))
+		_yaz_orta("Taraf secimi yapilmadi: yuva N = kol N (varsayilan)", EN * 0.5, oy + 10.0, 22, Stil.SOLUK.lerp(Stil.KEMIK, 0.6))
 	if uyari != "":
 		_yaz_orta(uyari, EN * 0.5, 815.0, 22, KIRMIZI)
 	_alt_ipucu("Yukari / asagi: sec     Alt dugme (X / A): basla     Sag dugme (Daire / B): taraf secimine don")
-
-# ---------------------------------------------------------------- KONTROLLER
-
-func _ciz_kontroller() -> void:
-	_baslik("Kontroller")
-	var tip := "ps" if kont_sekme == 0 else "xbox"
-	# Sekmeler
-	var adlar := ["PLAYSTATION", "XBOX"]
-	for i in 2:
-		var r := Rect2(EN * 0.5 - 330.0 + i * 340.0, 168.0, 320.0, 56.0)
-		var secili := i == kont_sekme
-		Stil.ince_kutu(self, r, Stil.ALTIN if secili else Color(Stil.SOLUK, 0.7),
-				Color(Stil.ALTIN, 0.16) if secili else Stil.ZEMIN)
-		_yaz_orta(adlar[i], r.get_center().x, r.get_center().y + 10.0, 28, Stil.KEMIK if secili else Stil.SOLUK)
-	_ikon(tip, "l1", Vector2(EN * 0.5 - 380.0, 196.0), 52.0)
-	_ikon(tip, "r1", Vector2(EN * 0.5 + 380.0, 196.0), 52.0)
-	# Oyun listesi
-	var liste := Rect2(70.0, 260.0, 400.0, 700.0)
-	Stil.panel(self, liste, Stil.SOLUK, 18, Stil.ZEMIN, false)
-	for i in KONTROLLER.size():
-		var y := liste.position.y + 70.0 + i * 78.0
-		var secili := i == kont_oyun
-		if secili:
-			draw_rect(Rect2(liste.position.x + 16.0, y - 36.0, liste.size.x - 32.0, 52.0), Color(Stil.ALTIN, 0.14))
-			_yaz("►", Vector2(liste.position.x + 26.0, y), 26, Stil.ALTIN)
-		_yaz(KONTROLLER[i]["ad"], Vector2(liste.position.x + 66.0, y), 28,
-				Stil.KEMIK if secili else Stil.SOLUK.lerp(Stil.KEMIK, 0.35))
-	# Tablo
-	var k: Dictionary = KONTROLLER[kont_oyun]
-	var tablo := Rect2(510.0, 260.0, 1340.0, 700.0)
-	Stil.panel(self, tablo, Stil.ALTIN, 18)
-	var tus_en := 230.0
-	var hucre_en := (tablo.size.x - tus_en - 60.0) * 0.5
-	var x0 := tablo.position.x + 30.0
-	var xs := x0 + tus_en
-	var xr := xs + hucre_en
-	var by := tablo.position.y + 52.0
-	_yaz("TUS", Vector2(x0 + 10.0, by), 22, Stil.ALTIN)
-	_yaz(k["s"], Vector2(xs, by), 22, Stil.ALTIN)
-	_yaz(k["r"], Vector2(xr, by), 22, Stil.ALTIN)
-	draw_line(Vector2(x0, by + 16.0), Vector2(tablo.end.x - 30.0, by + 16.0), Color(Stil.ALTIN, 0.5), 2.0)
-	var satirlar: Array = k["satirlar"]
-	var ust := by + 22.0
-	var sb := minf(104.0, (tablo.end.y - 18.0 - ust) / satirlar.size())
-	var f := Stil.mono()
-	for i in satirlar.size():
-		var s: Array = satirlar[i]
-		var sy := ust + i * sb
-		if i % 2 == 1:
-			draw_rect(Rect2(x0, sy, tablo.size.x - 60.0, sb), Color(1, 1, 1, 0.035))
-		var my := sy + sb * 0.5
-		# tus sutunu
-		var x := x0 + 34.0
-		for ad in s[0]:
-			var a: String = ad
-			if a.begins_with("yazi:"):
-				_yaz(a.substr(5), Vector2(x0 + 10.0, my + 7.0), 19, Stil.KEMIK)
-			elif a == "+":
-				_yaz("+", Vector2(x - 12.0, my + 8.0), 24, Stil.KEMIK)
-				x += 22.0
-			else:
-				_ikon(tip, a, Vector2(x, my), 52.0)
-				x += 60.0
-		if s[0].size() == 1 and not String(s[0][0]).begins_with("yazi:"):
-			_yaz(KolAyari.tus_yazisi_tip(tip, s[0][0]), Vector2(x0 + 74.0, my + 7.0), 19, Stil.SOLUK.lerp(Stil.KEMIK, 0.6))
-		# metin sutunlari
-		for j in 2:
-			var metin: String = s[1 + j]
-			var cx := xs if j == 0 else xr
-			var en := hucre_en - 24.0
-			var boyut := f.get_multiline_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, en, 19)
-			var renk := Stil.KEMIK if metin != "-" else Color(Stil.SOLUK, 0.7)
-			draw_multiline_string(f, Vector2(cx, my - boyut.y * 0.5 + f.get_ascent(19)), metin,
-					HORIZONTAL_ALIGNMENT_LEFT, en, 19, 3, renk)
-	_alt_ipucu("L1 / R1 ya da sol / sag: PlayStation / Xbox     Yukari / asagi: oyun     Sag dugme (Daire / B): geri     (yalniz gosterim)")

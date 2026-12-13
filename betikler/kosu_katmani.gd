@@ -627,7 +627,7 @@ func _ust_ciz() -> void:
 	for i in oyun.parkur.tuzaklar[s].size():
 		_dugme_ciz(s, i)
 	for t in 2:
-		if oyun.tuzakcilar[t].oda == s:
+		if ROZET_GOSTER and oyun.tuzakcilar[t].oda == s:
 			_rozetler(t)
 	for e in a.k_yazilar:
 		if e["s"] == s:
@@ -635,7 +635,8 @@ func _ust_ciz() -> void:
 	for e in a.k_kenar:
 		if e["s"] == s:
 			_kenar_izi(e)
-	_ipuclari_ciz()
+	if IPUCU_GOSTER:
+		_ipuclari_ciz()
 	_ci = self
 
 func _gorunur(u: float, v: float, z: float, pay: float) -> bool:
@@ -1436,6 +1437,10 @@ func _ipuclari_ciz() -> void:
 		else:
 			_ipucu(["%s SOVALYE RUHU" % oyun.AD[t], "{kare} esine yardim"], ekran(tc.u, tc.v, -0.2), tt, a, Color(0, 0, 0, 0), true, t * 2)
 
+# 13 Aralik (Emre): yazili tus ipuclari kalkti; HAMLE / YARDIM rozetlerinin yerini beceri karolari aldi
+# (kosu_arayuz.gd > _karolar). Geri acmak icin bu iki bayrak.
+const IPUCU_GOSTER := false
+const ROZET_GOSTER := false
 var _ipucu_son := Rect2()       # ayni yaridaki onceki ipucu paneli (ust uste binmesin)
 const IPUCU_ARA := 7.0
 

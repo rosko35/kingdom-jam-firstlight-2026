@@ -28,6 +28,7 @@ func _process(_dt: float) -> void:
 	queue_redraw()
 
 func _yaz(metin: String, yer: Vector2, c: Color, boy := 16) -> float:
+	draw_string_outline(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 4, Color(0.02, 0.02, 0.04, 0.85 * c.a))   # seffaf HUD: ince koyu kontur
 	draw_string(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
 	return yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 
@@ -47,6 +48,13 @@ func _tus(ad: String, ixler: Array) -> String:
 		if not adlar.has(s):
 			adlar.append(s)
 	return "/".join(adlar)
+
+# --- beceri karolari (13 Aralik, Emre): MMORPG tarzi ikon karosu, altinda oyuncunun kol tipine gore dugme adi ---
+var ipuclari_goster := false                   # yazili tus ipuclari kapali (true = eski alt satirlar)
+func _beceri_karosu(x: float, y: float, ikon_ad: String, tus: String, ix: int, kalan: float, toplam: float, tr: Color, etkin := true) -> void:
+	var oran := clampf(kalan / maxf(toplam, 0.001), 0.0, 1.0)
+	SkillKaro.ciz(self, Vector2(x, y), 48.0, ikon_ad, oran, maxf(kalan, 0.0), tr.lerp(Color.WHITE, 0.35), yazi, etkin)
+	_orta_x(_tus(tus, [ix]), x + 24.0, y + 66.0, Color("#e8ded4") if etkin else Color("#8a8090"), 14)
 
 func _orta_x(metin: String, x: float, y: float, c: Color, boy := 16) -> void:
 	_yaz(metin, Vector2(x - _en(metin, boy) * 0.5, y), c, boy)
@@ -72,11 +80,20 @@ func _draw() -> void:
 			Stil.susleme(self, 960.0, 545.0, Color(Stil.KOR, 0.85 * a), 8, 18)
 		"sonuc":
 			_sonuc()
-	if oyun.ipucu_orani() > 0.0:
+	if ipuclari_goster and oyun.ipucu_orani() > 0.0:
 		_ipuclari(oyun.ipucu_orani())
+	if oyun.faz == "duello" or oyun.faz == "son_vurus":
+		# sovalye becerileri alt koselerde: atilma (dash ikonu) ve parry (blok ikonu)
+		for t in 2:
+			var sv: SavasSovalye = oyun.sovalyeler[t]
+			var dn: SavasDenge = oyun.denge
+			var kx := 36.0 if t == 0 else 1920.0 - 36.0 - 104.0
+			var ktr: Color = Figur.TAKIM_RENGI[t]
+			_beceri_karosu(kx, 984.0, "dash", "r2", t * 2, sv.atilma_bekleme, dn.atilma_beklemesi, ktr)
+			_beceri_karosu(kx + 56.0, 984.0, "blok", "kare", t * 2, sv.parry_bekleme, dn.parry_penceresi + dn.parry_beklemesi, ktr)
 	if oyun.montaj_etiket != "":
 		_yaz(oyun.montaj_etiket, oyun.montaj_yer, Color("#ffd9a0"), 18)
-	if oyun.duraklatildi:
+	if oyun.duraklatildi and not oyun.has_node("DuraklatmaMenusu"):     # secenekli menu varsa o cizer
 		Stil.panel(self, Rect2(660.0, 450.0, 600.0, 130.0), Stil.ALTIN.darkened(0.2), 18, Color(0, 0, 0, 0.85))
 		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 518.0, Color("#ffd9a0"), 56, 0)
 		_orta_x("%s ile devam" % _tus("options", [0, 1, 2, 3]), 960.0, 560.0, Color("#9a8fa8"), 18)
@@ -85,8 +102,8 @@ func _panel(t: int) -> void:
 	var x0 := 10.0 if t == 0 else 1920.0 - 10.0 - PANEL_EN
 	var tr: Color = Figur.TAKIM_RENGI[t]
 	var pr := Rect2(x0, 8.0, PANEL_EN, PANEL_BOY)
-	Stil.panel(self, pr, tr.darkened(0.15), 18, Color(0.03, 0.025, 0.04, 0.72))
-	Stil.ust_susleme(self, pr, tr, 18, "†")
+	# seffaf HUD (13 Aralik, Emre): panel zemini ve cercevesi yok
+	#Stil.ust_susleme(self, pr, tr, 18, "†")
 	var sol := x0 + 16.0
 	var w := Stil.gotik_yaz(self, "%s TAKIM" % oyun._ad(t), Vector2(sol, 38.0), tr.lerp(Color.WHITE, 0.1), 30, 4)
 	if oyun.guclu_takim == t:
@@ -198,9 +215,10 @@ func _duello_paneli(t: int, sol: float) -> void:
 	# atilma beklemesi (kucuk cubuk, sagda)
 	var ax := bx + en + 40.0
 	var ao := 1.0 - clampf(s.atilma_bekleme / maxf(d.atilma_beklemesi, 0.001), 0.0, 1.0)
-	_yaz("ATILMA", Vector2(ax, gy + 8.0), Color("#dfe8ff") if ao >= 1.0 else SOLUK, 13)
-	draw_rect(Rect2(ax, gy + 11.0, 64.0, 5.0), Color("#1e1a22"))
-	draw_rect(Rect2(ax, gy + 11.0, 64.0 * ao, 5.0), Color("#dfe8ff") if ao >= 1.0 else Color("#5a6470"))
+	if ipuclari_goster:                        # eski yazili atilma cubugu (yerine alt kosedeki karo geldi)
+		_yaz("ATILMA", Vector2(ax, gy + 8.0), Color("#dfe8ff") if ao >= 1.0 else SOLUK, 13)
+		draw_rect(Rect2(ax, gy + 11.0, 64.0, 5.0), Color("#1e1a22"))
+		draw_rect(Rect2(ax, gy + 11.0, 64.0 * ao, 5.0), Color("#dfe8ff") if ao >= 1.0 else Color("#5a6470"))
 	# iksir yuvalari
 	var x := sol
 	var y := 126.0
@@ -299,7 +317,7 @@ func _orta_ust() -> void:
 			baslik = "DUELLO SURESI"
 			metin = "%d:%02d" % [int(oyun.duello_t) / 60, int(oyun.duello_t) % 60]
 	var ok := Rect2(830.0, 12.0, 260.0, 74.0)
-	Stil.panel(self, ok, Color("#b08454"), 16, Color(0, 0, 0, 0.8))
+	# seffaf HUD: ust orta kutunun zemini yok
 	if dolum >= 0.0:
 		Stil.alt_kenar_dolum(self, ok, dolum, Color("#9ad8f6"), 16)
 	_orta_x(baslik, 960.0, 38.0, Color("#c8bcb4"), 16)

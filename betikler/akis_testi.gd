@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Akis (autoload) testi: gercek sahnelerle jam akisi (menu -> yukleme -> oyun -> sonuc -> sonraki ... -> gizli kart ->
+# Akis (autoload) testi: gercek sahnelerle jam akisi (jam_baslat -> yukleme -> oyun -> sonuc -> sonraki ... -> gizli kart ->
 # Vice City -> final -> lobi) ve tam versiyon. Oyun sonuclari sahte `tur_bitti` ile verilir (oyunlar bu testte
 # oynanmaz). Calistirma:
 #   Godot --headless --path . --script res://betikler/akis_testi.gd
@@ -54,26 +54,10 @@ func _kos() -> void:
 	_dogrula("hedef(3) gizli bolum karti, hedef(4) final", akis.hedef(3)["tur"] == "gizli" and akis.hedef(4)["tur"] == "final")
 	_dogrula("akis disinda zincir kapali", not AkisDurum.zincir and akis.mod == "")
 
-	print("-- menu")
-	var menu: Node = load("res://sahneler/kol_menusu.tscn").instantiate()
-	root.add_child(menu)
-	current_scene = menu
-	_dogrula("ana menu uc secenek", menu.ANA_SECENEK == ["OYNA", "TAM VERSIYON", "KONTROLLER"], str(menu.ANA_SECENEK))
-	menu.ana_sec = 1
-	menu._komut(-1, "onay")
-	_dogrula("TAM VERSIYON taraf secimini acar, mod tam", menu.ekran == "taraf" and menu.mod == "tam")
-	menu._komut(-1, "onay")        # kol yok: secim yapmadan devam
-	_dogrula("tam versiyon oyun listesine gecer (Alev Diyari, Golge Mahzeni)", menu.ekran == "oyun"
-			and menu.OYUNLAR.size() == 3 and menu.OYUNLAR[1]["anahtar"] == "alev_diyari"
-			and menu.OYUNLAR[2]["anahtar"] == "golge_mahzeni")
-	menu.ekran = "ana"
-	menu.ana_sec = 0
-	menu._komut(-1, "onay")
-	_dogrula("OYNA taraf secimini acar, mod jam", menu.ekran == "taraf" and menu.mod == "jam")
 	print("-- jam akisi")
-	menu._komut(-1, "onay")        # taraf sonrasi: Akis.jam_baslat()
+	akis.jam_baslat()      # lobi (Emre) bunu cagirir
 	await _bekle(0.3)
-	_dogrula("OYNA Akis'i baslatti (mod jam, zincir acik)", akis.mod == "jam" and AkisDurum.zincir)
+	_dogrula("jam_baslat: mod jam, zincir acik", akis.mod == "jam" and AkisDurum.zincir)
 
 	var sonuc_ornek := [
 		{"kazanan": 0, "puanlar": [5, 2]},

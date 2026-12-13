@@ -1,0 +1,30 @@
+{
+ "dosya": "kaydirici_ses_sheet.png",
+ "kare_en": 518,
+ "kare_boy": 46,
+ "kare_sayisi": 26,
+ "sutun": 8,
+ "satir": 4,
+ "kare_ms": 50,
+ "katmanlar": [
+  "govde"
+ ],
+ "etiketler": {
+  "normal": [
+   0,
+   0
+  ],
+  "dolum": [
+   1,
+   21
+  ],
+  "odak_giris": [
+   22,
+   25
+  ]
+ },
+ "ekran_konumu_sol_ust": [
+  18,
+  29
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "dosya": "secici_ekran_sheet.png",
+ "kare_en": 365,
+ "kare_boy": 57,
+ "kare_sayisi": 6,
+ "sutun": 6,
+ "satir": 1,
+ "kare_ms": 50,
+ "katmanlar": [
+  "govde",
+  "yazi"
+ ],
+ "etiketler": {
+  "tam_ekran": [
+   0,
+   0
+  ],
+  "pencere": [
+   1,
+   1
+  ],
+  "odak_giris": [
+   2,
+   5
+  ]
+ },
+ "ekran_konumu_sol_ust": [
+  5,
+  5
+ ]
+}

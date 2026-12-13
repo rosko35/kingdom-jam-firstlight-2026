@@ -188,6 +188,11 @@ func _yaz(metin: String, yer: Vector2, c: Color, boy := 16, f: Font = null) -> f
 	draw_string(ff, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
 	return ff.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 
+# Seffaf HUD (13 Aralik, Emre): kutusuz yazi, ince koyu konturla
+func _yaz_k(metin: String, yer: Vector2, c: Color, boy := 16) -> float:
+	draw_string_outline(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 5, Color(0, 0, 0, 0.9 * c.a))
+	return _yaz(metin, yer, c, boy)
+
 func _en(metin: String, boy: int) -> float:
 	return yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 
@@ -395,7 +400,8 @@ func _ciz() -> void:
 		_tus_ipucu(oyun.ipucu_orani())
 	if oyun.montaj_etiket != "":
 		_yaz(oyun.montaj_etiket, oyun.montaj_yer, Color("#ffd9a0"), 20)
-	if oyun.duraklatildi:
+	# secenekli duraklatma menusu (oyunun "DuraklatmaMenusu" cocugu) varsa kendi yazimizi cizmeyiz
+	if oyun.duraklatildi and not oyun.has_node("DuraklatmaMenusu"):
 		Stil.panel(self, Rect2(660.0, 450.0, 600.0, 130.0), Stil.ALTIN.darkened(0.2), 18, Color(0, 0, 0, 0.85))
 		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 518.0, Color("#ffd9a0"), 56, 0)
 		_orta_x("%s ile devam" % duraklat_adi(), 960.0, 560.0, Color("#9a8fa8"), 18)
@@ -775,27 +781,27 @@ func rozet_yeri(oi: int) -> Vector2:
 func _takim_puani(t: int) -> void:
 	var kutu := _kose_kutu(t)
 	var tr: Color = Figur.TAKIM_RENGI[t]
-	Stil.panel(self, kutu, tr.darkened(0.15), 16, Color(0, 0, 0, 0.6))
+	# seffaf HUD: zemin ve cerceve yok
 	var ad := "%s CIFT" % oyun._ad(t)
 	var puan := str(oyun.takim_puani(t))
 	var ac := tr.lerp(Color.WHITE, 0.2)
 	if t == 0:
 		Stil.gotik_yaz(self, ad, Vector2(kutu.position.x + 14.0, kutu.position.y + 25.0), ac, 22, 3)
-		_yaz(puan, Vector2(kutu.position.x + 14.0, kutu.position.y + 52.0), Color.WHITE, 26)
+		_yaz_k(puan, Vector2(kutu.position.x + 14.0, kutu.position.y + 52.0), Color.WHITE, 26)
 	else:
 		Stil.gotik_yaz(self, ad, Vector2(kutu.end.x - 14.0 - Stil.gotik_en(ad, 22), kutu.position.y + 25.0), ac, 22, 3)
-		_yaz(puan, Vector2(kutu.end.x - 14.0 - _en(puan, 26), kutu.position.y + 52.0), Color.WHITE, 26)
+		_yaz_k(puan, Vector2(kutu.end.x - 14.0 - _en(puan, 26), kutu.position.y + 52.0), Color.WHITE, 26)
 
 # Ust orta: kalan sure + asama (kucuk)
 func _orta_ust() -> void:
 	var kutu := _orta_kutu()
-	Stil.panel(self, kutu, Color("#b08454"), 14, Color(0, 0, 0, 0.6))
+	# seffaf HUD: zemin ve cerceve yok
 	var kalan: float = oyun.kalan_sure() if oyun.faz != "geri_sayim" else oyun.dizi.final_t
 	if oyun.faz == "final" or oyun.faz == "sonuc":
 		kalan = 0.0
 	var dk := int(ceil(kalan))
-	_yaz("%d:%02d" % [dk / 60, dk % 60], Vector2(kutu.position.x + 14.0, kutu.position.y + 30.0), Color("#ffe6b0"), 26)
-	_yaz("ASAMA %d/3" % maxi(oyun.asama, 1), Vector2(kutu.position.x + 98.0, kutu.position.y + 26.0), Color("#d8c0a0"), 14)
+	_yaz_k("%d:%02d" % [dk / 60, dk % 60], Vector2(kutu.position.x + 14.0, kutu.position.y + 30.0), Color("#ffe6b0"), 26)
+	_yaz_k("ASAMA %d/3" % maxi(oyun.asama, 1), Vector2(kutu.position.x + 98.0, kutu.position.y + 26.0), Color("#d8c0a0"), 14)
 
 # Asama yazisi: orta kutunun hemen altinda, kucuk ve kisa
 func _asama_afisi() -> void:
@@ -824,7 +830,11 @@ func _asama_afisi() -> void:
 		_golgeli("ASAMA 3  en hizli + KOMBO", 960.0, y, Color(1.0, 0.85, 0.5, a), 15, 4)
 
 # Ilk 5 sn: alt ortada tek satir tus ipucu
+# 13 Aralik (Emre): yazili ipuclari kapali (yalniz cizim; denge alanlari ve ipucu suresi ayni). true = eski hal.
+const YAZILI_IPUCU := false
 func _tus_ipucu(a: float) -> void:
+	if not YAZILI_IPUCU:
+		return
 	var y := 1046.0
 	# dugme sekilleri kol tipine gore her oyuncunun kendi etiketinin ustunde (_etiket); burada yalniz yazi
 	var bas := "Nota halkaya gelince ayni tusa bas"

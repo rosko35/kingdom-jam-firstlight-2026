@@ -1,5 +1,6 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
+[ext_resource type="Script" path="res://betikler/duraklatma_menusu.gd" id="duraklat1"]
 [ext_resource type="Script" path="res://betikler/duello.gd" id="1"]
 [ext_resource type="Resource" path="res://betikler/duello_denge.tres" id="2"]
 [ext_resource type="Script" path="res://betikler/duello_zemin.gd" id="3"]
@@ -37,3 +38,6 @@ script = ExtResource("6")
 
 [node name="SesYonetici" type="Node" parent="."]
 script = ExtResource("ses1")
+
+[node name="DuraklatmaMenusu" type="CanvasLayer" parent="."]
+script = ExtResource("duraklat1")
