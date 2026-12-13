@@ -91,6 +91,22 @@
 | Ses | dans_figur_bozuldu.mp3 | Pixabay | Pixabay Lisansi |
 | Ses | dans_final_bozuldu.mp3 | Pixabay | Pixabay Lisansi |
 | Muzik | dans_muzik.mp3 ("80s synthwave vibe loop" parcasindan, oyunun tempo egrisine gore hizlandirildi) | Pixabay | Pixabay Lisansi |
+| Ses | kosu_adim.mp3 | Pixabay (yarzur_ofc st1 footstep sfx) | Pixabay Lisansi |
+| Ses | kosu_ziplama.mp3 | Pixabay (dragon-studio simple whoosh) | Pixabay Lisansi |
+| Ses | kosu_atilma.mp3 | Pixabay (dragon-studio whoosh cinematic) | Pixabay Lisansi |
+| Ses | kosu_uyari.mp3 | Pixabay (sunovia sonar ping) | Pixabay Lisansi |
+| Ses | kosu_kaya.mp3 | Pixabay (freesound_community rocks) | Pixabay Lisansi |
+| Ses | kosu_kutuk.mp3 | Pixabay (universfield air swoosh) | Pixabay Lisansi |
+| Ses | kosu_alev.mp3 | Pixabay (djartmusic short fire whoosh) | Pixabay Lisansi |
+| Ses | kosu_ruzgar.mp3 | Pixabay (dragon-studio epic whoosh gust) | Pixabay Lisansi |
+| Ses | kosu_isabet.mp3 | Pixabay (universfield cinematic impact hit) | Pixabay Lisansi |
+| Ses | kosu_olum.mp3 | Pixabay (dragon-studio ghost whisper) | Pixabay Lisansi |
+| Ses | kosu_dogma.mp3 | Pixabay (yodguard short energy beam shot) | Pixabay Lisansi |
+| Ses | kosu_checkpoint.mp3 | Pixabay (freesound_community complete sound) | Pixabay Lisansi |
+| Ses | kosu_hamle.mp3 | Pixabay (chisper teleport in arrival) | Pixabay Lisansi |
+| Ses | kosu_yardim.mp3 | Pixabay (universfield magic twinkle) | Pixabay Lisansi |
+| Ses | kosu_kapi.mp3 | Pixabay (universfield magic spell) | Pixabay Lisansi |
+| Muzik | kosu_muzik.mp3 | Pixabay (ncprime noncopyright music pianos) | Pixabay Lisansi |
 | | | | |
 | Maskot | Kanzi ve Indy | Kingdom Jam ekibinin maskotlari | Kingdom Jam ekibinin maskotlari, ekibin istegiyle kullanildi; oyundaki cizimler referanstan uretilmis yer tutucu |
 
