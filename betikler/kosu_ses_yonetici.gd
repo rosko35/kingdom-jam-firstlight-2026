@@ -44,6 +44,8 @@ func _ready() -> void:
 	oyun.yeniden_dogdu.connect(func(t): _cal(&"kosu_dogma", t))
 	oyun.checkpoint.connect(func(t, _sira): _cal(&"kosu_checkpoint", t))
 	oyun.ruh_hamlesi.connect(func(t): _cal(&"kosu_hamle", t))
+	# 13 Aralik (Emirhan): kandirma odulu (bosa giden tuzagin yanindaki kosucu hiz alir) -> kisa hiz sesi
+	oyun.kandirma_odulu.connect(func(t): _cal(&"kosu_atilma", t, -3.0))
 	oyun.yardim_kilit.connect(func(t): _cal(&"kosu_yardim", t))
 	oyun.yardim_yakaladi.connect(func(t): _cal(&"kosu_yardim", t))
 	oyun.kosucu_bitirdi.connect(func(t, _sure): _cal(&"kosu_kapi", t))

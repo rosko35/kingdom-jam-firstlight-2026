@@ -54,6 +54,10 @@ func _process(_d: float) -> bool:
 	o.tuzak_isabet.emit(1, "kutuk", 1); o.kosucu_oldu.emit(1, "kutuk"); o.yeniden_dogdu.emit(1); o.checkpoint.emit(0, 1)
 	_dogrula("isabet, olum, dogma, checkpoint", calan.get(&"kosu_isabet", 0) == 1 and calan.get(&"kosu_olum", 0) == 1 and calan.get(&"kosu_dogma", 0) == 1 and calan.get(&"kosu_checkpoint", 0) == 1, str(calan))
 	calan.clear()
+	calan.clear()
+	o.kandirma_odulu.emit(0)
+	_dogrula("kandirma odulu: hiz sesi", calan.get(&"kosu_atilma", 0) == 1, str(calan))
+	calan.clear()
 	o.ruh_hamlesi.emit(0); o.yardim_kilit.emit(0); o.yardim_yakaladi.emit(1)
 	_dogrula("hamle ve yardim", calan.get(&"kosu_hamle", 0) == 1 and calan.get(&"kosu_yardim", 0) == 2, str(calan))
 	# kosu adimi: yarista, kosuyorken adim PI gecince bir ses

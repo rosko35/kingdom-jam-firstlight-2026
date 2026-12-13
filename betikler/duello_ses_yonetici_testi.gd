@@ -79,6 +79,42 @@ func _sinyaller() -> void:
 	calan.clear()
 	o.hasar_aldi.emit(0, 0, 10.0); o.raunt_bitti.emit(1, 0); o.takim_kazandi.emit(0)
 	_dogrula("hasar, raunt sonu, takim kazandi: ayri ses yok", calan.is_empty(), str(calan))
+	calan.clear()
+	o.blok.emit(0)
+	_dogrula("blok tusu bilerek sessiz", calan.is_empty(), str(calan))
+	o.agir_yukleniyor.emit(0); o.kombo_dal.emit(0, "kaldir"); o.kombo_dal.emit(1, "dalis"); o.dalga_isabet.emit(0, 1)
+	_dogrula("agir yukleme, kombo dallari, dalga isabeti", calan.get(&"savas_yukleniyor", 0) == 1
+			and calan.get(&"kilic_savurma", 0) == 1 and calan.get(&"sicrama", 0) == 1
+			and calan.get(&"savas_hafif_isabet", 0) == 1, str(calan))
+	calan.clear()
+	o.heal_basladi.emit(0, 0); o.heal_kesildi.emit(0, 0); o.heal_bitti.emit(1, 0)
+	_dogrula("heal basladi / kesildi / bitti", calan.get(&"duello_heal", 0) == 1
+			and calan.get(&"enerji_yetersiz", 0) == 1 and calan.get(&"enerji_doldu", 0) == 1, str(calan))
+	calan.clear()
+	o.ulti_doldu.emit(0); o.ulti_basladi.emit(0); o.ulti_top_verildi.emit(0); o.ulti_bitti.emit(0)
+	_dogrula("ulti hazir, basladi, top verildi; bitti sessiz", calan.get(&"duello_ulti_hazir", 0) == 1
+			and calan.get(&"savas_bag_hamlesi", 0) == 1 and calan.get(&"kosu_yardim", 0) == 1 and calan.size() == 3, str(calan))
+	calan.clear()
+	o.kare_olaylari.clear()
+	o.ulti_dalga.emit(0)
+	o.kare_olaylari.append({"tur": "ulti_isabet", "takim": 0, "son": false})
+	y.guncelle(0.016)
+	o.kare_olaylari.clear()
+	_dogrula("ulti atisi ve isabeti kendi adlariyla", calan.get(&"duello_ulti_at", 0) == 1
+			and calan.get(&"duello_ulti_isabet", 0) == 1 and not calan.has(&"duello_top_at"), str(calan))
+	calan.clear()
+	o.kare_olaylari.append({"tur": "ulti_isabet", "takim": 0, "son": true})
+	y.guncelle(0.016)
+	o.kare_olaylari.clear()
+	_dogrula("ultinin son topu buyuk patlama", calan.get(&"duello_ulti_patlama", 0) == 1, str(calan))
+	calan.clear()
+	for tur in ["hucum_isabet", "kaldir_isabet", "blok_kirildi"]:
+		o.kare_olaylari.append({"tur": tur, "takim": 0})
+	y.guncelle(0.016)
+	o.kare_olaylari.clear()
+	_dogrula("hucum, kaldirma tekmesi, blok kirildi isabetleri", calan.get(&"savas_agir_isabet", 0) == 1
+			and calan.get(&"duello_tekme", 0) == 1 and calan.get(&"savas_parry_kirildi", 0) == 1, str(calan))
+	calan.clear()
 	o.faz = "son_vurus"
 	y.guncelle(0.016)
 	_dogrula("son vurus agir cekimi", calan.get(&"savas_son_vurus", 0) == 1)

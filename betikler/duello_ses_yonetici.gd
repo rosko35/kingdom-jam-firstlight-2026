@@ -53,8 +53,20 @@ func _ready() -> void:
 	oyun.isinlandi.connect(func(t): _cal(&"kosu_hamle", t))
 	oyun.kilic_dalgasi.connect(func(t): _cal(&"kilic_savurma", t))
 	oyun.agir_vurus.connect(func(t, isabet): _cal(&"savas_agir_isabet" if isabet else &"kilic_savurma", t))
-	oyun.ulti_dalga.connect(func(t): _cal(&"duello_top_at", t))
-	oyun.ulti_isabet.connect(func(t, _rol): _cal(&"duello_top_isabet", t))
+	# Ulti normal toplardan ayri adla ve daha gur calar (ayni ad olsaydi ruhun topu ultiyi 0,06 sn kuralina takabiliyordu).
+	# Ulti isabeti asagida kare_olaylari'ndan: dalganin SON topu buyuk patlama calar (gorselde de buyuk patlama var).
+	oyun.ulti_dalga.connect(func(t): _cal(&"duello_ulti_at", t))
+	# 13 Aralik (Emirhan): yeni mekaniklerin sessiz kalan anlari. Cogu Son Savas'ta ayni mekanik icin secilmis sesler.
+	# Blok tusunun kendisi bilerek sessiz: sik basiliyor; anlamli anlar (parry, blok kirildi) sesli.
+	oyun.agir_yukleniyor.connect(func(t): _cal(&"savas_yukleniyor", t))
+	oyun.kombo_dal.connect(func(t, tur): _cal(&"sicrama" if tur == "dalis" else &"kilic_savurma", t))
+	oyun.dalga_isabet.connect(func(t, _rol): _cal(&"savas_hafif_isabet", t))
+	oyun.heal_basladi.connect(func(t, _rol): _cal(&"duello_heal", t))
+	oyun.heal_kesildi.connect(func(t, _rol): _cal(&"enerji_yetersiz", t))
+	oyun.heal_bitti.connect(func(t, _rol): _cal(&"enerji_doldu", t, -4.0))
+	oyun.ulti_doldu.connect(func(t): _cal(&"duello_ulti_hazir", t))
+	oyun.ulti_basladi.connect(func(t): _cal(&"savas_bag_hamlesi", t, 4.0))
+	oyun.ulti_top_verildi.connect(func(t): _cal(&"kosu_yardim", t))
 	oyun.nakavt.connect(func(t, _rol): _cal(&"duello_nakavt", t))
 	oyun.ani_olum_basladi.connect(func(): _cal(&"savas_olay_uyari"))
 	oyun.tur_bitti.connect(_tur_bitti)
@@ -70,8 +82,17 @@ func _process(dt: float) -> void:
 ## Sinyali olmayan anlar. Test elle surebilsin diye acik.
 func guncelle(_dt: float) -> void:
 	for e in oyun.kare_olaylari:
-		if e["tur"] == "inis":
-			_cal(&"inis", e["takim"])
+		match e["tur"]:
+			"inis":
+				_cal(&"inis", e["takim"])
+			"hucum_isabet":       # dash sonrasi atilis vurusu (sinyali vurus aninda degil, evre sonunda)
+				_cal(&"savas_agir_isabet", e["takim"])
+			"kaldir_isabet":      # kombo dali: havaya kaldiran tekme
+				_cal(&"duello_tekme", e["takim"])
+			"ulti_isabet":
+				_cal(&"duello_ulti_patlama" if e.get("son", false) else &"duello_ulti_isabet", e["takim"])
+			"blok_kirildi":
+				_cal(&"savas_parry_kirildi", e["hedef_takim"] if e.has("hedef_takim") else e["takim"])
 	if oyun.faz != _son_faz:
 		if oyun.faz == "son_vurus":
 			_cal(&"savas_son_vurus")

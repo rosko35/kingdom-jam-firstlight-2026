@@ -152,6 +152,12 @@ const SESLER := {
 	&"duello_tekme": [preload("res://sesler/duello_tekme.mp3")],
 	&"duello_duvar": [preload("res://sesler/duello_duvar.mp3")],
 	&"duello_nakavt": [preload("res://sesler/duello_nakavt.mp3")],
+	&"duello_ulti_hazir": [preload("res://sesler/duello_ulti_hazir.mp3")],
+	&"duello_heal": [preload("res://sesler/duello_heal.mp3")],
+	# ulti: simdilik alev topu dosyalari, ayri ad ve daha gur (sirada ayri dosya gelirse yalniz burasi degisir)
+	&"duello_ulti_at": [preload("res://sesler/duello_top_at.mp3")],
+	&"duello_ulti_isabet": [preload("res://sesler/duello_top_isabet.mp3")],
+	&"duello_ulti_patlama": [preload("res://sesler/duello_patlama.mp3")],  # simdilik buyuk patlama dosyasi; bomba sesi gelince degisir
 	&"duello_muzik": [preload("res://sesler/duello_muzik.mp3")],  # dongu: yoneticide stream.loop acilir (~124 sn)
 	# Vice City Tatili
 	&"tatil_altin": [preload("res://sesler/tatil_altin.mp3")],
@@ -273,13 +279,18 @@ const SES_DB := {
 	&"kosu_muzik": -9.0,  # en gur ~ -17 dB: efektlerin altinda
 	&"duello_top_at": -8.5,
 	&"duello_top_isabet": -7.5,
-	&"duello_patlama": 0.0,  # 13 Aralik Emirhan: "patlama biraz daha acik" (-3,5 -> 0)
+	&"duello_patlama": 6.0,  # 13 Aralik Emirhan: "patlama daha acik" (-3,5 -> 0 -> +3 -> +6)
 	&"duello_deflect": -8.0,
 	&"duello_kalkan": -8.0,
 	&"duello_kalkan_kirildi": -10.5,
 	&"duello_tekme": -3.0,
 	&"duello_duvar": -4.5,
 	&"duello_nakavt": -1.5,
+	&"duello_ulti_hazir": 0.0,  # ulti hazir: duyulmasi gereken tek uyari, efektlerin ustunde
+	&"duello_heal": -7.0,
+	&"duello_ulti_at": 0.0,  # normal top atisindan 8,5 dB gur
+	&"duello_ulti_isabet": -3.5,
+	&"duello_ulti_patlama": 10.0,  # ultinin son topu: oyunun en gur sesi (Emirhan: +6 -> +10)  # normal isabetten 4 dB gur; son top buyuk patlama calar
 	&"duello_muzik": -18.0,  # kosu_muzik'ten ~9 dB gur kaydedilmis: ayni seviyeye cekildi
 	&"tatil_altin": -5.0,
 	&"tatil_altin_ver": -3.0,

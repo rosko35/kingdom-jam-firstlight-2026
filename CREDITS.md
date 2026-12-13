@@ -125,6 +125,8 @@
 | Ses | tatil_satis.mp3 | Pixabay (universfield cash register open) | Pixabay Lisansi |
 | Ses | tatil_yetmedi.mp3 | Pixabay (soundshelfstudio ui error pop) | Pixabay Lisansi |
 | Ses | tatil_hediye.mp3 | Pixabay (universfield magic spell) | Pixabay Lisansi |
+| Ses | duello_ulti_hazir.mp3 | Pixabay (fxprosound magic charge mana 2) | Pixabay Lisansi |
+| Ses | duello_heal.mp3 | Pixabay (chisper healing spell) | Pixabay Lisansi |
 | | | | |
 | Maskot | Kanzi ve Indy | Kingdom Jam ekibinin maskotlari | Kingdom Jam ekibinin maskotlari, ekibin istegiyle kullanildi; oyundaki cizimler referanstan uretilmis yer tutucu |
 
