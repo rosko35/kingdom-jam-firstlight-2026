@@ -92,6 +92,12 @@ var odak := 0                # sekme icindeki satir
 var kol_tipi := 0            # kontroller: 0 PlayStation, 1 Xbox
 var oyun := 0                # kontroller: KONTROLLER dizini
 
+# Deneysel bolumler (13 Aralik, Emre karari): yapim asamasindaki uc oyun; yalniz ana menuden acilan panelde
+# (kol_menusu `deneysel_acik = true` yapar), Goruntu sekmesinin altinda. Duraklatmadan acilan panelde yok.
+const DENEYSEL := [["alev_diyari", "Alev Diyarı"], ["golge_mahzeni", "Gölge Mahzeni"], ["son_savas", "Son Savaş"]]
+var deneysel_acik := false
+var deneysel := 0
+
 var _acik := false
 var _ac_kare := -1
 var _sekme_t := 10.0         # sekme secileli gecen sure (parilti icin)
@@ -201,6 +207,8 @@ func _sekme_sec(yeni: int) -> void:
 
 func _komut(k: String) -> void:
 	var son := int(SATIR_SAYISI[sekme]) - 1
+	if sekme == 1 and deneysel_acik:
+		son += 1
 	match k:
 		"geri":
 			kapat()
@@ -238,6 +246,15 @@ func _ayarla(k: String) -> void:
 				2: Ayarlar.efekt_ses = _adim(Ayarlar.efekt_ses, yon)
 			Ayarlar.uygula_ses()
 		1:
+			if odak == 1:
+				if yon != 0:
+					deneysel = posmod(deneysel + yon, DENEYSEL.size())
+				else:
+					var akis := get_tree().root.get_node_or_null("Akis")
+					if akis != null:
+						kapat()
+						akis.call("tek_oyun", DENEYSEL[deneysel][0])
+				return
 			Ayarlar.tam_ekran = not Ayarlar.tam_ekran
 			Ayarlar.uygula_ekran()
 		2:
@@ -322,7 +339,7 @@ func _draw() -> void:
 	var gb := Sheet.boyut("buton_geri")
 	var gy := Vector2(roundf(ox - gb.x * 0.5), p.end.y - gb.y - 14.0)
 	var gk := 0
-	if odak == int(SATIR_SAYISI[sekme]) - 1:
+	if odak == int(SATIR_SAYISI[sekme]) - 1 + (1 if sekme == 1 and deneysel_acik else 0):
 		gk = Sheet.kare("buton_geri", "parilti_giris", _odak_t, false)
 	Sheet.ciz(self, "buton_geri", gk, gy)
 	_mono("Esc / sag dugme (Daire / B): geri", Vector2(p.position.x + 30.0, p.end.y - 26.0), 16, SOLUK)
@@ -354,6 +371,19 @@ func _ciz_goruntu(p: Rect2) -> void:
 	if secili:
 		_odak_cerceve(Rect2(yer, b))
 	_mono("Sol / sag ya da alt dugme (X / A): Tam Ekran / Pencere", Vector2(p.position.x + 330.0, y + 90.0), 18, SOLUK)
+	if deneysel_acik:
+		var dy := y + 230.0
+		var ds := odak == 1
+		_gotik("Deneysel", Vector2(p.position.x + 330.0, dy + 10.0), 30, KEMIK if ds else SOLUK)
+		var dr := Rect2(p.position.x + 620.0, dy - 26.0, 420.0, 52.0)
+		draw_rect(dr, Color(0, 0, 0, 0.35))
+		draw_rect(dr, Color(ALTIN, 0.5 if ds else 0.2), false, 1.0)
+		_gotik_orta(str(DENEYSEL[deneysel][1]), dr.get_center().x, dy + 10.0, 28, KEMIK if ds else SOLUK)
+		_mono("<", Vector2(dr.position.x + 14.0, dy + 6.0), 20, SOLUK)
+		_mono(">", Vector2(dr.end.x - 26.0, dy + 6.0), 20, SOLUK)
+		if ds:
+			_odak_cerceve(dr)
+		_mono("Yapim asamasinda (beta): eksik ve dengesiz olabilir. Sol / sag: sec, alt dugme: ac", Vector2(p.position.x + 330.0, dy + 62.0), 16, SOLUK)
 
 func _ciz_kontroller(p: Rect2) -> void:
 	var tip := "ps" if kol_tipi == 0 else "xbox"

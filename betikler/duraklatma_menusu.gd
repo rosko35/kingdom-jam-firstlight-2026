@@ -212,6 +212,13 @@ func _kol_menusune_git(ekran: String, donus: bool) -> void:
 	Engine.time_scale = 1.0
 	for c in Input.get_connected_joypads():
 		Input.stop_joy_vibration(c)
+	# Akis (Emirhan) icindeyken zinciri Akis kapatir; taraf seciminden sonra akis bastan baslar.
+	var akis := agac.root.get_node_or_null("Akis")
+	if akis != null and str(akis.get("mod")) != "":
+		if ResourceLoader.exists(KOL_MENUSU_BETIK):
+			load(KOL_MENUSU_BETIK).set("donus_sahnesi", "")
+		akis.call("lobiye_don")
+		return
 	agac.change_scene_to_file(KOL_MENUSU_SAHNE)
 
 # --- cizim ---
