@@ -73,6 +73,7 @@ var _ana_kilit := false          # basilma animasyonu surerken girdi alinmaz
 var kollar: Array = []           # bagli cihaz numaralari
 var konum := {}                  # cihaz -> yuva (0..3) ya da -1 (ortada)
 var hazir := {}                  # cihaz -> bool
+var _baslayabilir := false       # takima giren butun kollar hazir (Options ile baslatilabilir)
 var sayac := 0.0                 # herkes hazir olali gecen sure
 
 var _ayar: Control = null        # ayarlar paneli (ayri sahne)
@@ -278,12 +279,8 @@ func _process(dt: float) -> void:
 				yuvada += 1
 				if not bool(hazir.get(c, false)):
 					hepsi = false
-		if yuvada > 0 and hepsi:
-			sayac += dt
-			if sayac >= BASLAMA_SURESI:
-				_taraf_bitir()
-		else:
-			sayac = 0.0
+		# 13 Aralik (Emre karari): OTOMATIK BASLAMA YOK. Takima giren butun kollar hazirken Options / Menu ile baslatilir.
+		_baslayabilir = yuvada > 0 and hepsi
 	queue_redraw()
 
 func _input(olay: InputEvent) -> void:
@@ -295,6 +292,7 @@ func _input(olay: InputEvent) -> void:
 		var k := ""
 		match olay.button_index:
 			JOY_BUTTON_A: k = "onay"
+			JOY_BUTTON_START: k = "basla"
 			JOY_BUTTON_B: k = "geri"
 			JOY_BUTTON_Y: k = "ust"
 			JOY_BUTTON_DPAD_LEFT: k = "sol"
@@ -312,6 +310,7 @@ func _input(olay: InputEvent) -> void:
 			KEY_DOWN: k = "asagi"
 			KEY_ENTER, KEY_KP_ENTER: k = "onay"
 			KEY_ESCAPE: k = "geri"
+			KEY_SPACE: k = "basla"
 			KEY_Y: k = "ust"
 		if k != "":
 			_komut(-1, k)
@@ -390,6 +389,10 @@ func _taraf_ac() -> void:
 	sayac = 0.0
 
 func _taraf_komut(c: int, k: String) -> void:
+	if k == "basla":
+		if _baslayabilir:
+			_taraf_bitir()
+		return
 	if c == -1:
 		# Klavye: geri her zaman; kol yokken Enter = secim yapmadan devam; --sahte'de 1. sahte kolu surer.
 		if k == "geri":
@@ -615,11 +618,9 @@ func _ciz_taraf() -> void:
 				hazir_sayi += 1
 	var dy := 820.0
 	if yuvada > 0 and hazir_sayi == yuvada:
-		_yaz_orta("Başlıyor...", EN * 0.5, dy, 34, YESIL)
-		var o := clampf(sayac / BASLAMA_SURESI, 0.0, 1.0)
-		Stil.cubuk(self, Vector2(EN * 0.5 - Stil.hucre(18).x * 15.0, dy + 12.0), 30, o, YESIL, 18)
+		IkonIpucu.ciz(self, EN * 0.5, dy - 8.0, [["options", "Herkes hazır: başlatmak için bas"]], IkonIpucu.menu_tipi(), true, 32, YESIL)
 	elif yuvada > 0:
-		_yaz_orta("Hazır: %d / %d   (takıma giren bütün kollar hazır olunca başlar)" % [hazir_sayi, yuvada],
+		_yaz_orta("Hazır: %d / %d   (herkes hazır olunca Options / Menu ile başlatılır)" % [hazir_sayi, yuvada],
 				EN * 0.5, dy, 30, Stil.KEMIK)
 	elif not kollar.is_empty():
 		_yaz_orta("Sol / sağ ile bir takıma geç", EN * 0.5, dy, 30, Stil.KEMIK)
@@ -628,7 +629,7 @@ func _ciz_taraf() -> void:
 			EN * 0.5, 900.0, 26, ir)
 	IkonIpucu.ciz(self, EN * 0.5, 938.0, [["carpi", "Hazır"], ["ucgen", "PS / Xbox değiştir"], ["daire", "Hazırı geri al / Ana menü"]],
 			IkonIpucu.menu_tipi(), true, 26, ir)
-	_alt_ipucu("Dört kol şart değil: takıma giren kollar hazır olunca devam edilir")
+	_alt_ipucu("Herkes takımını seçip hazır olunca Options / Menu ile başlatılır")
 
 # Kol karti: tip ikonu (alt dugme), "KOL N", tip etiketi, durum. y = yuva (-1 ortada).
 func _ciz_kart(c: int, yer: Vector2, y: int, boy := 96.0) -> void:
