@@ -15,10 +15,10 @@ extends RefCounted
 const YUVA_ADI := ["MAVI SOVALYE", "MAVI RUH", "KIRMIZI SOVALYE", "KIRMIZI RUH"]
 const IKON_ADLARI := ["carpi", "kare", "daire", "ucgen", "l1", "r1", "l2", "r2", "options", "sol_cubuk"]
 const TUS_YAZISI := {
-	"ps": {"carpi": "Carpi", "kare": "Kare", "daire": "Daire", "ucgen": "Ucgen", "l1": "L1", "r1": "R1",
-		"l2": "L2", "r2": "R2", "options": "Options", "sol_cubuk": "Sol cubuk"},
+	"ps": {"carpi": "Çarpı", "kare": "Kare", "daire": "Daire", "ucgen": "Üçgen", "l1": "L1", "r1": "R1",
+		"l2": "L2", "r2": "R2", "options": "Options", "sol_cubuk": "Sol çubuk"},
 	"xbox": {"carpi": "A", "kare": "X", "daire": "B", "ucgen": "Y", "l1": "LB", "r1": "RB",
-		"l2": "LT", "r2": "RT", "options": "Menu", "sol_cubuk": "Sol cubuk"},
+		"l2": "LT", "r2": "RT", "options": "Menu", "sol_cubuk": "Sol çubuk"},
 }
 # Xbox dugme renkleri (A yesil, B kirmizi, X mavi, Y sari); PS renkleri oyunlarin kendi paletinde.
 const XBOX_RENK := {"carpi": Color("#6cc24a"), "daire": Color("#ff5a5a"), "kare": Color("#5aa9ff"), "ucgen": Color("#ffd23f")}

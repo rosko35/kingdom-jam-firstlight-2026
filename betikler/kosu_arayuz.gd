@@ -12,14 +12,15 @@ extends Control
 const Stil = preload("res://betikler/arayuz_stil.gd")
 
 var oyun: Node = null
-var yazi: SystemFont
+var yazi: Font
 var cizim_ms := 0.0
 
 const CUBUK := Rect2(640.0, 22.0, 640.0, 7.0)
 const SOLUK := Color("#8a90a0")
 
 func _ready() -> void:
-	yazi = Dokular.yazi_tipi(700)
+	# 13 Aralik (Emre): butun HUD yazilari Grenze Gotisch (ana menu ile ayni)
+	yazi = Stil.gotik_yazi()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func temizle() -> void:
@@ -60,10 +61,22 @@ func _draw() -> void:
 		Stil.susleme(self, 960.0, 550.0, Color(Stil.ALTIN, 0.7), 8, 14)
 		if not oyun._kopuk_kollar.is_empty():
 			_orta("Kol koptu: %s" % str(oyun._kopuk_kollar), Vector2(960.0, 580.0), 24, Color("#ffb0a0"))
-		_orta("Options: devam", Vector2(960.0, 620.0), 20, SOLUK)
+		_orta("Options: Devam", Vector2(960.0, 620.0), 24, SOLUK)
 	cizim_ms = lerpf(cizim_ms, (Time.get_ticks_usec() - t0) / 1000.0, 0.1)
 
+# Oyunun buyuk harfli metinlerini gotik icin Bas Harf Buyuk + Turkce harfe cevirir.
+const _EK := {"Kadin": "Kadın", "Kosar": "Koşar", "Sovalye": "Şövalye", "Kopru": "Köprü", "Olum": "Ölüm",
+	"Dugme": "Düğme", "Bosa": "Boşa"}
+
+func _tr(metin: String) -> String:
+	var parcalar := Stil.gotik(metin).split(" ")
+	for i in parcalar.size():
+		if _EK.has(parcalar[i]):
+			parcalar[i] = _EK[parcalar[i]]
+	return " ".join(parcalar)
+
 func _orta(metin: String, p: Vector2, boy: int, c: Color) -> void:
+	metin = _tr(metin)
 	var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 	draw_string_outline(yazi, p - Vector2(en * 0.5, 0.0), metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 6,
 			Color(0, 0, 0, c.a * 0.85))
@@ -78,8 +91,8 @@ func _roller(t: int) -> void:
 	Stil.panel(self, rr, Color("#8a90b0"), 18, Color(0, 0, 0, 0.62))
 	Stil.ust_susleme(self, rr, Color("#c8d0e8"), 18, "†")
 	Stil.gotik_orta(self, "%d. KOPRU" % (t + 1), x, 926.0, Color("#d8dce8"), 34, 4)
-	_orta("%s KADIN KOSAR" % oyun.AD[t], Vector2(x, 964.0), 30, kc)
-	_orta("%s SOVALYE RUHU TUZAK KURAR" % oyun.AD[1 - t], Vector2(x, 1006.0), 24, rc)
+	_orta("%s KADIN KOSAR" % oyun.AD[t], Vector2(x, 966.0), 32, kc)
+	_orta("%s SOVALYE RUHU TUZAK KURAR" % oyun.AD[1 - t], Vector2(x, 1008.0), 28, rc)
 
 func _ilerleme() -> void:
 	var p: KosuParkur = oyun.parkur
@@ -102,7 +115,7 @@ func _ilerleme() -> void:
 				Vector2(x2 + 7.0, y + yon * 6.0)]), c)
 	var kalan: float = oyun.kalan_sure()
 	var sc := Color("#d8dce8") if kalan > 20.0 else Color("#ffb070")
-	_orta("%d:%02d" % [int(kalan) / 60, int(kalan) % 60], Vector2(960.0, 60.0), 20, sc)
+	_orta("%d:%02d" % [int(kalan) / 60, int(kalan) % 60], Vector2(960.0, 64.0), 26, sc)
 
 # Her yarinin ust kosesinde kucuk bilgi
 func _koseler() -> void:
@@ -110,15 +123,16 @@ func _koseler() -> void:
 		var k: KosuKosucu = oyun.kosucular[t]
 		var c: Color = Figur.TAKIM_RENGI[t].lerp(Color.WHITE, 0.2)
 		var sure: float = k.bitis_suresi if k.bitirdi else oyun.zaman
-		var satir1: String = "%d. KOPRU  %s KADIN" % [t + 1, oyun.AD[t]]
-		var satir2 := "%s %.1f sn   olum %d" % ["BITTI" if k.bitirdi else "", sure, k.olum_sayisi]
-		var en := 250.0
+		var satir1: String = _tr("%d. KOPRU  %s KADIN" % [t + 1, oyun.AD[t]])
+		var satir2 := "%s %.1f sn   Ölüm %d" % ["Bitti" if k.bitirdi else "", sure, k.olum_sayisi]
+		var en := 300.0
 		var sol := 16.0 if t == 0 else 1920.0 - 16.0 - en
+		var al := HORIZONTAL_ALIGNMENT_LEFT if t == 0 else HORIZONTAL_ALIGNMENT_RIGHT
 		# seffaf HUD: kutu ve cerceve yok, yazi ince koyu konturla
-		draw_string_outline(yazi, Vector2(sol, 28.0), satir1, HORIZONTAL_ALIGNMENT_LEFT, en, 17, 5, Color(0, 0, 0, 0.85))
-		draw_string(yazi, Vector2(sol, 28.0), satir1, HORIZONTAL_ALIGNMENT_LEFT, en, 17, c)
-		draw_string_outline(yazi, Vector2(sol, 51.0), satir2.strip_edges(), HORIZONTAL_ALIGNMENT_LEFT, en, 16, 5, Color(0, 0, 0, 0.85))
-		draw_string(yazi, Vector2(sol, 51.0), satir2.strip_edges(), HORIZONTAL_ALIGNMENT_LEFT, en, 16,
+		draw_string_outline(yazi, Vector2(sol, 30.0), satir1, al, en, 22, 5, Color(0, 0, 0, 0.85))
+		draw_string(yazi, Vector2(sol, 30.0), satir1, al, en, 22, c)
+		draw_string_outline(yazi, Vector2(sol, 56.0), satir2.strip_edges(), al, en, 20, 5, Color(0, 0, 0, 0.85))
+		draw_string(yazi, Vector2(sol, 56.0), satir2.strip_edges(), al, en, 20,
 				Color("#ffb0a0") if k.olum_sayisi > 0 else Color("#d8dce8"))
 
 func _bildirimler() -> void:
@@ -128,54 +142,36 @@ func _bildirimler() -> void:
 		c.a = clampf((b["omur"] - b["t"]) / 0.4, 0.0, 1.0)
 		var yr: int = b.get("yari", -1)
 		var x := 960.0 if yr < 0 else 480.0 + 960.0 * yr
-		_orta(b["metin"], Vector2(x, y[yr + 1]), 22, c)
-		y[yr + 1] += 28.0
+		_orta(b["metin"], Vector2(x, y[yr + 1]), 26, c)
+		y[yr + 1] += 32.0
 
 func _sonuc() -> void:
 	var s: Dictionary = oyun.sonuc
 	if s.is_empty():
 		return
-	var kutu := Rect2(660.0, 380.0, 600.0, 250.0)
+	# 13 Aralik (Emre): ortak skor tablosu, ana menu butonlariyla ayni gorsel dil (SonucTablosu).
+	# Bolunmus ekranda ortada tek tablo.
 	var kaz: int = s["kazanan"]
-	var bc: Color = Color.WHITE if kaz == 2 else Figur.TAKIM_RENGI[kaz].lerp(Color.WHITE, 0.25)
-	Stil.panel(self, kutu, Color("#d8b04a"), 18, Color(0.02, 0.02, 0.05, 0.88))
-	Stil.ust_susleme(self, kutu, Color("#ffd23a"), 18, "†")
-	Stil.gotik_orta(self, s["metin"], 960.0, 434.0, bc, 46, 0)
+	var bc: Color = SonucTablosu.ALTIN if kaz == 2 else Figur.TAKIM_RENGI[kaz].lerp(Color.WHITE, 0.25)
+	var renk := [Figur.TAKIM_RENGI[0].lerp(Color.WHITE, 0.25), Figur.TAKIM_RENGI[1].lerp(Color.WHITE, 0.25)]
+	var sure_satir := ["Süre"]
 	for t in 2:
-		var x := 800.0 if t == 0 else 1120.0
-		var c: Color = Figur.TAKIM_RENGI[t].lerp(Color.WHITE, 0.25)
 		var sure: float = s["sureler"][t]
-		Stil.gotik_orta(self, oyun.AD[t], x, 482.0, c, 28, 0)
-		_orta("bitirmedi %%%d" % int(s["ilerleme"][t] * 100.0) if sure < 0.0 else "%.1f sn" % sure, Vector2(x, 512.0), 20, Color("#d8dce8"))
-		_orta("olum %d" % s["olumler"][t], Vector2(x, 540.0), 18, SOLUK)
-		_orta("+%d puan" % s["puanlar"][t], Vector2(x, 574.0), 26, c)
+		sure_satir.append("Bitiremedi" if sure < 0.0 else "%.1f sn" % sure)
+	var v := {"baslik": Stil.gotik(str(s["metin"])), "baslik_renk": bc,
+		"sutunlar": ["Mavi", "Kırmızı"], "sutun_renk": renk,
+		"satirlar": [sure_satir, ["Ölüm", str(s["olumler"][0]), str(s["olumler"][1])],
+			["Puan", "+%d" % s["puanlar"][0], "+%d" % s["puanlar"][1]]],
+		"vurgu": 2, "merkez": Vector2(960.0, 540.0)}
 	if oyun._sonuc_zaman > 0.8:
-		_yeniden_notu(Vector2(960.0, 614.0))
-
-# "yeniden" notu: bagli kol tiplerinin alt dugmesi ikonla (PS Carpi / Xbox A; karisiksa ikisi de)
-func _yeniden_notu(p: Vector2) -> void:
-	var kat = oyun.get_node_or_null("Yari0/Karakterler")
-	var tipler: Array = []
-	if kat != null:
-		for y in 4:
-			if not tipler.has(kat.kol_tip[y]):
-				tipler.append(kat.kol_tip[y])
-	var metin := "devam" if AkisDurum.zincir else "yeniden"      # Akis: sonuc ekraninda Carpi = sonraki oyun
-	var ib := 20
-	var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + tipler.size() * (ib + 5.0)
-	var x := p.x - en * 0.5
-	for tip in tipler:
-		var m := Vector2(x + ib * 0.5, p.y - 6.0).round()
-		draw_circle(m, ib * 0.5 + 1.0, Color(0.05, 0.06, 0.1, 0.9))
-		var d: Texture2D = kat.tus_doku(tip, "carpi", ib)
-		if d != null:
-			draw_texture(d, m - Vector2(ib, ib) * 0.5, kat.tus_rengi(tip, "carpi"))
-		x += ib + 5.0
-	if tipler.is_empty():
-		metin = "alt dugme: " + ("devam" if AkisDurum.zincir else "yeniden")
-		x = p.x - yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x * 0.5
-	draw_string_outline(yazi, Vector2(x, p.y), metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, Color(0, 0, 0, SOLUK.a * 0.85))
-	draw_string(yazi, Vector2(x, p.y), metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, SOLUK)
+		v["alt"] = "Devam" if AkisDurum.zincir else "Yeniden Oyna"      # Akis: sonuc ekraninda Carpi = sonraki oyun
+		# alt dugme ikonu: 1. kolun tipine gore (PS Carpi / Xbox A)
+		var kat = oyun.get_node_or_null("Yari0/Karakterler")
+		if kat != null:
+			var ik: Texture2D = kat.tus_doku(kat.kol_tip[0], "carpi", 30)
+			if ik != null:
+				v["alt_ikon"] = ik
+	SonucTablosu.ciz(self, v)
 
 # --- Beceri karolari (13 Aralik, Emre: MMORPG beceri cubugu tarzi; yazili ipuclarinin yerine) ---
 # Yari basina alt kenarda: SOL altta kosucunun atilmasi (dash), SAG altta o yarida bulunan sovalye

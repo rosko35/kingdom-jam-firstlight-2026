@@ -478,18 +478,22 @@ func _oyun_kaydir(yon: int) -> void:
 func _oyun_baslat() -> void:
 	var yol: String = OYUNLAR[oyun_sec]["yol"]
 	if not ResourceLoader.exists(yol):
-		uyari = "Sahne bulunamadi: " + yol
+		uyari = "Sahne bulunamadı: " + yol
 		return
 	son_oyun = yol
 	_sahneye_gec(yol)
 
 # ---------------------------------------------------------------- cizim yardimcilari
 
+# 13 Aralik (Emre: tek yazi tipi): govde yazilari da Grenze Gotisch; yalniz ok glifi (►) mono kalir.
+func _yf(metin: String) -> Font:
+	return Stil.mono() if metin in ["►", "◄"] else Stil.gotik_yazi()
+
 func _en(metin: String, boy: int) -> float:
-	return Stil.mono().get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
+	return _yf(metin).get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 
 func _yaz(metin: String, yer: Vector2, boy: int, renk: Color) -> float:
-	draw_string(Stil.mono(), yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, renk)
+	draw_string(_yf(metin), yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, renk)
 	return _en(metin, boy)
 
 func _yaz_orta(metin: String, x: float, y: float, boy: int, renk: Color) -> void:
@@ -504,7 +508,7 @@ func _ikon(tip: String, ad: String, merkez: Vector2, boy: float) -> void:
 	if doku != null:
 		draw_texture_rect(doku, Rect2(merkez - Vector2(boy, boy) * 0.5, Vector2(boy, boy)), false, renk)
 	else:
-		_yaz_orta(KolAyari.tus_yazisi_tip(tip, ad), merkez.x, merkez.y + 6.0, 16, renk)
+		_yaz_orta(KolAyari.tus_yazisi_tip(tip, ad), merkez.x, merkez.y + 7.0, 20, renk)
 
 # Altin cerceveli koyu kutu (ayarlar paneliyle ayni dil).
 func _kutu(r: Rect2, renk: Color, zemin := PANEL_ZEMIN) -> void:
@@ -517,7 +521,7 @@ func _baslik(metin: String) -> void:
 	Stil.susleme(self, EN * 0.5, 136.0, Color(ALTIN, 0.6), 8, 16)
 
 func _alt_ipucu(metin: String) -> void:
-	_yaz_orta(metin, EN * 0.5, BOY - 40.0, 22, Stil.SOLUK.lerp(Stil.KEMIK, 0.6))
+	_yaz_orta(metin, EN * 0.5, BOY - 40.0, 26, Stil.SOLUK.lerp(Stil.KEMIK, 0.6))
 
 func _draw() -> void:
 	if ekran != "ana":
@@ -544,7 +548,7 @@ func _ciz_ana() -> void:
 	var lb := Sheet.boyut("first_light_logo")
 	Sheet.ciz(self, "first_light_logo", Sheet.kare("first_light_logo", "titreme", _t),
 			Vector2(EN - lb.x - 36.0, BOY - lb.y - 24.0))
-	_yaz("Sol cubuk / D-pad: gezin    Alt dugme (X / A): sec", Vector2(40.0, BOY - 36.0), 18,
+	_yaz("Sol çubuk / D-pad: gezin    Alt düğme (X / A): seç", Vector2(40.0, BOY - 36.0), 24,
 			Color(Stil.KEMIK, 0.6))
 
 # ---------------------------------------------------------------- TARAF
@@ -574,7 +578,7 @@ func _ciz_taraf() -> void:
 		_kutu(r, renk if c != -1 else Color(renk, 0.55))
 		_gotik("Şövalye" if y % 2 == 0 else "Ruh", r.position + Vector2(28.0, 52.0), 34, renk)
 		if c == -1:
-			_yaz_orta("- bos -", r.get_center().x, r.get_center().y + 30.0, 24, Color(Stil.SOLUK, 0.9))
+			_yaz_orta("Boş", r.get_center().x, r.get_center().y + 30.0, 28, Color(Stil.SOLUK, 0.9))
 		else:
 			_ciz_kart(c, Vector2(r.get_center().x - KART.x * 0.5, r.position.y + 96.0), y)
 	# Orta sutun
@@ -585,11 +589,11 @@ func _ciz_taraf() -> void:
 		if int(konum.get(c, -1)) == -1:
 			bekleyen.append(c)
 	if kollar.is_empty():
-		_yaz_orta("Kol bagli degil", orta.get_center().x, orta.get_center().y - 10.0, 28, Stil.KEMIK)
-		_yaz_orta("Klavye ENTER: secim yapmadan devam", orta.get_center().x, orta.get_center().y + 34.0,
-				20, Stil.SOLUK.lerp(Stil.KEMIK, 0.5))
+		_yaz_orta("Kol bağlı değil", orta.get_center().x, orta.get_center().y - 10.0, 34, Stil.KEMIK)
+		_yaz_orta("Klavye Enter: seçim yapmadan devam", orta.get_center().x, orta.get_center().y + 34.0,
+				24, Stil.SOLUK.lerp(Stil.KEMIK, 0.5))
 	elif bekleyen.is_empty():
-		_yaz_orta("butun kollar bir takimda", orta.get_center().x, orta.get_center().y, 22, Stil.SOLUK)
+		_yaz_orta("Bütün kollar bir takımda", orta.get_center().x, orta.get_center().y, 26, Stil.SOLUK)
 	else:
 		var adim := minf(KART.y + 22.0, (orta.size.y - 40.0) / bekleyen.size())
 		for i in bekleyen.size():
@@ -605,20 +609,20 @@ func _ciz_taraf() -> void:
 				hazir_sayi += 1
 	var dy := 820.0
 	if yuvada > 0 and hazir_sayi == yuvada:
-		_yaz_orta("BASLIYOR...", EN * 0.5, dy, 34, YESIL)
+		_yaz_orta("Başlıyor...", EN * 0.5, dy, 34, YESIL)
 		var o := clampf(sayac / BASLAMA_SURESI, 0.0, 1.0)
 		Stil.cubuk(self, Vector2(EN * 0.5 - Stil.hucre(18).x * 15.0, dy + 12.0), 30, o, YESIL, 18)
 	elif yuvada > 0:
-		_yaz_orta("Hazir: %d / %d   (takima giren butun kollar hazir olunca baslar)" % [hazir_sayi, yuvada],
-				EN * 0.5, dy, 26, Stil.KEMIK)
+		_yaz_orta("Hazır: %d / %d   (takıma giren bütün kollar hazır olunca başlar)" % [hazir_sayi, yuvada],
+				EN * 0.5, dy, 30, Stil.KEMIK)
 	elif not kollar.is_empty():
-		_yaz_orta("Sol / sag ile bir takima gec", EN * 0.5, dy, 26, Stil.KEMIK)
+		_yaz_orta("Sol / sağ ile bir takıma geç", EN * 0.5, dy, 30, Stil.KEMIK)
 	var ir := Stil.SOLUK.lerp(Stil.KEMIK, 0.7)
-	_yaz_orta("Sol / sag: takima gec, geri don      Yukari / asagi: rol degistir (SOVALYE / RUH)",
-			EN * 0.5, 900.0, 22, ir)
-	_yaz_orta("Alt dugme (X / A): HAZIR      PS / Xbox yanlissa: ust dugme (Ucgen / Y)      Sag dugme (Daire / B): ana menu",
-			EN * 0.5, 936.0, 22, ir)
-	_alt_ipucu("Dort kol sart degil: takima giren kollar hazir olunca devam edilir")
+	_yaz_orta("Sol / sağ: takıma geç, geri dön      Yukarı / aşağı: rol değiştir (Şövalye / Ruh)",
+			EN * 0.5, 900.0, 26, ir)
+	_yaz_orta("Alt düğme (X / A): hazır      PS / Xbox yanlışsa: üst düğme (Üçgen / Y)      Sağ düğme (Daire / B): ana menü",
+			EN * 0.5, 938.0, 26, ir)
+	_alt_ipucu("Dört kol şart değil: takıma giren kollar hazır olunca devam edilir")
 
 # Kol karti: tip ikonu (alt dugme), "KOL N", tip etiketi, durum. y = yuva (-1 ortada).
 func _ciz_kart(c: int, yer: Vector2, y: int, boy := 96.0) -> void:
@@ -632,19 +636,19 @@ func _ciz_kart(c: int, yer: Vector2, y: int, boy := 96.0) -> void:
 	var my := r.get_center().y
 	var ib := minf(56.0, boy - 16.0)
 	_ikon(tip, "carpi", Vector2(r.position.x + 48.0, my), ib)
-	_yaz("KOL %d" % (c + 1), Vector2(r.position.x + 92.0, my + 11.0), 30, Stil.KEMIK)
-	var etiket := "PS" if tip == "ps" else "XBOX"
+	_yaz("Kol %d" % (c + 1), Vector2(r.position.x + 92.0, my + 12.0), 34, Stil.KEMIK)
+	var etiket := "PS" if tip == "ps" else "Xbox"
 	var er := Color("#5aa9ff") if tip == "ps" else Color("#6cc24a")
-	_yaz(etiket, Vector2(r.position.x + 212.0, my + 9.0), 24, er)
+	_yaz(etiket, Vector2(r.position.x + 212.0, my + 10.0), 28, er)
 	var sag := r.end.x - 18.0
 	if y == -1:
-		var m := "<  takim sec  >"
-		_yaz(m, Vector2(sag - _en(m, 18), my + 6.0), 18, Stil.SOLUK.lerp(Stil.KEMIK, 0.4))
+		var m := "<  takım seç  >"
+		_yaz(m, Vector2(sag - _en(m, 22), my + 7.0), 22, Stil.SOLUK.lerp(Stil.KEMIK, 0.4))
 	elif h:
-		_yaz("HAZIR", Vector2(sag - _en("HAZIR", 28), my + 10.0), 28, YESIL)
+		_yaz("Hazır", Vector2(sag - _en("Hazır", 32), my + 11.0), 32, YESIL)
 	else:
-		var m := "hazir degil"
-		_yaz(m, Vector2(sag - _en(m, 20), my + 7.0), 20, Stil.SOLUK.lerp(Stil.KEMIK, 0.4))
+		var m := "hazır değil"
+		_yaz(m, Vector2(sag - _en(m, 24), my + 8.0), 24, Stil.SOLUK.lerp(Stil.KEMIK, 0.4))
 
 # ---------------------------------------------------------------- OYUN SECIMI
 
@@ -658,8 +662,8 @@ func _ciz_oyun() -> void:
 		if o.has("grup"):
 			if i > 0:
 				y += 14.0
-			_yaz(o["grup"], Vector2(kutu.position.x + 50.0, y), 24, ALTIN)
-			draw_line(Vector2(kutu.position.x + 50.0 + _en(o["grup"], 24) + 16.0, y - 8.0),
+			_yaz(Stil.gotik(o["grup"]), Vector2(kutu.position.x + 50.0, y), 28, ALTIN)
+			draw_line(Vector2(kutu.position.x + 50.0 + _en(Stil.gotik(o["grup"]), 28) + 16.0, y - 8.0),
 					Vector2(kutu.end.x - 50.0, y - 8.0), Color(ALTIN, 0.4), 2.0)
 			y += 58.0
 			continue
@@ -680,13 +684,13 @@ func _ciz_oyun() -> void:
 			var x := 130.0 + yv * 420.0
 			var r := Rect2(x, oy - 34.0, 400.0, 84.0)
 			Stil.ince_kutu(self, r, Color(renk, 0.8), PANEL_ZEMIN)
-			_yaz(KolAyari.YUVA_ADI[yv], Vector2(x + 16.0, oy - 4.0), 20, renk)
+			_yaz(Stil.gotik(KolAyari.YUVA_ADI[yv]).replace("Sovalye", "Şövalye"), Vector2(x + 16.0, oy - 4.0), 24, renk)
 			if c < 0:
-				_yaz("kol yok", Vector2(x + 16.0, oy + 32.0), 22, Stil.SOLUK)
+				_yaz("Kol yok", Vector2(x + 16.0, oy + 32.0), 26, Stil.SOLUK)
 			else:
-				_yaz("KOL %d  %s" % [c + 1, "PS" if _tip(c) == "ps" else "XBOX"], Vector2(x + 16.0, oy + 32.0), 22, Stil.KEMIK)
+				_yaz("Kol %d  %s" % [c + 1, "PS" if _tip(c) == "ps" else "Xbox"], Vector2(x + 16.0, oy + 32.0), 26, Stil.KEMIK)
 	else:
-		_yaz_orta("Taraf secimi yapilmadi: yuva N = kol N (varsayilan)", EN * 0.5, oy + 10.0, 22, Stil.SOLUK.lerp(Stil.KEMIK, 0.6))
+		_yaz_orta("Taraf seçimi yapılmadı: yuva N = kol N (varsayılan)", EN * 0.5, oy + 10.0, 26, Stil.SOLUK.lerp(Stil.KEMIK, 0.6))
 	if uyari != "":
-		_yaz_orta(uyari, EN * 0.5, 815.0, 22, KIRMIZI)
-	_alt_ipucu("Yukari / asagi: sec     Alt dugme (X / A): basla     Sag dugme (Daire / B): taraf secimine don")
+		_yaz_orta(uyari, EN * 0.5, 815.0, 26, KIRMIZI)
+	_alt_ipucu("Yukarı / aşağı: seç     Alt düğme (X / A): başla     Sağ düğme (Daire / B): taraf seçimine dön")

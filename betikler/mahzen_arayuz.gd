@@ -206,14 +206,11 @@ func _sonuc() -> void:
 	if oyun.kazanan == 0 or oyun.kazanan == 1:
 		baslik = "%s TAKIM KAZANDI" % oyun._ad(oyun.kazanan)
 		bc = Figur.TAKIM_RENGI[oyun.kazanan]
-	Stil.panel(self, YERLESIM["sonuc"], bc.darkened(0.15), 18, Color(0, 0, 0, 0.85))
-	Stil.ust_susleme(self, YERLESIM["sonuc"], bc, 18, "†")
-	Stil.gotik_orta(self, baslik, 960.0, 408.0, bc.lerp(Color.WHITE, 0.1), 58, 0)
-	Stil.susleme(self, 960.0, 436.0, Color(Stil.ALTIN, 0.7), 10, 14)
-	_orta_x(oyun.sonuc_metni, 960.0, 474.0, Color("#c8bcb4"), 20)
-	for t in 2:
-		var satir := "%s   muhur %d/%d   puan %d" % [oyun._ad(t).rpad(8), oyun.mahzen.kirik_sayisi(t),
-				oyun.denge.muhur_sayisi, oyun.puan[t]]
-		_orta_x(satir, 960.0, 530.0 + t * 44.0, Figur.TAKIM_RENGI[t], 26)
-	var p := 0.5 + 0.5 * sin(oyun.zaman * 4.0)
-	_orta_x("%s  ->  tekrar oyna" % _tus("carpi", [0, 1, 2, 3]), 960.0, 690.0, Color("#d8c4ff").lerp(Color.WHITE, p), 22)
+	# 13 Aralik (Emre): ortak skor tablosu (ana menuyle ayni gorsel dil); veriler eskisiyle ayni.
+	var n: int = oyun.denge.muhur_sayisi
+	SonucTablosu.ciz(self, {"baslik": Stil.gotik(baslik), "baslik_renk": bc,
+		"ust": Stil.gotik(str(oyun.sonuc_metni)),
+		"sutunlar": ["Mavi", "Kırmızı"], "sutun_renk": [Figur.TAKIM_RENGI[0], Figur.TAKIM_RENGI[1]],
+		"satirlar": [["Kırılan Mühür", "%d / %d" % [oyun.mahzen.kirik_sayisi(0), n], "%d / %d" % [oyun.mahzen.kirik_sayisi(1), n]],
+			["Puan", str(oyun.puan[0]), str(oyun.puan[1])]],
+		"vurgu": 1, "alt": "Devam" if AkisDurum.zincir else "Yeniden Oyna"})

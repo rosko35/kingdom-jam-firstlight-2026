@@ -1388,10 +1388,18 @@ func _dunya_yazisi(e: Dictionary) -> void:
 	var p := ekran(e["u"], e["v"], float(e["z"]) + t * 0.6).round()
 	var c: Color = e["renk"]
 	c.a = 1.0 - maxf(0.0, t - 0.6) / 0.4
-	var boy: int = e["boy"]
-	var en := yazi.get_string_size(e["metin"], HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
-	_ci.draw_rect(Rect2(p + Vector2(-en * 0.5 - 4.0, -boy), Vector2(en + 8.0, boy + 5.0)), Color(0, 0, 0, 0.6 * c.a))
-	_ci.draw_string(yazi, p + Vector2(-en * 0.5, 0.0), e["metin"], HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
+	# 13 Aralik (Emre): oyunun tek yazi tipi Grenze Gotisch; gotik buyuk harf okunmaz -> Bas Harf Buyuk, Turkce
+	var boy: int = int(e["boy"]) + 6
+	var gf: Font = _GOTIK_STIL.gotik_yazi()
+	var metin: String = _DUNYA_METIN.get(e["metin"], _GOTIK_STIL.gotik(e["metin"]))
+	var en := gf.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
+	var o := p + Vector2(roundf(-en * 0.5), 0.0)
+	_ci.draw_string_outline(gf, o, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 6, Color(0, 0, 0, 0.85 * c.a))
+	_ci.draw_string(gf, o, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
+
+const _GOTIK_STIL = preload("res://betikler/arayuz_stil.gd")
+const _DUNYA_METIN := {"FENER YANDI": "Fener Yandı", "HAYATA DONDU!": "Hayata Döndü!", "BOSA GITTI": "Boşa Gitti",
+	"KILITLENDI": "Kilitlendi", "YAKALADI!": "Yakaladı!", "KIL PAYI!": "Kıl Payı!", "KANDIRDIN!": "Kandırdın!"}
 
 # Yari degistirme izi: ic kenarda (ekranin ortasi) takim renginde parlayan cubuk ve ok
 func _kenar_izi(e: Dictionary) -> void:

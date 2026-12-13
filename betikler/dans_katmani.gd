@@ -266,21 +266,21 @@ func _olaylar() -> void:
 					_pe(m.x, m.y, d.pist_yuksekligi + 0.2, Vector3(cos(ac) * 4.5, sin(ac) * 4.5, 0.6), 0.55,
 							["@", "O", "o"], _renk3(tr))
 				_patlama(m.x, m.y, 1.6, 24, 3.0, 0.8, ["*", "+", "@"], _renk3(tr.lerp(Color.WHITE, 0.3)), 2.5)
-				_yazi("BAG BONUSU!", m.x, m.y, 3.4, tr.lerp(Color.WHITE, 0.35), 1.1, 30)   # buyuk ama kisa (12 Aralik)
+				_yazi("Bağ Bonusu!", m.x, m.y, 3.4, tr.lerp(Color.WHITE, 0.35), 1.1, 30)   # buyuk ama kisa (12 Aralik)
 			"bag_bitti":
 				var t2: int = e["takim"]
 				var m2 := _cift_merkezi(t2)
-				_yazi("bag koptu", m2.x, m2.y, 3.2, Color("#9a94a4"), 0.9, 18)
+				_yazi("Bağ koptu", m2.x, m2.y, 3.2, Color("#9a94a4"), 0.9, 18)
 			"figur":
 				var t3: int = e["takim"]
 				var m3 := _cift_merkezi(t3)
 				if e["basarili"]:
 					_patlama(m3.x, m3.y, 1.4, 34, 3.2, 1.0, ["*", "@", "o", "+"], _renk3(Color("#ff8ac8")), 3.0)
 					_patlama(m3.x, m3.y, 2.0, 20, 2.0, 1.2, ["*", "+"], ALTIN_R, 2.0)
-					_yazi(OlumDansi.FIGUR_ADLARI[e["figur"]] + "!", m3.x, m3.y, 3.5, Color("#ffb0e0"), 1.2, 28)
+					_yazi(preload("res://betikler/arayuz_stil.gd").gotik(OlumDansi.FIGUR_ADLARI[e["figur"]]) + "!", m3.x, m3.y, 3.5, Color("#ffb0e0"), 1.2, 28)
 				else:
 					_patlama(m3.x, m3.y, 1.0, 10, 1.2, 0.6, ["x", "~", "."], GRI_R, 0.6, false)
-					_yazi("figur bozuldu", m3.x, m3.y, 3.2, Color("#9a94a4"), 1.0, 18)
+					_yazi("Figür bozuldu", m3.x, m3.y, 3.2, Color("#9a94a4"), 1.0, 18)
 			"final":
 				var t4: int = e["takim"]
 				var m4 := _cift_merkezi(t4)
@@ -288,9 +288,9 @@ func _olaylar() -> void:
 					for j in 3:
 						_patlama(m4.x, m4.y, 2.0 + j * 0.4, 30, 3.6, 1.6, ["*", "@", "+", "o", "#"],
 								_renk3(CICEK_RENK[j]), 4.0)
-					_yazi("KAPANIS POZU!", m4.x, m4.y, 3.7, Color("#ffd23a"), 2.4, 30)
+					_yazi("Kapanış Pozu!", m4.x, m4.y, 3.7, Color("#ffd23a"), 2.4, 30)
 				else:
-					_yazi("kapanis bozuldu", m4.x, m4.y, 3.3, Color("#9a94a4"), 2.0, 18)
+					_yazi("Kapanış bozuldu", m4.x, m4.y, 3.3, Color("#9a94a4"), 2.0, 18)
 
 # Surekli efektler: tutma donusu izi, bag bonusu kivilcimlari, seyirci cicekleri
 func _surekli(dt: float) -> void:
@@ -611,7 +611,7 @@ func _cadi_ciz(w: Vector2) -> void:
 		return Color("#6a3a8a")
 	_sablon_ciz(CADI, alt, rf, 2, "cadi_%s" % str(goz_ac))
 	var p := ekran(w.x, w.y, 0.0) + Vector2(0.0, 16.0)
-	_kisa_yazi("BUYUCU", p, Color("#c080ff"), 13)
+	_kisa_yazi("Büyücü", p, Color("#c080ff"), 13)
 
 func _fener_ciz(t: int) -> void:
 	var m := _cift_merkezi(t)
@@ -629,18 +629,22 @@ func _fener_ciz(t: int) -> void:
 	_sablon_ciz(FENER, alt, rf, 2, "")
 
 func _kisa_yazi(metin: String, p: Vector2, c: Color, boy: int) -> void:
+	var yazi: Font = preload("res://betikler/arayuz_stil.gd").gotik_yazi()     # 13 Aralik: tek yazi tipi (Grenze Gotisch)
+	metin = preload("res://betikler/arayuz_stil.gd").gotik(metin)
+	boy += 4
 	var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 	var yer := Vector2(p.x - en * 0.5, p.y)
 	draw_rect(Rect2(yer + Vector2(-3.0, -boy), Vector2(en + 6.0, boy + 4.0)), Color(0, 0, 0, 0.6 * c.a))
 	draw_string(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
 
 func _yazilari_ciz_d() -> void:
+	var yazi: Font = preload("res://betikler/arayuz_stil.gd").gotik_yazi()     # 13 Aralik: tek yazi tipi (Grenze Gotisch)
 	for y in d_yazilar:
 		var yas: float = y["t"] / y["omur"]
 		var c: Color = y["renk"]
 		c.a = 1.0 if yas < 0.75 else (1.0 - yas) / 0.25
 		var p := ekran(y["u"], y["v"], y["z"] + yas * 0.5)
-		var boy: int = y["boy"]
+		var boy: int = y["boy"] + 6
 		var en := yazi.get_string_size(y["metin"], HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 		var yer := Vector2(p.x - en * 0.5, p.y)
 		draw_rect(Rect2(yer + Vector2(-5.0, -boy), Vector2(en + 10.0, boy + 6.0)), Color(0, 0, 0, 0.7 * c.a))

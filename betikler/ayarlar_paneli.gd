@@ -32,57 +32,57 @@ const BIRAK := 0.35
 # Kontrol tablolari: CLAUDE.md 2.8, G8, V6, H9, D7, S11, DU5. Yalniz gosterim; tus atamasi degismez.
 # Satir: [tuslar, sovalye, ruh]. Tus adi KolAyari ikon adi; "+" ve "yazi:..." duz yazi olarak cizilir.
 const KONTROLLER := [
-	{"ad": "Hayat Koşusu", "s": "SOVALYE (HAYALET, TUZAKCI)", "r": "RUH (KADIN, KOSUCU)", "satirlar": [
-		[["sol_cubuk"], "Ucus (ic kenardan obur yariya gecer)", "Kosu"],
-		[["carpi"], "En yakin dugmeye bas (rakip kopru, 3 m)", "Ziplama"],
-		[["kare"], "Rakip koprude: ruh hamlesi. Esinin koprusunde: yardim (yakala / kilitle)",
-			"Atilma (yerde kenarda durur)"],
+	{"ad": "Hayat Koşusu", "s": "Şövalye (hayalet, tuzakçı)", "r": "Ruh (kadın, koşucu)", "satirlar": [
+		[["sol_cubuk"], "Uçuş (iç kenardan öbür yarıya geçer)", "Koşu"],
+		[["carpi"], "En yakın düğmeye bas (rakip köprü, 3 m)", "Zıplama"],
+		[["kare"], "Rakip köprüde: ruh hamlesi. Eşinin köprüsünde: yardım (yakala / kilitle)",
+			"Atılma (yerde kenarda durur)"],
 		[["options"], "Duraklat", "Duraklat"],
 	]},
-	{"ad": "Ölüm Dansı", "s": "SOVALYE", "r": "RUH", "satirlar": [
-		[["carpi", "kare", "daire"], "Notaya bas (1. asamadan)", "Notaya bas"],
-		[["ucgen"], "Notaya bas (2. asamadan)", "Notaya bas"],
-		[["yazi:Iki komsu tus"], "Kombo (3. asama)", "Kombo"],
-		[["yazi:Basili tutma"], "Tutma notasi", "Tutma notasi"],
+	{"ad": "Ölüm Dansı", "s": "Şövalye", "r": "Ruh", "satirlar": [
+		[["carpi", "kare", "daire"], "Notaya bas (1. aşamadan)", "Notaya bas"],
+		[["ucgen"], "Notaya bas (2. aşamadan)", "Notaya bas"],
+		[["yazi:İki komşu tuş"], "Kombo (3. aşama)", "Kombo"],
+		[["yazi:Basılı tutma"], "Tutma notası", "Tutma notası"],
 		[["options"], "Duraklat", "Duraklat"],
 	]},
-	{"ad": "Düello", "s": "SOVALYE", "r": "RUH", "satirlar": [
-		[["sol_cubuk"], "Kosu", "Ucus"],
-		[["kare"], "Kombo (3 vurus); basili tut: agir vurus; havada dalis; dash sonrasi dash vurusu",
+	{"ad": "Düello", "s": "Şövalye", "r": "Ruh", "satirlar": [
+		[["sol_cubuk"], "Koşu", "Uçuş"],
+		[["kare"], "Kombo (3 vuruş); basılı tut: ağır vuruş; havada dalış; dash sonrası dash vuruşu",
 			"Alev topu"],
-		[["carpi"], "Ziplama", "Isinlanma"],
+		[["carpi"], "Zıplama", "Işınlanma"],
 		[["daire"], "Dash", "Heal (kendine)"],
-		[["ucgen"], "Tekme; 2 vurustan sonra havaya kaldiran tekme", "Heal (esine, 8 m)"],
+		[["ucgen"], "Tekme; 2 vuruştan sonra havaya kaldıran tekme", "Heal (eşine, 8 m)"],
 		[["l2"], "Bond Ulti (bar dolunca)", "Bond Ulti (bar dolunca)"],
 		[["r1"], "Blok / parry", "-"],
-		[["l1"], "Kilic dalgasi", "-"],
+		[["l1"], "Kılıç dalgası", "-"],
 		[["options"], "Duraklat", "Duraklat"],
 	]},
-	{"ad": "Vice City Tatili", "s": "SOVALYE", "r": "RUH", "satirlar": [
-		[["sol_cubuk"], "Yuru", "Uc (altina dokununca alir)"],
-		[["carpi"], "Tezgah onunde: satin al. Hediye eldeyken esinin yaninda: ver", "-"],
+	{"ad": "Vice City Tatili", "s": "Şövalye", "r": "Ruh", "satirlar": [
+		[["sol_cubuk"], "Yürü", "Uç (altına dokununca alır)"],
+		[["carpi"], "Tezgâh önünde: satın al. Hediye eldeyken eşinin yanında: ver", "-"],
 		[["options"], "Duraklat", "Duraklat"],
 	]},
-	{"ad": "Alev Diyarı", "s": "SOVALYE", "r": "RUH", "satirlar": [
-		[["sol_cubuk"], "Kosu", "Ucus"],
-		[["carpi"], "Sicrama", "Sondurme / odunu kurtarma"],
-		[["kare"], "Atilma", "Ruh ruzgari"],
+	{"ad": "Alev Diyarı", "s": "Şövalye", "r": "Ruh", "satirlar": [
+		[["sol_cubuk"], "Koşu", "Uçuş"],
+		[["carpi"], "Sıçrama", "Söndürme / odunu kurtarma"],
+		[["kare"], "Atılma", "Ruh rüzgârı"],
 		[["options"], "Duraklat", "Duraklat"],
 	]},
-	{"ad": "Gölge Mahzeni", "s": "SOVALYE", "r": "RUH", "satirlar": [
-		[["sol_cubuk"], "Kosu", "Ucus"],
-		[["carpi"], "Kilic (isiktaki kendi muhru)", "Sahte kivilcim (rakip odada)"],
+	{"ad": "Gölge Mahzeni", "s": "Şövalye", "r": "Ruh", "satirlar": [
+		[["sol_cubuk"], "Koşu", "Uçuş"],
+		[["carpi"], "Kılıç (ışıktaki kendi mührü)", "Sahte kıvılcım (rakip odada)"],
 		[["kare"], "Kalkan darbesi", "-"],
-		[["r2"], "-", "Isigi buyut (basili)"],
+		[["r2"], "-", "Işığı büyüt (basılı)"],
 		[["options"], "Duraklat", "Duraklat"],
 	]},
-	{"ad": "Son Savaş", "s": "SOVALYE", "r": "RUH", "satirlar": [
-		[["sol_cubuk"], "Iksir: - (sunak basinda). Duello: kosu", "Ucus"],
-		[["carpi"], "Iksir: muhurle (ritim). Duello: kilic (kisa: hafif; basili tut: yuklu agir vurus)",
-			"Iksir: ot al / kendi sunagina birak. Duello: arena nesnesini tetikle"],
-		[["kare"], "Duello: parry", "Duello: secili iksiri kullan"],
-		[["r2"], "Duello: atilma", "Duello: iksir sec"],
-		[["kare", "+", "carpi"], "Duello: bag hamlesi (gosterge dolu, ruh 3 m icinde)", "-"],
+	{"ad": "Son Savaş", "s": "Şövalye", "r": "Ruh", "satirlar": [
+		[["sol_cubuk"], "İksir: - (sunak başında). Düello: koşu", "Uçuş"],
+		[["carpi"], "İksir: mühürle (ritim). Düello: kılıç (kısa: hafif; basılı tut: yüklü ağır vuruş)",
+			"İksir: ot al / kendi sunağına bırak. Düello: arena nesnesini tetikle"],
+		[["kare"], "Düello: parry", "Düello: seçili iksiri kullan"],
+		[["r2"], "Düello: atılma", "Düello: iksir seç"],
+		[["kare", "+", "carpi"], "Düello: bağ hamlesi (gösterge dolu, ruh 3 m içinde)", "-"],
 		[["options"], "Duraklat", "Duraklat"],
 	]},
 ]
@@ -271,11 +271,15 @@ func _adim(v: float, yon: int) -> float:
 
 # ---------------------------------------------------------------- cizim
 
+# 13 Aralik (Emre: tek yazi tipi): govde yazilari da Grenze Gotisch; yalniz ok glifleri (► ◄) mono kalir.
+func _yf(metin: String) -> Font:
+	return Stil.mono() if metin in ["►", "◄"] else Stil.gotik_yazi()
+
 func _mono_en(metin: String, boy: int) -> float:
-	return Stil.mono().get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
+	return _yf(metin).get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 
 func _mono(metin: String, yer: Vector2, boy: int, renk: Color) -> void:
-	draw_string(Stil.mono(), yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, renk)
+	draw_string(_yf(metin), yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, renk)
 
 func _gotik(metin: String, yer: Vector2, boy: int, renk: Color) -> void:
 	draw_string(Stil.gotik_yazi(), yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, renk)
@@ -328,8 +332,8 @@ func _draw() -> void:
 			if _sekme_t < Sheet.sure(ad, "parilti_giris"):
 				k = Sheet.kare(ad, "parilti_giris", _sekme_t, false)
 		Sheet.ciz(self, ad, k, Vector2(sx + i * (sb.x + ara), sy))
-	_mono("L1 / Q", Vector2(sx - 96.0, sy + 50.0), 18, SOLUK)
-	_mono("R1 / E", Vector2(sx + sb.x * 3.0 + ara * 2.0 + 28.0, sy + 50.0), 18, SOLUK)
+	_mono("L1 / Q", Vector2(sx - 28.0 - _mono_en("L1 / Q", 22), sy + 50.0), 22, SOLUK)
+	_mono("R1 / E", Vector2(sx + sb.x * 3.0 + ara * 2.0 + 28.0, sy + 50.0), 22, SOLUK)
 	draw_line(Vector2(p.position.x + 40.0, sy + 100.0), Vector2(p.end.x - 40.0, sy + 100.0), Color(ALTIN, 0.45), 2.0)
 	match sekme:
 		0: _ciz_ses(p)
@@ -342,7 +346,7 @@ func _draw() -> void:
 	if odak == int(SATIR_SAYISI[sekme]) - 1 + (1 if sekme == 1 and deneysel_acik else 0):
 		gk = Sheet.kare("buton_geri", "parilti_giris", _odak_t, false)
 	Sheet.ciz(self, "buton_geri", gk, gy)
-	_mono("Esc / sag dugme (Daire / B): geri", Vector2(p.position.x + 30.0, p.end.y - 26.0), 16, SOLUK)
+	_mono("Esc / sağ düğme (Daire / B): geri", Vector2(p.position.x + 30.0, p.end.y - 26.0), 20, SOLUK)
 
 func _ciz_ses(p: Rect2) -> void:
 	var adlar := ["Genel Ses", "Müzik", "Efekt Sesleri"]
@@ -359,7 +363,7 @@ func _ciz_ses(p: Rect2) -> void:
 		_mono("%d%%" % int(round(v * 100.0)), Vector2(yer.x + kb.x + 30.0, y + 9.0), 26, ALTIN)
 		if secili:
 			_odak_cerceve(Rect2(yer, kb))
-	_mono("Yukari / asagi: satir      Sol / sag: %5 adim", Vector2(p.position.x + 230.0, p.position.y + 660.0), 18, SOLUK)
+	_mono("Yukarı / aşağı: satır      Sol / sağ: %5 adım", Vector2(p.position.x + 230.0, p.position.y + 660.0), 22, SOLUK)
 
 func _ciz_goruntu(p: Rect2) -> void:
 	var y := p.position.y + 330.0
@@ -370,7 +374,7 @@ func _ciz_goruntu(p: Rect2) -> void:
 	Sheet.ciz(self, "secici_ekran", 0 if Ayarlar.tam_ekran else 1, yer)
 	if secili:
 		_odak_cerceve(Rect2(yer, b))
-	_mono("Sol / sag ya da alt dugme (X / A): Tam Ekran / Pencere", Vector2(p.position.x + 330.0, y + 90.0), 18, SOLUK)
+	_mono("Sol / sağ ya da alt düğme (X / A): Tam Ekran / Pencere", Vector2(p.position.x + 330.0, y + 90.0), 22, SOLUK)
 	if deneysel_acik:
 		var dy := y + 230.0
 		var ds := odak == 1
@@ -383,7 +387,7 @@ func _ciz_goruntu(p: Rect2) -> void:
 		_mono(">", Vector2(dr.end.x - 26.0, dy + 6.0), 20, SOLUK)
 		if ds:
 			_odak_cerceve(dr)
-		_mono("Yapim asamasinda (beta): eksik ve dengesiz olabilir. Sol / sag: sec, alt dugme: ac", Vector2(p.position.x + 330.0, dy + 62.0), 16, SOLUK)
+		_mono("Yapım aşamasında (beta): eksik ve dengesiz olabilir. Sol / sağ: seç, alt düğme: aç", Vector2(p.position.x + 330.0, dy + 62.0), 20, SOLUK)
 
 func _ciz_kontroller(p: Rect2) -> void:
 	var tip := "ps" if kol_tipi == 0 else "xbox"
@@ -424,15 +428,15 @@ func _ciz_kontroller(p: Rect2) -> void:
 	var xs := x0 + tus_en
 	var xr := xs + hucre_en
 	var by := p.position.y + 356.0
-	_mono("TUS", Vector2(x0 + 10.0, by), 20, ALTIN)
-	_mono(k["s"], Vector2(xs, by), 20, ALTIN)
-	_mono(k["r"], Vector2(xr, by), 20, ALTIN)
+	_mono("Tuş", Vector2(x0 + 10.0, by), 26, ALTIN)
+	_mono(k["s"], Vector2(xs, by), 26, ALTIN)
+	_mono(k["r"], Vector2(xr, by), 26, ALTIN)
 	draw_line(Vector2(x0, by + 12.0), Vector2(x1, by + 12.0), Color(ALTIN, 0.5), 2.0)
 	var satirlar: Array = k["satirlar"]
 	var ust := by + 16.0
 	var alt := p.end.y - 106.0
 	var sb := minf(72.0, (alt - ust) / satirlar.size())
-	var f := Stil.mono()
+	var f := Stil.gotik_yazi()
 	var ib := minf(44.0, sb - 6.0)
 	for i in satirlar.size():
 		var s: Array = satirlar[i]
@@ -444,7 +448,7 @@ func _ciz_kontroller(p: Rect2) -> void:
 		for ad in s[0]:
 			var a: String = ad
 			if a.begins_with("yazi:"):
-				_mono(a.substr(5), Vector2(x0 + 10.0, my + 6.0), 18, KEMIK)
+				_mono(a.substr(5), Vector2(x0 + 10.0, my + 7.0), 21, KEMIK)
 			elif a == "+":
 				_mono("+", Vector2(x - 6.0, my + 8.0), 22, KEMIK)
 				x += 34.0
@@ -452,12 +456,13 @@ func _ciz_kontroller(p: Rect2) -> void:
 				_ikon(tip, a, Vector2(x, my), ib)
 				x += ib + 6.0
 		if s[0].size() == 1 and not String(s[0][0]).begins_with("yazi:"):
-			_mono(KolAyari.tus_yazisi_tip(tip, s[0][0]), Vector2(x0 + 66.0, my + 6.0), 18, SOLUK.lerp(KEMIK, 0.6))
+			_mono(KolAyari.tus_yazisi_tip(tip, s[0][0]), Vector2(x0 + 66.0, my + 7.0), 21, SOLUK.lerp(KEMIK, 0.6))
 		for j in 2:
 			var metin: String = s[1 + j]
 			var cx := xs if j == 0 else xr
 			var en := hucre_en - 20.0
-			var boyut := f.get_multiline_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, en, 17)
+			var fb := 21 if sb >= 52.0 else 19
+			var boyut := f.get_multiline_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, en, fb, 2)
 			var renk := KEMIK if metin != "-" else Color(SOLUK, 0.7)
-			draw_multiline_string(f, Vector2(cx, my - boyut.y * 0.5 + f.get_ascent(17)), metin,
-					HORIZONTAL_ALIGNMENT_LEFT, en, 17, 2, renk)
+			draw_multiline_string(f, Vector2(cx, my - boyut.y * 0.5 + f.get_ascent(fb)), metin,
+					HORIZONTAL_ALIGNMENT_LEFT, en, fb, 2, renk)
