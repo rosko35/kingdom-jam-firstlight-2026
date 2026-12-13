@@ -107,6 +107,24 @@
 | Ses | kosu_yardim.mp3 | Pixabay (universfield magic twinkle) | Pixabay Lisansi |
 | Ses | kosu_kapi.mp3 | Pixabay (universfield magic spell) | Pixabay Lisansi |
 | Muzik | kosu_muzik.mp3 | Pixabay (ncprime noncopyright music pianos) | Pixabay Lisansi |
+| Ses | duello_top_at.mp3 | Pixabay (floraphonic fireball whoosh) | Pixabay Lisansi |
+| Ses | duello_top_isabet.mp3 | Pixabay (chromascension fire) | Pixabay Lisansi |
+| Ses | duello_patlama.mp3 | Pixabay (daviddumaisaudio large underwater explosion) | Pixabay Lisansi |
+| Ses | duello_deflect.mp3 | Pixabay (yodguard dark magic 6) | Pixabay Lisansi |
+| Ses | duello_kalkan.mp3 | Pixabay (universfield magic spell) | Pixabay Lisansi |
+| Ses | duello_kalkan_kirildi.mp3 | Pixabay (lordsonny small rock break) | Pixabay Lisansi |
+| Ses | duello_tekme.mp3 | Pixabay (universfield punch 03) | Pixabay Lisansi |
+| Ses | duello_duvar.mp3 | Pixabay (universfield heavy body fall) | Pixabay Lisansi |
+| Ses | duello_nakavt.mp3 | Pixabay (universfield body fall) | Pixabay Lisansi |
+| Muzik | duello_muzik.mp3 | Pixabay (331music fantasy adventure trailer) | Pixabay Lisansi |
+| Ses | zafer_galibiyet.mp3 | Pixabay (eaglaxle gaming victory) | Pixabay Lisansi |
+| Muzik | tatil_muzik.mp3 | Pixabay (deltax music vice city vibes) | Pixabay Lisansi |
+| Ses | tatil_dalga.mp3 | Pixabay (stereogenicstudio beach 02; 40 sn dongu) | Pixabay Lisansi |
+| Ses | tatil_altin.mp3 | Pixabay (freesound_community coin pickup) | Pixabay Lisansi |
+| Ses | tatil_altin_ver.mp3 | Pixabay (koiroylers get coin) | Pixabay Lisansi |
+| Ses | tatil_satis.mp3 | Pixabay (universfield cash register open) | Pixabay Lisansi |
+| Ses | tatil_yetmedi.mp3 | Pixabay (soundshelfstudio ui error pop) | Pixabay Lisansi |
+| Ses | tatil_hediye.mp3 | Pixabay (universfield magic spell) | Pixabay Lisansi |
 | | | | |
 | Maskot | Kanzi ve Indy | Kingdom Jam ekibinin maskotlari | Kingdom Jam ekibinin maskotlari, ekibin istegiyle kullanildi; oyundaki cizimler referanstan uretilmis yer tutucu |
 

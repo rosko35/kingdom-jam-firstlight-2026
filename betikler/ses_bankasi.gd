@@ -71,7 +71,7 @@ const SESLER := {
 	&"enerji_doldu": [preload("res://sesler/enerji_doldu.mp3")],
 	# Muzik (Muzik bus'i)
 	&"muzik_ana": [preload("res://sesler/muzik_ana.ogg")],  # dongu, tur boyu
-	&"zafer_ezgisi": [preload("res://sesler/zafer_ezgisi.ogg")],
+	&"zafer_ezgisi": [preload("res://sesler/zafer_galibiyet.mp3")],  # 13 Aralik Emirhan: butun minigame'lerin galibiyet sesi (eski: zafer_ezgisi.ogg)
 	&"yenilgi_ezgisi": [preload("res://sesler/yenilgi_ezgisi.ogg")],
 	# Tur akisi
 	&"puan_verme": [preload("res://sesler/puan_verme.mp3")],
@@ -142,6 +142,25 @@ const SESLER := {
 	&"kosu_yardim": [preload("res://sesler/kosu_yardim.mp3")],
 	&"kosu_kapi": [preload("res://sesler/kosu_kapi.mp3")],
 	&"kosu_muzik": [preload("res://sesler/kosu_muzik.mp3")],  # dongu: yoneticide stream.loop acilir
+	# Duello
+	&"duello_top_at": [preload("res://sesler/duello_top_at.mp3")],
+	&"duello_top_isabet": [preload("res://sesler/duello_top_isabet.mp3")],
+	&"duello_patlama": [preload("res://sesler/duello_patlama.mp3")],
+	&"duello_deflect": [preload("res://sesler/duello_deflect.mp3")],
+	&"duello_kalkan": [preload("res://sesler/duello_kalkan.mp3")],
+	&"duello_kalkan_kirildi": [preload("res://sesler/duello_kalkan_kirildi.mp3")],
+	&"duello_tekme": [preload("res://sesler/duello_tekme.mp3")],
+	&"duello_duvar": [preload("res://sesler/duello_duvar.mp3")],
+	&"duello_nakavt": [preload("res://sesler/duello_nakavt.mp3")],
+	&"duello_muzik": [preload("res://sesler/duello_muzik.mp3")],  # dongu: yoneticide stream.loop acilir (~124 sn)
+	# Vice City Tatili
+	&"tatil_altin": [preload("res://sesler/tatil_altin.mp3")],
+	&"tatil_altin_ver": [preload("res://sesler/tatil_altin_ver.mp3")],
+	&"tatil_satis": [preload("res://sesler/tatil_satis.mp3")],
+	&"tatil_yetmedi": [preload("res://sesler/tatil_yetmedi.mp3")],
+	&"tatil_hediye": [preload("res://sesler/tatil_hediye.mp3")],
+	&"tatil_muzik": [preload("res://sesler/tatil_muzik.mp3")],  # dongu (~187 sn)
+	&"tatil_dalga": [preload("res://sesler/tatil_dalga.mp3")],  # deniz ortami, 40 sn kesintisiz dongu
 }
 
 ## Ses basina duzey ayari (dB). Dosyalar degistirilmeden sesleri dengelemek icin.
@@ -252,6 +271,23 @@ const SES_DB := {
 	&"kosu_yardim": 1.0,
 	&"kosu_kapi": -4.0,
 	&"kosu_muzik": -9.0,  # en gur ~ -17 dB: efektlerin altinda
+	&"duello_top_at": -8.5,
+	&"duello_top_isabet": -7.5,
+	&"duello_patlama": 0.0,  # 13 Aralik Emirhan: "patlama biraz daha acik" (-3,5 -> 0)
+	&"duello_deflect": -8.0,
+	&"duello_kalkan": -8.0,
+	&"duello_kalkan_kirildi": -10.5,
+	&"duello_tekme": -3.0,
+	&"duello_duvar": -4.5,
+	&"duello_nakavt": -1.5,
+	&"duello_muzik": -18.0,  # kosu_muzik'ten ~9 dB gur kaydedilmis: ayni seviyeye cekildi
+	&"tatil_altin": -5.0,
+	&"tatil_altin_ver": -3.0,
+	&"tatil_satis": 1.0,
+	&"tatil_yetmedi": -8.0,
+	&"tatil_hediye": -7.0,
+	&"tatil_muzik": -17.0,  # kosu_muzik ile ayni etkin seviye
+	&"tatil_dalga": -12.0,  # muzigin altinda, hafif
 }
 
 ## Efekt bus'u yerine kendi bus'unda calan sesler (seritten bagimsiz).
@@ -261,6 +297,8 @@ const SES_BUS := {
 	&"yenilgi_ezgisi": &"Muzik",
 	&"dans_muzik": &"Muzik",
 	&"kosu_muzik": &"Muzik",
+	&"duello_muzik": &"Muzik",
+	&"tatil_muzik": &"Muzik",
 }
 
 ## Perdesi oynatilmayan seslerin (dongu ve tur akisi sesleri) listesi.
@@ -273,7 +311,7 @@ const SABIT_PERDE := [
 	&"golem_adim", &"isik_buyume", &"kivilcim_dongu", &"sersem", &"golem_kukreme",
 	&"savas_yukleniyor", &"savas_duello_basladi", &"savas_son_vurus", &"savas_olay_uyari",
 	&"dans_mukemmel", &"dans_iyi", &"dans_kacti", &"dans_yanlis", &"dans_tutma", &"dans_carpan", &"dans_bag_basladi", &"dans_figur", &"dans_asama", &"dans_figur_bozuldu", &"dans_final_bozuldu", &"dans_muzik",
-	&"kosu_muzik", &"kosu_kapi",
+	&"kosu_muzik", &"kosu_kapi", &"duello_muzik", &"tatil_muzik", &"tatil_dalga",
 ]
 
 
