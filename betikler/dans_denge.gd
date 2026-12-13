@@ -95,6 +95,8 @@ extends Resource
 @export var seyirci_sessiz_sure := 1.2         # VARSAYIM: hatadan sonra bu kadar sessizlik
 @export var seyirci_yuh_hata := 3              # VARSAYIM: son seyirci_yuh_sure icinde bu kadar hata = yuh
 @export var seyirci_yuh_sure := 4.0
+@export var buyucu_figur := true              # 13 Aralik: Kaan'in buyucusu (false = eski ASCII cadi sablonu)
+@export var seyirci_goster := false           # 13 Aralik Emre karari: seyirci figurleri cizilmez (true = eski hal)
 
 @export_group("Yerlesim (cizim)")
 # Figur yerleri (a, b) metre. Takim karari: mavi cift solda, kirmizi sagda, esler yuz yuze.

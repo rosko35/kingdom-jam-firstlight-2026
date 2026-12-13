@@ -45,6 +45,8 @@ func _ready() -> void:
 func _seyirci_kur() -> void:
 	d_seyirci.clear()
 	var d: DansDenge = oyun.denge
+	if not d.seyirci_goster:
+		return      # 13 Aralik (Emre): seyirci cizilmez; cicek / parilti de cikmaz
 	var i := 0
 	for p in d_seyirci_yerleri():
 		var w := OlumDansi.uv(p.x, p.y)
@@ -73,6 +75,22 @@ func temizle() -> void:
 func _process(dt: float) -> void:
 	if oyun == null or oyun.dizi == null:
 		return
+	if yalniz_buyucu:
+		# FPS: buyuk figur her karede degil, animasyonun kendi hizinda (12 kare/sn) yeniden cizilir
+		var kare := int(oyun.zaman * 12.0)
+		if kare != _buyucu_son_kare or _buyucu_kp != oyun.kam_px:
+			_buyucu_son_kare = kare
+			_buyucu_kp = oyun.kam_px
+			queue_redraw()
+		return
+	if _buyucu_dugum == null and oyun.denge.buyucu_figur:
+		_buyucu_dugum = Node2D.new()
+		_buyucu_dugum.set_script(get_script())
+		_buyucu_dugum.yalniz_buyucu = true
+		_buyucu_dugum.oyun = oyun
+		_buyucu_dugum.name = "Buyucu"
+		add_child(_buyucu_dugum)
+		_buyucu_dugum.z_index = 0
 	if d_seyirci.is_empty():
 		_seyirci_kur()
 	DansMalzeme.hat_uygula(oyun)   # hat arkasi karartma uniformlari (olum_dansi.gd'ye dokunmadan)
@@ -319,6 +337,12 @@ func _cift_merkezi(t: int) -> Vector2:
 # --- cizim ---
 
 func _ciz() -> void:
+	if yalniz_buyucu:
+		if oyun != null:
+			_ol = oyun.olcek
+			_kp = oyun.kam_px
+			_buyucu_ciz(OlumDansi.uv(0.0, -5.95))
+		return
 	if oyun == null or oyun.dizi == null:
 		return
 	_ol = oyun.olcek
@@ -340,7 +364,8 @@ func _ciz() -> void:
 	for s in d_seyirci:
 		liste.append({"tur": "seyirci", "n": s, "d": s["u"] - s["v"]})
 	var cw := OlumDansi.uv(0.0, -5.95)
-	liste.append({"tur": "cadi", "n": cw, "d": cw.x - cw.y})
+	if _buyucu_dugum == null:
+		liste.append({"tur": "cadi", "n": cw, "d": cw.x - cw.y})
 	liste.sort_custom(func(x, y): return x["d"] < y["d"])
 	for f in liste:
 		match f["tur"]:
@@ -533,7 +558,40 @@ func _seyirci_ciz(s: Dictionary) -> void:
 		var p := ekran(s["u"], s["v"], 1.75)
 		_kisa_yazi("BUU!", p + Vector2(0.0, -6.0), Color("#c0a0a0"), 14)
 
+# 13 Aralik (Emre): ASCII cadi yerine Kaan'in ruh yiyen buyucusu (Figur.buyucu iskeleti, oyunun kendi ASCII cizicisi).
+var _buyucu_durum := "bekleme"
+var _buyucu_t0 := 0.0
+var _buyucu_bagli := false
+var yalniz_buyucu := false          # true: bu dugum yalniz buyucuyu cizer (ana katmanin cocugu)
+var _buyucu_dugum: Node2D = null
+var _buyucu_son_kare := -1
+var _buyucu_kp := Vector2.ZERO
+
+func _buyucu_oynat(durum: String) -> void:
+	_buyucu_durum = durum
+	_buyucu_t0 = oyun.zaman
+
+func _buyucu_ciz(w: Vector2) -> void:
+	if not _buyucu_bagli:
+		_buyucu_bagli = true
+		oyun.bag_bonusu_basladi.connect(func(_t): _buyucu_oynat("kahkaha"))
+		oyun.esli_figur.connect(func(_t, basarili, _tur): if basarili: _buyucu_oynat("kahkaha"))
+		oyun.final_pozu.connect(func(_t, basarili): if basarili: _buyucu_oynat("kahkaha"))
+		oyun.asama_degisti.connect(func(asama): if int(asama) > 1: _buyucu_oynat("buyu"))
+	var t: float = oyun.zaman - _buyucu_t0
+	if _buyucu_durum != "bekleme" and (t < 0.0 or t >= 1.6):
+		_buyucu_durum = "bekleme"
+	if _buyucu_durum == "bekleme":
+		t = oyun.zaman
+	var onceki_halka := figur_halka
+	figur_halka = false      # buyucu takimsiz: ayak altinda takim halkasi yok
+	_figur(Figur.buyucu(_buyucu_durum, t), w.x, w.y, 0.45, -PI / 4.0, 0, null, false)
+	figur_halka = onceki_halka
+
 func _cadi_ciz(w: Vector2) -> void:
+	if oyun.denge.buyucu_figur:
+		_buyucu_ciz(w)
+		return
 	var alt := ekran(w.x, w.y, 0.0)
 	var goz_ac := fmod(oyun.zaman, 3.7) > 0.15
 	var rf := func(ch: String) -> Color:
@@ -553,7 +611,7 @@ func _cadi_ciz(w: Vector2) -> void:
 		return Color("#6a3a8a")
 	_sablon_ciz(CADI, alt, rf, 2, "cadi_%s" % str(goz_ac))
 	var p := ekran(w.x, w.y, 0.0) + Vector2(0.0, 16.0)
-	_kisa_yazi("CADI", p, Color("#c080ff"), 13)
+	_kisa_yazi("BUYUCU", p, Color("#c080ff"), 13)
 
 func _fener_ciz(t: int) -> void:
 	var m := _cift_merkezi(t)

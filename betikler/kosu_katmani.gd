@@ -713,7 +713,7 @@ func _kosucu_ciz(t: int) -> void:
 	var k: KosuKosucu = oyun.kosucular[t]
 	var d: KosuDenge = oyun.denge
 	var durum := k.durum
-	var uz := KosuFigur.olcekle(KosuFigur.kadin(durum, k.adim, k.dogma_t, k.vz), d.kosucu_olcegi)
+	var uz := KosuFigur.olcekle(KosuFigur.kadin(durum, k.adim, k.dogma_t, k.vz, t), d.kosucu_olcegi)
 	# kosu hissi: ziplamada uzar, iniste basilir
 	if k.kalkis_t < 0.14 and not k.yerde:
 		uz = KosuFigur.esnet(uz, 1.0 + 0.16 * (1.0 - k.kalkis_t / 0.14))
@@ -735,7 +735,7 @@ func _kosucu_ciz(t: int) -> void:
 			for j in [iz.size() - 6, iz.size() - 12]:
 				if j >= 0:
 					var q2: Dictionary = iz[j]
-					var uz2 := KosuFigur.olcekle(KosuFigur.kadin(q2["durum"], q2["adim"], 0.0, 0.0), d.kosucu_olcegi)
+					var uz2 := KosuFigur.olcekle(KosuFigur.kadin(q2["durum"], q2["adim"], 0.0, 0.0, t), d.kosucu_olcegi)
 					_silik_figur(uz2, q2["u"], q2["v"], q2["z"], q2["yon"], Color("#e8fbff"), 0.4 * a)
 	figur_halka = k.z > -0.3 and durum != "dusus"
 	figur_ton = Color(0, 0, 0, 0)
@@ -838,7 +838,12 @@ func _hayalet_figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float,
 		var ea := ekran(wu + a3.y * f.x + a3.x * pp.x, wv + a3.y * f.y + a3.x * pp.y, wz + a3.z)
 		var eb := ekran(wu + b3.y * f.x + b3.x * pp.x, wv + b3.y * f.y + b3.x * pp.y, wz + b3.z)
 		var rpx := maxf(float(uz["r"]) * _ol * 0.95, 1.2)
-		var esik := rpx * 0.85
+		# sivrilen uzuv (rb): b ucunda yaricap ayri; kutu icin buyugu
+		var rpx_b := maxf(float(uz["rb"]) * _ol * 0.95, 0.9) if uz.has("rb") else rpx
+		var esik := maxf(rpx, rpx_b) * 0.85
+		var kat := 0
+		if uz.has("kat"):
+			kat = 1 if uz["kat"] == "pelerin" else 2
 		var tur: int = uz["tur"]
 		var parlak: bool = uz["parlak"] > 0.0
 		var zort := (a3.z + b3.z) * 0.5
@@ -859,14 +864,19 @@ func _hayalet_figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float,
 				var ddx := px - vx * tt
 				var ddy := py - vy * tt
 				var m := sqrt(ddx * ddx + ddy * ddy)
-				if m > esik:
+				var es_t := lerpf(rpx, rpx_b, tt) * 0.85
+				if m > es_t:
 					continue
-				var ke := m / maxf(esik, 0.001)
+				var ke := m / maxf(es_t, 0.001)
 				var h := Vector2i(hx, hy)
 				var eski: Array = hucre.get(h, [])
+				if kat == 1 and not eski.is_empty() and eski[4] != 1:
+					continue
+				if kat != 1 and not eski.is_empty() and eski[4] == 1:
+					eski = []
 				# goz her zaman ustte; yoksa daha "ic" (kucuk ke) olan kazanir: kenar = hicbir uzvun icinde olmayan
 				if eski.is_empty() or tur == Figur.Tur.GOZ or (eski[1] != Figur.Tur.GOZ and ke < eski[0]):
-					hucre[h] = [ke, tur, parlak, zort]
+					hucre[h] = [ke, tur, parlak, lerpf(a3.z, b3.z, tt) if kat != 0 else zort, kat, tt]
 	var koyu := Color(0.01, 0.02, 0.05, 0.42 * alfa)
 	for h in hucre:
 		var hv: Array = hucre[h]
@@ -878,7 +888,18 @@ func _hayalet_figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float,
 		if tur == Figur.Tur.GOZ:
 			c = Color("#eafcff")
 			c.a = alfa
-			_bt(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), Color(0.4, 0.95, 1.0, 0.85 * alfa), yer + Vector2(0.2, _taban), "@", c)
+			_bt(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), Color(0.82, 0.97, 1.0, 0.9 * alfa), yer + Vector2(0.2, _taban), "=", c)
+			continue
+		if hv[4] == 1:
+			# yirtik pelerin: yari saydam dolgu, dikey seritli; uca dogru seyrelir ve solar
+			var tu: float = hv[5]
+			if tu > 0.7 and fmod(float(h.x * 5 + h.y * 3), 3.0) < (tu - 0.7) * 6.0:
+				continue
+			c = ana.lerp(tr, 0.25)
+			var koyuluk := 0.75 if (h.x & 1) == 0 else 1.0
+			c = Color(c.r * koyuluk, c.g * koyuluk, c.b * koyuluk, alfa * (0.85 - 0.35 * tu))
+			_bt(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), Color(c.r * 0.5, c.g * 0.55, c.b * 0.65, 0.7 * alfa * (1.0 - 0.5 * tu)),
+					yer + Vector2(0.2, _taban), "l" if ke > 0.6 else ("|" if (h.x & 1) == 0 else "!"), c)
 			continue
 		if tur == Figur.Tur.RUH:
 			# duman kuyrugu: asagi indikce seyrelir ve dalgalanir
@@ -899,8 +920,8 @@ func _hayalet_figur(uzuvlar: Array, wu: float, wv: float, wz: float, yon: float,
 		else:
 			# ic: ici bos; yalnizca cok soluk dolgu ve seyrek nokta (arkasi gorunur)
 			c = ana
-			c.a = 0.28 * alfa
-			_bt(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), koyu, yer + Vector2(0.2, _taban), "." if (h.x + h.y) % 3 == 0 else " ", c)
+			c.a = 0.7 * alfa
+			_bt(Rect2(yer, HUCRE + Vector2(0.4, 0.4)), Color(ana.r * 0.42, ana.g * 0.48, ana.b * 0.60, 0.62 * alfa), yer + Vector2(0.2, _taban), ":" if (h.x + h.y) % 2 == 0 else ".", c)
 	_bosalt()
 
 # Olunen yerde soluk hayalet izi (onayli ek fikir; yalniz gorsel)
@@ -1462,7 +1483,7 @@ func _montaj_ciz() -> void:
 		figur_kontur = Color(0, 0, 0, 0)
 		if f["tur"] == "kadin":
 			figur_halka = true
-			var uz := KosuFigur.olcekle(KosuFigur.kadin(f["durum"], 1.3, 0.3, 2.0), oyun.denge.kosucu_olcegi)
+			var uz := KosuFigur.olcekle(KosuFigur.kadin(f["durum"], 1.3, 0.3, 2.0, t), oyun.denge.kosucu_olcegi)
 			_figur(uz, u, v, 0.0, -PI * 0.25, t, oyun.kosucular[t], true)
 		else:
 			var uz2 := KosuFigur.olcekle(KosuFigur.sovalye_ruhu(f["durum"], 1.0, 0.5), oyun.denge.tuzakci_olcegi)

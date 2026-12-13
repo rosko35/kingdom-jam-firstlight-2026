@@ -7,9 +7,18 @@ extends RefCounted
 # Alev Diyari: sovalyede kilic ve kalkan YOK; kutsal odun sirtinda bagli (takim karari).
 # Golge Mahzeni: sovalye(s, true) = odun yok, sag elde kilic, sol kolda kalkan; golem(g) bu oyunun.
 
-enum Tur { PELERIN, ZIRH, ODUN, RUH, TAKIM, KAYIS, SIPER, RUN, CELIK, KALKAN, TAS, GOZ, ALTIN }
+enum Tur { PELERIN, ZIRH, ODUN, RUH, TAKIM, KAYIS, SIPER, RUN, CELIK, KALKAN, TAS, GOZ, ALTIN, CUPPE, KEMIK, RUHATESI, YEMRUH, ZINCIR, TEN, KIZIL }
 
 const RAMPA := {
+	# Hayat Kosusu kadin es (Kaan'in tasarimi, 13 Aralik): ten ve kizil sac (enum sonunda; diger figurler degismez)
+	Tur.TEN: ["#2a1810", "#6a4230", "#a87050", "#d8a07c", "#f6d2b4"],
+	Tur.KIZIL: ["#1c0804", "#4e160a", "#8e3212", "#c8581e", "#f09848"],
+	# Ruh yiyen buyucu (Kaan'in tarifi, 13 Aralik)
+	Tur.CUPPE: ["#140e1c", "#2f2241", "#503a6a", "#7a5e9e", "#b69fd8"],
+	Tur.KEMIK: ["#2d2720", "#675a4a", "#a6977e", "#d9ceb5", "#fbf6ea"],
+	Tur.RUHATESI: ["#03140f", "#0b4a38", "#1fa67a", "#6affc8", "#e8fff6"],
+	Tur.YEMRUH: ["#0a1418", "#24505c", "#5aa8b8", "#bff4fa", "#ffffff"],
+	Tur.ZINCIR: ["#060607", "#1c1d22", "#3c3e46", "#6e717c", "#b4b8c4"],
 	Tur.ALTIN: ["#1a0e02", "#5a3a08", "#c08a1a", "#ffd23a", "#fff8d0"],   # Son Savas: guclu kilic
 	Tur.CELIK: ["#0a0c10", "#2a3038", "#5a6470", "#a0acb8", "#f2f6ff"],
 	Tur.KALKAN: ["#0a0a0f", "#1c1f2e", "#34405e", "#5a74a8", "#c8dcff"],
@@ -26,6 +35,13 @@ const RAMPA := {
 }
 
 const HARF := {
+	Tur.TEN: [".", ":", ";", "o", "O"],
+	Tur.KIZIL: [":", ";", "=", "|", "#", "@"],
+	Tur.CUPPE: [".", ",", ":", ";", "i", "|", "!", "l"],
+	Tur.KEMIK: [".", ":", "-", "=", "+", "#", "%"],
+	Tur.RUHATESI: [".", "+", "*", "#", "@"],
+	Tur.YEMRUH: [".", ":", ";", "~", "*", "%", "@"],
+	Tur.ZINCIR: [".", "o", "O", "0", "8"],
 	Tur.CELIK: [".", ":", "-", "=", "|", "#"],
 	Tur.ALTIN: [":", "=", "|", "#", "@"],
 	Tur.KALKAN: [".", ":", "o", "O", "0", "@"],
@@ -751,4 +767,162 @@ static func ruh(r) -> Array:
 	u.append(_s(Vector3(d2 * 0.20, 0.0, -0.43), Vector3(d3 * 0.28, 0.0, -0.70), 0.048, Tur.RUH))
 	u.append(_s(Vector3(-0.10, 0.0, 0.06), Vector3(-0.20 + d2 * 0.14, -0.04, -0.38), 0.034, Tur.RUH))
 	u.append(_s(Vector3(0.10, 0.0, 0.06), Vector3(0.20 + d3 * 0.14, -0.04, -0.34), 0.034, Tur.RUH))
+	return u
+
+# ---- Ruh yiyen buyucu (Kaan'in dosyasi: buyucu_iskeleti.gd, 13 Aralik) ----
+# Ruh yiyen buyucu: dagin tepesinde, insanlari olduren ruhlarla beslenir (Kaan'in tarifi).
+# Figur sinifina eklenecek (figur_eki.txt). Uzuvlar metre: (yan, ileri, yukseklik), kok = govde alti
+# (z = 0,45 m havada). durum: "bekleme" (2,4 sn dongu), "beslenme" (3,2 sn), "buyu" (1,6 sn), "kahkaha" (1,6 sn).
+# t: durumun basindan beri gecen sure (sn); bekleme icin toplam zaman da olur.
+# Taslak (Claude): Python onizlemesiyle birebir ayni uzuvlari uretir.
+
+static func _yumusak(x: float) -> float:
+	x = clampf(x, 0.0, 1.0)
+	return x * x * (3.0 - 2.0 * x)
+
+static func buyucu(durum: String, t: float) -> Array:
+	var u := []
+	var nefes := sin(t * TAU / 2.4)
+	var bob := nefes * 0.05
+	var egim := 0.22
+	var bas_geri := 0.0
+	var cene := 0.0
+	var kol_ac := 0.72
+	var kol_yuk := 0.38
+	var kol_ileri := 0.15
+	var cekirdek := 0.11 + 0.012 * nefes
+	var sallanti := 0.0
+	match durum:
+		"beslenme":
+			var f := _yumusak(t / 0.6) * (1.0 - _yumusak((t - 2.6) / 0.6))
+			kol_ac = 0.72 + 0.25 * f
+			kol_yuk = 0.38 + 0.6 * f
+			kol_ileri = 0.15 - 0.1 * f
+			bas_geri = 0.35 * f
+			cene = 0.6 * f
+			egim = 0.22 - 0.25 * f
+			cekirdek = 0.11 + 0.07 * f * (0.7 + 0.3 * sin(t * 9.0))
+		"buyu":
+			var f := _yumusak(t / 0.35) * (1.0 - _yumusak((t - 1.1) / 0.5))
+			kol_ac = 0.72 - 0.62 * f
+			kol_yuk = 0.38 + 0.1 * f
+			kol_ileri = 0.15 + 0.55 * f
+			egim = 0.22 + 0.15 * f
+			cekirdek = 0.11 + 0.05 * f
+		"kahkaha":
+			var f := _yumusak(t / 0.25) * (1.0 - _yumusak((t - 1.3) / 0.3))
+			bas_geri = 0.45 * f
+			cene = (0.35 + 0.35 * absf(sin(t * 14.0))) * f
+			sallanti = 0.06 * f * sin(t * 28.0)
+			kol_ac = 0.72 - 0.35 * f
+			kol_yuk = 0.38 - 0.2 * f
+			egim = 0.22 - 0.2 * f
+
+	var bel := 1.15 + bob
+	var gogus := 1.58 + bob + sallanti
+	var omuz := 1.86 + bob + sallanti
+	var by := egim * 0.75
+	var bas_y := by + 0.12 - bas_geri * 0.12
+	var bas_z := omuz + 0.18 + bas_geri * 0.02
+
+	# cuppe etegi: yirtik seritler
+	for i in 7:
+		var a := float(i) / 7.0 * TAU + 0.2
+		var ca := cos(a)
+		var sa := sin(a)
+		var dal := sin(t * 2.2 + float(i) * 1.7)
+		var ust := Vector3(ca * 0.24, sa * 0.2 + by * 0.2, bel)
+		var orta := Vector3(ca * 0.40 + dal * 0.03, sa * 0.34 + by * 0.1 + dal * 0.04, bel - 0.55)
+		var uzun := 0.95 + 0.25 * float((i * 37) % 5) / 4.0
+		var uc := Vector3(ca * 0.52 + dal * 0.08, sa * 0.44 - 0.05 + dal * 0.08, bel - uzun - 0.1 * (1.0 + dal) * 0.5)
+		u.append(_s(ust, orta, 0.15, Tur.CUPPE))
+		u.append(_s(orta, uc, 0.08, Tur.CUPPE))
+	# govde
+	u.append(_s(Vector3(0, 0, bel), Vector3(0, by * 0.5, gogus), 0.21, Tur.CUPPE))
+	u.append(_s(Vector3(0, by * 0.5, gogus), Vector3(0, by * 0.85, omuz), 0.23, Tur.CUPPE))
+	# gogus kafesi ve ruh atesi
+	var cz := gogus - 0.04
+	var cy := by * 0.6 + 0.2
+	u.append(_s(Vector3(0, cy - 0.06, cz), Vector3(0, cy - 0.06, cz + 0.001), cekirdek, Tur.RUHATESI, 1.0))
+	var k := 0
+	for dz in [-0.11, 0.0, 0.11]:
+		var g := 0.16 - 0.02 * float(k)
+		u.append(_s(Vector3(-0.03, cy + 0.04, cz + dz), Vector3(-g, cy - 0.06, cz + dz - 0.05), 0.026, Tur.KEMIK))
+		u.append(_s(Vector3(0.03, cy + 0.04, cz + dz), Vector3(g, cy - 0.06, cz + dz - 0.05), 0.026, Tur.KEMIK))
+		k += 1
+	u.append(_s(Vector3(0, cy + 0.05, cz - 0.15), Vector3(0, cy + 0.05, cz + 0.15), 0.022, Tur.KEMIK))
+	# omuz pelerini, kemik dikenler
+	u.append(_s(Vector3(-0.33, by * 0.8, omuz - 0.03), Vector3(0.33, by * 0.8, omuz - 0.03), 0.13, Tur.CUPPE))
+	for sg in [-1.0, 1.0]:
+		u.append(_s(Vector3(sg * 0.30, by * 0.75 - 0.04, omuz + 0.04), Vector3(sg * 0.46, by * 0.6 - 0.1, omuz + 0.3), 0.035, Tur.KEMIK))
+		u.append(_s(Vector3(sg * 0.20, by * 0.7 - 0.08, omuz + 0.08), Vector3(sg * 0.28, by * 0.5 - 0.16, omuz + 0.34), 0.028, Tur.KEMIK))
+	# bas
+	u.append(_s(Vector3(0, by * 0.85, omuz), Vector3(0, bas_y - 0.02, bas_z - 0.05), 0.08, Tur.CUPPE))
+	u.append(_s(Vector3(0, bas_y - 0.06, bas_z - 0.02), Vector3(0, bas_y - 0.1 - bas_geri * 0.1, bas_z + 0.22), 0.19, Tur.CUPPE))
+	var yz := Vector3(0, bas_y + 0.1, bas_z + 0.05)
+	u.append(_s(yz, yz + Vector3(0, 0.01, 0.1), 0.115, Tur.KEMIK))
+	u.append(_s(Vector3(-0.05, bas_y + 0.21, bas_z + 0.1), Vector3(-0.05, bas_y + 0.21, bas_z + 0.101), 0.036, Tur.RUHATESI, 1.0))
+	u.append(_s(Vector3(0.05, bas_y + 0.21, bas_z + 0.1), Vector3(0.05, bas_y + 0.21, bas_z + 0.101), 0.036, Tur.RUHATESI, 1.0))
+	var cz2 := bas_z - 0.02 - cene * 0.09
+	u.append(_s(Vector3(-0.04, bas_y + 0.13 + cene * 0.02, cz2), Vector3(0.04, bas_y + 0.13 + cene * 0.02, cz2), 0.04, Tur.KEMIK))
+	if cene > 0.15:
+		u.append(_s(Vector3(0, bas_y + 0.16, bas_z), Vector3(0, bas_y + 0.16, bas_z - 0.02 - cene * 0.05), 0.03, Tur.RUHATESI, 1.0))
+	# boynuzlar: dallanan kemik tac
+	for sg in [-1.0, 1.0]:
+		var k0 := Vector3(sg * 0.12, bas_y - 0.06, bas_z + 0.18)
+		var k1 := Vector3(sg * 0.30, bas_y - 0.14, bas_z + 0.42)
+		var k2 := Vector3(sg * 0.40, bas_y - 0.20, bas_z + 0.70)
+		var k3 := Vector3(sg * 0.34, bas_y - 0.22, bas_z + 0.92)
+		u.append(_s(k0, k1, 0.045, Tur.KEMIK))
+		u.append(_s(k1, k2, 0.038, Tur.KEMIK))
+		u.append(_s(k2, k3, 0.028, Tur.KEMIK))
+		u.append(_s(k1 + Vector3(0, 0, 0.05), Vector3(sg * 0.18, bas_y - 0.06, bas_z + 0.62), 0.028, Tur.KEMIK))
+		u.append(_s(k2, Vector3(sg * 0.56, bas_y - 0.16, bas_z + 0.86), 0.025, Tur.KEMIK))
+		u.append(_s(Vector3(sg * 0.36, bas_y - 0.17, bas_z + 0.56), Vector3(sg * 0.52, bas_y - 0.12, bas_z + 0.6), 0.022, Tur.KEMIK))
+	# kollar: genis can kol, kemik on kol, uc pence
+	for sg in [-1.0, 1.0]:
+		var om := Vector3(sg * 0.32, by * 0.8, omuz - 0.04)
+		var el := Vector3(sg * (0.22 + 0.6 * kol_ac), by * 0.8 + 0.1 + kol_ileri, bel + 0.15 + 1.25 * kol_yuk)
+		var dirsek := (om + el) * 0.5 + Vector3(sg * 0.18, -0.12, -0.12 + 0.1 * kol_yuk)
+		u.append(_s(om, dirsek, 0.10, Tur.CUPPE))
+		u.append(_s(dirsek, dirsek + (el - dirsek) * 0.55, 0.13, Tur.CUPPE))
+		u.append(_s(dirsek + (el - dirsek) * 0.5, el, 0.035, Tur.KEMIK))
+		var yn := (el - dirsek).normalized()
+		for ac in [-0.5, 0.0, 0.5]:
+			var yan := Vector3(sg * ac * 0.06, ac * 0.03, 0.0)
+			var p1 := el + yn * 0.13 + yan * 1.4
+			var p2 := p1 + yn * 0.12 + yan * 0.8 + Vector3(0, 0.03, -0.03)
+			u.append(_s(el, p1, 0.032, Tur.KEMIK))
+			u.append(_s(p1, p2, 0.026, Tur.KEMIK))
+	# zincir kemer
+	for i in 6:
+		var a0 := float(i) / 6.0 * TAU
+		var a1 := float(i + 1) / 6.0 * TAU
+		u.append(_s(Vector3(cos(a0) * 0.25, sin(a0) * 0.22 + by * 0.2, bel - 0.02),
+				Vector3(cos(a1) * 0.25, sin(a1) * 0.22 + by * 0.2, bel - 0.02), 0.03, Tur.ZINCIR))
+	# yem ruhlar: etrafinda doner; beslenmede sirayla goguse sarmal cekilir, buyude disa savrulur
+	for i in 5:
+		var faz := float(i) / 5.0 * TAU
+		var donus := t * 0.9 + faz
+		var yar := 1.15 + 0.12 * sin(t * 1.3 + float(i))
+		var z := gogus + 0.25 * sin(t * 1.1 + float(i) * 2.0) + float(i % 2) * 0.2 - 0.1
+		if durum == "beslenme":
+			var p := _yumusak((t - (0.25 + float(i) * 0.4)) / 1.2)
+			yar = yar * (1.0 - p) + 0.02 * p
+			z = z * (1.0 - p) + cz * p
+			donus += p * 4.0
+			if p > 0.97:
+				continue
+		elif durum == "buyu":
+			var f := _yumusak(t / 0.35) * (1.0 - _yumusak((t - 1.1) / 0.5))
+			yar += 0.6 * f
+		var bas := Vector3(0, cy - 0.06, 0) + Vector3(cos(donus) * yar, sin(donus) * yar, z)
+		var geri := Vector3(sin(donus), -cos(donus), 0.0)
+		var k1r := bas + geri * 0.14 * minf(1.0, yar + 0.2) + Vector3(0, 0, -0.08)
+		var k2r := k1r + geri * 0.12 * minf(1.0, yar + 0.2) + Vector3(0, 0, -0.1)
+		u.append(_s(bas, bas + Vector3(0, 0, 0.001), 0.095, Tur.YEMRUH, 0.6))
+		u.append(_s(bas, k1r, 0.07, Tur.YEMRUH))
+		u.append(_s(k1r, k2r, 0.042, Tur.YEMRUH))
+		u.append(_s(bas + Vector3(-0.025, 0.06, 0.01), bas + Vector3(-0.025, 0.06, 0.011), 0.018, Tur.CUPPE))
+		u.append(_s(bas + Vector3(0.025, 0.06, 0.01), bas + Vector3(0.025, 0.06, 0.011), 0.018, Tur.CUPPE))
 	return u

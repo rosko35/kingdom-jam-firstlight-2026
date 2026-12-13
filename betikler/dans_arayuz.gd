@@ -334,7 +334,7 @@ func _ciz() -> void:
 		"geri_sayim":
 			var n := int(ceil(oyun.geri_sayim))
 			Stil.gotik_orta(self, str(n) if n > 0 else "DANS!", 960.0, 338.0, Color("#ffd9a0"), 112, 12)
-			_golgeli("cadi ciftleri piste cagiriyor", 960.0, 372.0, Color("#e0d0c0"), 16, 4)
+			_golgeli("buyucu ciftleri piste cagiriyor", 960.0, 372.0, Color("#e0d0c0"), 16, 4)
 		"dans":
 			if oyun.muzik_t < 0.8:
 				var a: float = 1.0 - oyun.muzik_t / 0.8
