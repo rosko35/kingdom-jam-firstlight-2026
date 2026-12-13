@@ -103,6 +103,17 @@ extends Resource
 @export var muhur_yaricapi := 0.8           # VARSAYIM: yerdeki runlu dairenin cizim yaricapi
 @export var muhur_parlama_kapanma := 0.6    # VARSAYIM (cizim): golem yakalayinca muhur kapanma parlamasi (sn)
 
+@export_group("Odak isigi (13 Aralik, Emre karari; sayilar VARSAYIM)")
+# Ruh DAR isikla (R2 basili degil, yaricap en kucuge odak_isik_payi kadar yakin) KENDI odasinda kendi
+# kirilmamis muhrune odak_mesafesi icinde durursa muhur odak_isinma_suresi'nde isinir; kosul bozulunca
+# odak_soguma_suresi'nde soguyup normale doner. Isinmis muhur odak_vurus_sayisi vurusta kirilir.
+@export var odak_mesafesi := 1.0            # VARSAYIM: ruh - muhur yatay uzaklik (m)
+@export var odak_isik_payi := 0.1           # VARSAYIM: "en kucuk yaricapa cok yakin" payi (m)
+@export var odak_isinma_suresi := 1.0       # VARSAYIM (sn)
+@export var odak_soguma_suresi := 0.5       # VARSAYIM (sn)
+@export var odak_vurus_sayisi := 2          # VARSAYIM: isinmis muhurun kirilma esigi (normal muhur_vurus_sayisi)
+@export var odak_halka_hucre := 12          # VARSAYIM (cizim, yer tutucu): isinma halkasinin harf sayisi
+
 @export_group("Tur ve puan")
 @export var geri_sayim := 3.0               # tarif
 @export var tur_suresi := 75.0              # Ali karari K6, gecici (tarif 120)
@@ -174,3 +185,4 @@ extends Resource
 @export var titresim_muhur_kapandi_gecikme := 0.55                 # VARSAYIM: yakalanma titresiminden sonra (sn)
 @export var titresim_kalkan_isabet := Vector3(0.3, 0.6, 0.1)       # VARSAYIM
 @export var titresim_kalkan_iska := Vector3(0.12, 0.0, 0.05)       # VARSAYIM
+@export var titresim_muhur_isindi := Vector3(0.2, 0.1, 0.1)        # 13 Aralik (odak isigi): ruh kolu, hafif

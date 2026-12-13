@@ -131,6 +131,18 @@ extends Resource
 @export var mukemmel_yazi_suresi := 0.3        # VARSAYIM: MUKEMMEL yazisi (kucuk, basin ustunde)
 @export var hata_halka_suresi := 0.4           # VARSAYIM: kacirinca / yanlis basinca halka kirmizi yanip soner (sn)
 
+@export_group("Sunum: ortak notalar (13 Aralik, Emre karari; degerler VARSAYIM)")
+# Yalniz gorunus: iki esin ortak notalari arasinda takim renginde ince duz cizgi + notada ince dis halka;
+# ciftin arasinda bag ilerlemesi noktalari (bag_ortak_isabet kadar). Kurallar degismez.
+@export var ortak_isaret := true               # false: ortak notalar eskisi gibi isaretsiz
+@export var ortak_cizgi_kalinlik := 2.0        # VARSAYIM: bag cizgisi (px; esli figurun altin bagi 3 px ve kesik)
+@export var ortak_cizgi_alfa := 0.8            # VARSAYIM: cizgi ve halka opakligi (nota opakligiyla carpilir)
+@export var ortak_halka_payi := 4.0            # VARSAYIM: dis halkanin nota seklinin disina payi (px)
+@export var ortak_halka_kalinlik := 2.0        # VARSAYIM: dis halka kalinligi (px)
+@export var bag_nokta_yaricap := 6.0           # VARSAYIM: bag ilerlemesi noktasi (px)
+@export var bag_nokta_ara := 18.0              # VARSAYIM: iki nokta merkezleri arasi (px)
+@export var bag_nokta_alfa := 0.9              # VARSAYIM: nokta opakligi
+
 @export_group("Titresim (zayif, guclu, sure)")
 @export var titresim_isabet := Vector3(0.12, 0.0, 0.05)    # VARSAYIM (tarif: hafif)
 @export var titresim_hata := Vector3(0.0, 0.55, 0.14)

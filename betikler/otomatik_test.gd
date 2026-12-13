@@ -225,7 +225,7 @@ func _initialize() -> void:
 
 	print("10) Alev Diyari sag tetik tusunu okumaz (karar 17; Girdi'deki tus Golge Mahzeni icin)")
 	var bulunan := ""
-	for f in ["sovalye.gd", "ruh.gd", "alev_diyari.gd", "arayuz.gd", "karakter_katmani.gd", "parkur.gd", "engel.gd"]:
+	for f in ["sovalye.gd", "ruh.gd", "alev_diyari.gd", "arayuz.gd", "karakter_katmani.gd", "alev_katmani.gd", "parkur.gd", "engel.gd"]:
 		var kod := FileAccess.get_file_as_string("res://betikler/" + f)
 		if kod.contains('"r' + '2"') or kod.contains("TRIGGER_" + "RIGHT"):
 			bulunan += f + " "
@@ -424,8 +424,261 @@ func _initialize() -> void:
 	_dogrula("u=0 sabit kosuda isisiz aralik <= 3 sn", en_uzun_ara <= 3.0,
 			"en uzun %.2f sn (v=%.0f m)" % [en_uzun_ara, ara_nerede])
 
+	_his_testleri(d, dt)
+
 	if hata == 0:
 		print("TUM TESTLER GECTI")
 	else:
 		print("%d TEST BASARISIZ" % hata)
 	quit(0 if hata == 0 else 1)
+
+# --- His eklemeleri (13 Aralik, Emre karari; sayilar varsayim) ---
+
+func _engel(p: Parkur, tur: int, v: float) -> Engel:
+	for e in p.engeller:
+		if e.tur == tur and absf(e.v - v) < 0.1:
+			return e
+	return null
+
+# Tek engelli parkur: p, s (mavi sovalye), r (mavi ruh)
+func _tek_engel(d: Denge, tur: int, v: float) -> Array:
+	var p := Parkur.new(d)
+	var e := _engel(p, tur, v)
+	p.engeller = [e]
+	return [p, e]
+
+func _adim(p: Parkur, s: Sovalye, gs: Girdi, r: Ruh, gr: Girdi, d: Denge, dt: float) -> void:
+	p.guncelle(dt)
+	s.guncelle(dt, gs, p, d, true, -100.0)
+	if r != null:
+		r.guncelle(dt, gr, s, p, d, true)
+
+func _his_testleri(d: Denge, dt: float) -> void:
+	print("18) Buhar sicramasi: kendi sovalyesi 0,5 sn icinde buhardan gecerse 0,6 sn +%60")
+	var pe := _tek_engel(d, Engel.Tur.ALEV_DUVARI, 12.0)    # duvar u -4..0, v 10,5..13,5
+	var p: Parkur = pe[0]
+	var su: float = p.serit_u[0]
+	var s := Sovalye.new(0, su)
+	var r := Ruh.new(0, su)
+	var s_rakip := Sovalye.new(1, p.serit_u[1])
+	var gs := SahteGirdi.new()
+	var gr := SahteGirdi.new()
+	var g_rakip := SahteGirdi.new()
+	gs._yon = Vector2(0.0, -1.0)
+	g_rakip._yon = Vector2(0.0, -1.0)
+	s.u = su - 2.0
+	s.v = 9.0
+	s_rakip.u = p.serit_u[1] - 2.0
+	s_rakip.v = 9.0
+	r.u = su - 2.0
+	r.v = 12.0
+	gr._yeni["a"] = true
+	_adim(p, s, gs, r, gr, d, dt)
+	s_rakip.guncelle(dt, g_rakip, p, d, true, -100.0)
+	_dogrula("ruh sondurdu, buhar kaldi", r.sondurdu and p.buharlar.size() == 1)
+	_dogrula("tam zamaninda: sovalye 0,3 sn sonra girecekti -> enerjinin yarisi geri", r.tam_zamaninda
+			and absf(r.enerji - (d.enerji_ust_siniri - d.sondurme_enerjisi * (1.0 - d.tam_zamaninda_iade))) < 0.5,
+			"tam=%s enerji=%.1f" % [r.tam_zamaninda, r.enerji])
+	var buhar_sayisi := 0
+	var rakip_buhar := 0
+	var aldigi_an_kalan := -1.0
+	var aldigi_an_carpan := 0.0
+	var hiz_olcum := 0.0
+	for i in 60:
+		var once_v := s.v
+		_adim(p, s, gs, r, gr, d, dt)
+		s_rakip.guncelle(dt, g_rakip, p, d, true, -100.0)
+		if s.buhar_aldi:
+			buhar_sayisi += 1
+			aldigi_an_kalan = s.buhar_kalan
+			aldigi_an_carpan = s.hiz_carpani(d)
+		elif buhar_sayisi == 1 and hiz_olcum == 0.0:
+			hiz_olcum = (s.v - once_v) / dt     # buhari aldiktan sonraki ilk kare
+		if s_rakip.buhar_aldi:
+			rakip_buhar += 1
+	_dogrula("buhar bir kez alindi, 0,6 sn, carpan 1,6", buhar_sayisi == 1 and absf(aldigi_an_kalan - d.buhar_hiz_suresi) < 0.001
+			and absf(aldigi_an_carpan - (1.0 + d.buhar_hizi)) < 0.001,
+			"sayi=%d kalan=%.2f carpan=%.2f" % [buhar_sayisi, aldigi_an_kalan, aldigi_an_carpan])
+	_dogrula("buhardan sonra kosu %.1f m/sn" % (d.kosu_hizi * (1.0 + d.buhar_hizi)),
+			absf(hiz_olcum - d.kosu_hizi * (1.0 + d.buhar_hizi)) < 0.05, "%.2f" % hiz_olcum)
+	_dogrula("rakip seridin sovalyesi buhar almaz", rakip_buhar == 0)
+	_dogrula("1 sn sonra buhar bitti", p.buharlar.is_empty())
+
+	# gec kalan sovalye: 0,9 sn sonra varir, buhar 0,5 sn'de biter; tam zamaninda da degil
+	var pe2 := _tek_engel(d, Engel.Tur.ALEV_DUVARI, 12.0)
+	var p2: Parkur = pe2[0]
+	var s2 := Sovalye.new(0, su)
+	var r2 := Ruh.new(0, su)
+	s2.u = su - 2.0
+	s2.v = 6.0
+	r2.u = su - 2.0
+	r2.v = 12.0
+	var gr2 := SahteGirdi.new()
+	gr2._yeni["a"] = true
+	_adim(p2, s2, gs, r2, gr2, d, dt)
+	_dogrula("0,9 sn uzaktaki sovalye icin tam zamaninda yok, enerji %.0f" % (d.enerji_ust_siniri - d.sondurme_enerjisi),
+			r2.sondurdu and not r2.tam_zamaninda and absf(r2.enerji - (d.enerji_ust_siniri - d.sondurme_enerjisi)) < 0.5,
+			"enerji=%.1f" % r2.enerji)
+	var gec_buhar := false
+	for i in 90:
+		_adim(p2, s2, gs, r2, gr2, d, dt)
+		gec_buhar = gec_buhar or s2.buhar_aldi
+	_dogrula("buhar 0,5 sn sonra bitti: gec kalan sovalye bonus almaz", not gec_buhar)
+
+	print("19) Tam zamaninda: duran ya da zaten alevin icindeki sovalye icin iade yok")
+	for kip in ["duran", "icinde"]:
+		var pe3 := _tek_engel(d, Engel.Tur.ALEV_DUVARI, 12.0)
+		var p3: Parkur = pe3[0]
+		var s3 := Sovalye.new(0, su)
+		var r3 := Ruh.new(0, su)
+		var g3 := SahteGirdi.new()
+		var gr3 := SahteGirdi.new()
+		s3.u = su - 2.0
+		s3.v = 9.5 if kip == "duran" else 11.5
+		if kip == "icinde":
+			g3._yon = Vector2(0.0, -1.0)
+		r3.u = su - 2.0
+		r3.v = 12.0
+		gr3._yeni["a"] = true
+		_adim(p3, s3, g3, r3, gr3, d, dt)
+		_dogrula("%s sovalye: sondurme var, tam zamaninda yok" % kip, r3.sondurdu and not r3.tam_zamaninda,
+				"enerji=%.1f" % r3.enerji)
+	# ates topu: top sovalyeye dogru gelirken (sovalye duruyor degil, kosuyor)
+	var pe4 := _tek_engel(d, Engel.Tur.ATES_TOPU, 48.0)
+	var p4: Parkur = pe4[0]
+	var top: Engel = pe4[1]
+	top.top_u = 0.0
+	top.top_yon = 1.0
+	var s4 := Sovalye.new(0, su)
+	var r4 := Ruh.new(0, su)
+	var gr4 := SahteGirdi.new()
+	s4.u = su + 2.0        # top 6 m/sn ile bu yana geliyor
+	s4.v = 48.0 - 2.4      # ~0,35 sn sonra top ile kesisir
+	r4.u = su
+	r4.v = 47.0
+	gr4._yeni["a"] = true
+	_adim(p4, s4, gs, r4, gr4, d, dt)
+	_dogrula("ates topu da tam zamaninda sondurulebilir", r4.sondurdu and r4.tam_zamaninda, "enerji=%.1f" % r4.enerji)
+
+	print("20) Kil payi (a): yanan duvarin kenarindan <= 0,45 m, degmeden")
+	var olc := func(bosluk: float) -> Array:
+		var pk: Parkur = _tek_engel(d, Engel.Tur.ALEV_DUVARI, 12.0)[0]
+		var sk := Sovalye.new(0, su)
+		var gk := SahteGirdi.new()
+		gk._yon = Vector2(0.0, -1.0)
+		sk.u = su + bosluk          # duvar u -4..0
+		sk.v = 8.0
+		var odul := []
+		for i in 120:
+			_adim(pk, sk, gk, null, null, d, dt)
+			if sk.kil_payi_tur != "":
+				odul.append([sk.kil_payi_tur, sk.kil_payi_kalan, sk.hiz_carpani(d), sk.isi])
+		return odul
+	var o1: Array = olc.call(0.3)
+	_dogrula("0,3 m: tek odul 'duvar', 0,8 sn, carpan 1,25, odun isinmadi", o1.size() == 1 and o1[0][0] == "duvar"
+			and absf(o1[0][1] - d.kil_payi_suresi) < 0.001 and absf(o1[0][2] - (1.0 + d.kil_payi_hizi)) < 0.001
+			and o1[0][3] == 0.0, str(o1))
+	_dogrula("1,0 m: odul yok", (olc.call(1.0) as Array).is_empty())
+	# sonuk duvar: kil payi yok
+	var pz: Parkur = _tek_engel(d, Engel.Tur.ALEV_DUVARI, 12.0)[0]
+	pz.engeller[0].sondur(0, d)
+	var sz := Sovalye.new(0, su)
+	var gz := SahteGirdi.new()
+	gz._yon = Vector2(0.0, -1.0)
+	sz.u = su + 0.3
+	sz.v = 8.0
+	var sonuk_odul := false
+	for i in 120:
+		_adim(pz, sz, gz, null, null, d, dt)
+		sonuk_odul = sonuk_odul or sz.kil_payi_tur != ""
+	_dogrula("sondurulmus duvarda odul yok", not sonuk_odul)
+
+	print("21) Kil payi: ayni engelden 2 sn icinde tekrar yok, sonra var")
+	var pt: Parkur = _tek_engel(d, Engel.Tur.ALEV_DUVARI, 12.0)[0]
+	var st := Sovalye.new(0, su)
+	var gt := SahteGirdi.new()
+	var gecis := func(bekle: float) -> int:
+		st.u = su + 0.3
+		st.v = 8.0
+		st.onceki_v = 8.0
+		gt._yon = Vector2.ZERO
+		for i in int(round(bekle / dt)):
+			_adim(pt, st, gt, null, null, d, dt)
+		gt._yon = Vector2(0.0, -1.0)
+		var n := 0
+		for i in 90:
+			_adim(pt, st, gt, null, null, d, dt)
+			if st.kil_payi_tur != "":
+				n += 1
+		return n
+	var n1: int = gecis.call(0.0)
+	var n2: int = gecis.call(0.0)
+	var n3: int = gecis.call(1.0)
+	_dogrula("1. gecis odul, 2. (2 sn icinde) yok, 3. (2 sn sonra) var", n1 == 1 and n2 == 0 and n3 == 1,
+			"%d / %d / %d" % [n1, n2, n3])
+
+	print("22) Kil payi (b): gayzer puskurmeden <= 0,3 sn once alandan cikis")
+	var gayzer_dene := func(puskurmeye: float) -> Array:
+		var pg: Parkur = _tek_engel(d, Engel.Tur.GAYZER, 36.0)[0]
+		pg.engeller[0].faz = d.gayzer_uyari - puskurmeye
+		var sg := Sovalye.new(0, su)
+		var gg := SahteGirdi.new()
+		gg._yon = Vector2(0.0, -1.0)
+		sg.u = su
+		sg.v = 36.0       # gayzer alaninin ortasi (2,2 m): 0,22 sn'de cikar
+		var odul := []
+		for i in 90:
+			_adim(pg, sg, gg, null, null, d, dt)
+			if sg.kil_payi_tur != "":
+				odul.append(sg.kil_payi_tur)
+		return odul
+	var og1: Array = gayzer_dene.call(0.4)     # cikis puskurmeden ~0,18 sn once
+	var og2: Array = gayzer_dene.call(0.8)     # ~0,58 sn once
+	_dogrula("0,18 sn once cikis: 'gayzer' odulu", og1 == ["gayzer"], str(og1))
+	_dogrula("0,58 sn once cikis: odul yok", og2.is_empty(), str(og2))
+
+	print("23) Kil payi (c): ates topunun ustunden sicrama")
+	var d2: Denge = d.duplicate()
+	d2.ates_topu_hizi = 0.0                    # yalnizca test: top yerinde dursun (zamanlama belirli olsun)
+	var top_dene := func(sicra: bool) -> Array:
+		var ptp: Parkur = _tek_engel(d2, Engel.Tur.ATES_TOPU, 48.0)[0]
+		ptp.engeller[0].top_u = 0.0
+		var stp := Sovalye.new(0, su)
+		var gtp := SahteGirdi.new()
+		gtp._yon = Vector2(0.0, -1.0)
+		gtp._yeni["a"] = sicra
+		stp.u = su
+		stp.v = 48.0 - d2.sicrama_mesafesi * 0.5    # tepe noktasi topun ustunde
+		var odul := []
+		for i in 60:
+			_adim(ptp, stp, gtp, null, null, d2, dt)
+			if stp.kil_payi_tur != "":
+				odul.append(stp.kil_payi_tur)
+		return odul
+	var ot1: Array = top_dene.call(true)
+	_dogrula("ustunden sicradi: tek 'top' odulu", ot1 == ["top"], str(ot1))
+	_dogrula("sicramadan icinden gecti: odul yok", (top_dene.call(false) as Array).is_empty())
+
+	print("24) Hiz bonuslari ust uste binmez: en yuksek carpan")
+	var pb := Parkur.new(d)
+	pb.engeller.clear()
+	var sb := Sovalye.new(0, pb.serit_u[0])
+	var gb := SahteGirdi.new()
+	gb._yon = Vector2(0.0, -1.0)
+	var dene := func(ruzgar: float, buhar: float, kil: float) -> float:
+		sb.ruzgar_kalan = ruzgar
+		sb.buhar_kalan = buhar
+		sb.kil_payi_kalan = kil
+		sb.v = 20.0
+		var once := sb.v
+		sb.guncelle(dt, gb, pb, d, true, -100.0)
+		return (sb.v - once) / dt / d.kosu_hizi
+	var c_hepsi: float = dene.call(2.0, 0.6, 0.8)
+	var c_rk: float = dene.call(2.0, 0.0, 0.8)
+	var c_k: float = dene.call(0.0, 0.0, 0.8)
+	var c_yok: float = dene.call(0.0, 0.0, 0.0)
+	_dogrula("ruzgar + buhar + kil payi = x%.2f (en yuksek, toplam degil)" % (1.0 + d.buhar_hizi),
+			absf(c_hepsi - (1.0 + d.buhar_hizi)) < 0.01, "%.3f" % c_hepsi)
+	_dogrula("ruzgar + kil payi = x%.2f" % (1.0 + d.ruzgar_hizi), absf(c_rk - (1.0 + d.ruzgar_hizi)) < 0.01, "%.3f" % c_rk)
+	_dogrula("yalniz kil payi = x%.2f" % (1.0 + d.kil_payi_hizi), absf(c_k - (1.0 + d.kil_payi_hizi)) < 0.01, "%.3f" % c_k)
+	_dogrula("bonus yok = x1", absf(c_yok - 1.0) < 0.01, "%.3f" % c_yok)

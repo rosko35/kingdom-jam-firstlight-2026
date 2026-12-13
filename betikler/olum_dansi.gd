@@ -781,7 +781,7 @@ func _exit_tree() -> void:
 #   Godot --path . res://sahneler/olum_dansi.tscn -- --ekran yol.png [--sahne AD] [--sure N] [--tohum N]
 #   --kirp-alan x,y,en,boy,yol.png : ekranin bir bolgesinin 2x yakin kirpimi (or. bir nota seridi)
 #   --sahne: geri_sayim | ipucu | asama1 | isabet_mukemmel | kacti_tekleme | carpan_x3 | bag_bonusu | esli_gelen |
-#            esli_figur | tutma | asama3_kombo | final_gelen | final_pozu | sonuc | seyirci | en_kotu | poz_montaj
+#            esli_figur | tutma | asama3_kombo | final_gelen | final_pozu | sonuc | seyirci | ortak_gelen | en_kotu | poz_montaj
 #   --kirp yol.png [--kirp-oyuncu 0..3] : figurun 2x buyutulmus yakin kirpimi
 #   --fps-olc : dikey esitleme kapali, --sure boyunca ortalama FPS
 # Butun oyuncular DansBot ile oynar (kusursuz; sahneye gore bazilari hata yapar).
@@ -972,6 +972,18 @@ func _sahne_kur(sahne: String) -> void:
 			ileri_sar(40.0, func() -> bool: return bag_aktif[0] and seyirci_durum[1] == "yuh")
 			_yakala = func() -> bool: return seyirci_durum[0] == "tezahurat"
 			_gecikme = 1.2
+		"ortak_gelen":
+			# 13 Aralik: ortak notalar inerken (takim renginde ince bag + dis halka) ve bag ilerlemesi noktalari
+			# (mavi: 1 dolu; kirmizi arada kacirir)
+			girdiler[2].kusur = 0.3
+			girdiler[3].kusur = 0.3
+			ileri_sar(40.0, func() -> bool: return takim_ortak[0] == 1 and not bag_aktif[0] and muzik_t > 6.0)
+			_yakala = func() -> bool:
+				for c in _arayuz.ortak_ciftleri():
+					var dt: float = float(oyuncular[0].notalar[c[0]]["t"]) - muzik_t
+					if dt > 0.55 and dt < 0.95 and takim_ortak[0] == 1:
+						return true
+				return false
 		"en_kotu":
 			# FPS: 3. asama, iki takim bag bonusunda, seyirci tezahuratta
 			ileri_sar(denge.geri_sayim + 47.0)

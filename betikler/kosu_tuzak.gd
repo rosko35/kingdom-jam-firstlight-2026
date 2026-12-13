@@ -22,6 +22,7 @@ var yon := Vector2.ZERO        # ruzgar: firlatma yonu (u, v); kutuk: x = savrul
 var durum := "hazir"
 var t := 0.0                   # bu durumda gecen sure
 var bekleme_kalan := 0.0
+var bekleme_toplam := 0.0      # bu beklemenin tam suresi (cizim orani; 0 = tuzak_beklemesi)
 var kilit_kalan := 0.0
 var isabet := false            # bu calismada kosucuyu etkiledi mi
 var basan := -1                # basan tuzakcinin takimi
@@ -46,6 +47,7 @@ func sifirla() -> void:
 	durum = "hazir"
 	t = 0.0
 	bekleme_kalan = 0.0
+	bekleme_toplam = 0.0
 	kilit_kalan = 0.0
 	isabet = false
 	basan = -1
@@ -68,6 +70,12 @@ func grup_beklet(sure: float) -> void:
 		bekleme_kalan = maxf(bekleme_kalan, sure)
 		t = 0.0
 
+# Kandirma odulu (13 Aralik, Emre karari): bosa giden tuzagin beklemesi uzar (grubun obur kolu da).
+func beklemeyi_uzat(sure: float) -> void:
+	grup_beklet(sure)
+	if durum == "bekleme":
+		bekleme_toplam = maxf(bekleme_toplam, sure)
+
 # Durum ilerletme. Donus: bu karenin olaylari ("etkin", "bitti", "hazir").
 func guncelle(dt: float, d: KosuDenge) -> Array:
 	var olaylar := []
@@ -86,6 +94,7 @@ func guncelle(dt: float, d: KosuDenge) -> Array:
 				durum = "bekleme"
 				t = 0.0
 				bekleme_kalan = d.tuzak_beklemesi
+				bekleme_toplam = d.tuzak_beklemesi
 				if tur == Tur.KUTUK:
 					yon.x = -yon.x       # kutuk obur yanda durur; bir sonraki savrulus ters yone
 				olaylar.append("bitti")
@@ -106,7 +115,7 @@ func oran(d: KosuDenge) -> float:
 		"etkin":
 			return clampf(t / d.etki(tur), 0.0, 1.0)
 		"bekleme":
-			return clampf(1.0 - bekleme_kalan / maxf(d.tuzak_beklemesi, 0.01), 0.0, 1.0)
+			return clampf(1.0 - bekleme_kalan / maxf(bekleme_toplam if bekleme_toplam > 0.0 else d.tuzak_beklemesi, 0.01), 0.0, 1.0)
 	return 0.0
 
 # Dusen kaya: kaya ustunun inis miktari (m, >= 0)

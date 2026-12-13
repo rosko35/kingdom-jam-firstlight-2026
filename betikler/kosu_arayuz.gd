@@ -9,6 +9,8 @@ extends Control
 # - Kisa bildirimler (bitirdi vb.) kendi yarisinda, kisa omurlu.
 # - Sonucta ortada kucuk sonuc kutusu; duraklatma yazisi. Dugmeler ve sayaclar dunyada (kosu_katmani.gd).
 
+const Stil = preload("res://betikler/arayuz_stil.gd")
+
 var oyun: Node = null
 var yazi: SystemFont
 var cizim_ms := 0.0
@@ -41,17 +43,18 @@ func _draw() -> void:
 		for t in 2:
 			_roller(t)
 			# rakam kapinin ve kosucunun ustunu kapatmasin: ustte, ruhun ve ipucu panelinin arasinda
-			_orta("%d" % maxi(1, n), Vector2(480.0 + 960.0 * t, 250.0), 110, Color("#e8f0ff"))
+			Stil.gotik_orta(self, "%d" % maxi(1, n), 480.0 + 960.0 * t, 250.0, Color("#e8f0ff"), 110, 12)
 	elif oyun.faz == "yaris" and oyun.zaman < 0.8:
 		var c := Color("#9cf0c8")
 		c.a = 1.0 - oyun.zaman / 0.8
 		for t in 2:
-			_orta("KOS!", Vector2(480.0 + 960.0 * t, 560.0), 90, c)
+			Stil.gotik_orta(self, "KOS!", 480.0 + 960.0 * t, 570.0, c, 112, 12)
 	if oyun.faz == "sonuc":
 		_sonuc()
 	if oyun.duraklatildi:
 		draw_rect(Rect2(0, 0, 1920, 1080), Color(0, 0, 0, 0.45))
-		_orta("DURAKLATILDI", Vector2(960.0, 520.0), 56, Color.WHITE)
+		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 524.0, Color.WHITE, 64, 10)
+		Stil.susleme(self, 960.0, 550.0, Color(Stil.ALTIN, 0.7), 8, 14)
 		if not oyun._kopuk_kollar.is_empty():
 			_orta("Kol koptu: %s" % str(oyun._kopuk_kollar), Vector2(960.0, 580.0), 24, Color("#ffb0a0"))
 		_orta("Options: devam", Vector2(960.0, 620.0), 20, SOLUK)
@@ -68,8 +71,10 @@ func _roller(t: int) -> void:
 	var x := 480.0 + 960.0 * t
 	var kc: Color = Figur.TAKIM_RENGI[t].lerp(Color.WHITE, 0.25)
 	var rc: Color = Figur.TAKIM_RENGI[1 - t].lerp(Color.WHITE, 0.25)
-	draw_rect(Rect2(x - 300.0, 880.0, 600.0, 150.0), Color(0, 0, 0, 0.6))
-	_orta("%d. KOPRU" % (t + 1), Vector2(x, 920.0), 26, Color("#d8dce8"))
+	var rr := Rect2(x - 300.0, 880.0, 600.0, 150.0)
+	Stil.panel(self, rr, Color("#8a90b0"), 18, Color(0, 0, 0, 0.62))
+	Stil.ust_susleme(self, rr, Color("#c8d0e8"), 18, "†")
+	Stil.gotik_orta(self, "%d. KOPRU" % (t + 1), x, 926.0, Color("#d8dce8"), 34, 4)
 	_orta("%s KADIN KOSAR" % oyun.AD[t], Vector2(x, 964.0), 30, kc)
 	_orta("%s SOVALYE RUHU TUZAK KURAR" % oyun.AD[1 - t], Vector2(x, 1006.0), 24, rc)
 
@@ -106,7 +111,7 @@ func _koseler() -> void:
 		var satir2 := "%s %.1f sn   olum %d" % ["BITTI" if k.bitirdi else "", sure, k.olum_sayisi]
 		var en := 250.0
 		var sol := 16.0 if t == 0 else 1920.0 - 16.0 - en
-		draw_rect(Rect2(sol - 6.0, 8.0, en + 12.0, 52.0), Color(0, 0, 0, 0.55))
+		Stil.panel(self, Rect2(sol - 6.0, 8.0, en + 12.0, 52.0), c.darkened(0.2), 14, Color(0, 0, 0, 0.6))
 		draw_string(yazi, Vector2(sol, 28.0), satir1, HORIZONTAL_ALIGNMENT_LEFT, en, 17, c)
 		draw_string(yazi, Vector2(sol, 51.0), satir2.strip_edges(), HORIZONTAL_ALIGNMENT_LEFT, en, 16,
 				Color("#ffb0a0") if k.olum_sayisi > 0 else Color("#d8dce8"))
@@ -126,16 +131,16 @@ func _sonuc() -> void:
 	if s.is_empty():
 		return
 	var kutu := Rect2(660.0, 380.0, 600.0, 250.0)
-	draw_rect(kutu, Color(0.02, 0.02, 0.05, 0.88))
-	draw_rect(kutu, Color("#ffd23a"), false, 2.0)
 	var kaz: int = s["kazanan"]
 	var bc: Color = Color.WHITE if kaz == 2 else Figur.TAKIM_RENGI[kaz].lerp(Color.WHITE, 0.25)
-	_orta(s["metin"], Vector2(960.0, 430.0), 36, bc)
+	Stil.panel(self, kutu, Color("#d8b04a"), 18, Color(0.02, 0.02, 0.05, 0.88))
+	Stil.ust_susleme(self, kutu, Color("#ffd23a"), 18, "†")
+	Stil.gotik_orta(self, s["metin"], 960.0, 434.0, bc, 46, 0)
 	for t in 2:
 		var x := 800.0 if t == 0 else 1120.0
 		var c: Color = Figur.TAKIM_RENGI[t].lerp(Color.WHITE, 0.25)
 		var sure: float = s["sureler"][t]
-		_orta(oyun.AD[t], Vector2(x, 480.0), 22, c)
+		Stil.gotik_orta(self, oyun.AD[t], x, 482.0, c, 28, 0)
 		_orta("bitirmedi %%%d" % int(s["ilerleme"][t] * 100.0) if sure < 0.0 else "%.1f sn" % sure, Vector2(x, 512.0), 20, Color("#d8dce8"))
 		_orta("olum %d" % s["olumler"][t], Vector2(x, 540.0), 18, SOLUK)
 		_orta("+%d puan" % s["puanlar"][t], Vector2(x, 574.0), 26, c)

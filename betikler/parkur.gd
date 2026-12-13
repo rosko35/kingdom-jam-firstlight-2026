@@ -10,6 +10,9 @@ var engeller: Array = []
 var sunaklar := [80.0, 160.0, 240.0]
 var sunak_yandi := [[false, false, false], [false, false, false]]
 var serit_u := [-6.0, 6.0]
+# Buhar sicramasi (13 Aralik, Emre karari): sondurulen alevin yerinde kalan buhar.
+# Her biri {serit, alan: Rect2 (u, v), kalan, alindi}. Yalnizca o seridin sovalyesi bir kez alir.
+var buharlar: Array = []
 
 const T := Engel.Tur
 
@@ -87,6 +90,21 @@ func _diz() -> void:
 func guncelle(dt: float) -> void:
 	for e in engeller:
 		e.guncelle(dt, denge)
+	for b in buharlar:
+		b["kalan"] -= dt
+	buharlar = buharlar.filter(func(b: Dictionary) -> bool: return b["kalan"] > 0.0)
+
+func buhar_ekle(serit: int, alan: Rect2, sure: float) -> void:
+	if sure > 0.0:
+		buharlar.append({"serit": serit, "alan": alan, "kalan": sure, "alindi": false})
+
+# Sovalye (u, v) seridindeki alinmamis bir buharin icindeyse buhari alir (bir kez) ve true doner.
+func buhar_al(serit: int, u: float, v: float) -> bool:
+	for b in buharlar:
+		if b["serit"] == serit and not b["alindi"] and (b["alan"] as Rect2).has_point(Vector2(u, v)):
+			b["alindi"] = true
+			return true
+	return false
 
 func isi_orani(serit: int, u: float, v: float, z: float) -> float:
 	var t := 0.0

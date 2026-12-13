@@ -4,6 +4,8 @@ extends Control
 # ustunde takim adi + muhur sayaci + bekleme sureleri, ustte ortada kalan sure, ortada geri
 # sayim / sonuc / duraklatma, ilk 5 sn her yarida tus ipuclari.
 
+const Stil = preload("res://betikler/arayuz_stil.gd")
+
 var oyun: Node = null
 var yazi: SystemFont
 
@@ -79,15 +81,15 @@ func _draw() -> void:
 	_sure()
 	if oyun.durum == "geri_sayim":
 		var n := int(ceil(oyun.geri_sayim))
-		draw_rect(YERLESIM["geri_sayim"], Color(0, 0, 0, 0.7))
-		_orta_x(str(n) if n > 0 else "BASLA", 960.0, YERLESIM["geri_sayim_y"], Color("#d8c4ff"), YERLESIM["geri_sayim_boy"])
+		Stil.gotik_orta(self, str(n) if n > 0 else "BASLA", 960.0, YERLESIM["geri_sayim_y"] + 8.0, Color("#d8c4ff"), 120, 12)
+		Stil.susleme(self, 960.0, YERLESIM["geri_sayim_y"] + 48.0, Color("#b49ad0", 0.85), 6, 18)
 	elif oyun.durum == "oyun" and oyun.oyun_zamani < 5.0:
 		_ipuclari()
 	elif oyun.durum == "sonuc":
 		_sonuc()
 	if oyun.duraklatildi:
-		draw_rect(YERLESIM["duraklat"], Color(0, 0, 0, 0.8))
-		_orta_x("DURAKLATILDI", 960.0, 510.0, Color("#d8c4ff"), 48)
+		Stil.panel(self, YERLESIM["duraklat"], Color("#9a84c8"), 18, Color(0, 0, 0, 0.85))
+		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 518.0, Color("#d8c4ff"), 56, 0)
 		_orta_x("Options ile devam", 960.0, 560.0, Color("#9a8fa8"), 18)
 
 func _panel(t: int) -> void:
@@ -98,8 +100,10 @@ func _panel(t: int) -> void:
 	var d: MahzenDenge = oyun.denge
 	var sol: float = x0 + YERLESIM["panel_sol"]
 	var pr: Rect2 = YERLESIM["panel"]
-	draw_rect(Rect2(x0 + pr.position.x, pr.position.y, pr.size.x, pr.size.y), Color(0, 0, 0, 0.6))
-	_yaz("%s TAKIM" % oyun._ad(t), Vector2(sol, YERLESIM["ad_y"]), c, YERLESIM["ad_boy"])
+	var pr2 := Rect2(x0 + pr.position.x, pr.position.y, pr.size.x, pr.size.y)
+	Stil.panel(self, pr2, c.darkened(0.15), 18, Color(0, 0, 0, 0.62))
+	Stil.ust_susleme(self, pr2, c, 18, "†")
+	Stil.gotik_yaz(self, "%s TAKIM" % oyun._ad(t), Vector2(sol, YERLESIM["ad_y"] + 4.0), c.lerp(Color.WHITE, 0.1), 32, 3)
 	# muhur sayaci: [x] kirik, [ ] saglam; kapanan yuva 1,2 sn kirmizi [!]. Iki yarida da ayni x:
 	# en genis takim adinin sonu + bosluk (sabit +220 KIRMIZI adina cok dar kaliyordu).
 	var mx := sol + _en_genis_ad() + YERLESIM["muhur_bosluk"]
@@ -146,15 +150,14 @@ func _panel(t: int) -> void:
 func _en_genis_ad() -> float:
 	var en := 0.0
 	for t in 2:
-		en = maxf(en, yazi.get_string_size("%s TAKIM" % oyun._ad(t), HORIZONTAL_ALIGNMENT_LEFT, -1, YERLESIM["ad_boy"]).x)
+		en = maxf(en, Stil.gotik_en("%s TAKIM" % oyun._ad(t), 32))
 	return en
 
 func _sure() -> void:
 	var k: float = oyun.kalan_sure()
 	var metin := "%d:%02d" % [int(k) / 60, int(k) % 60]
 	var sr: Rect2 = YERLESIM["sure"]
-	draw_rect(sr, Color(0, 0, 0, 0.85))
-	draw_rect(sr, Color("#5a4a72"), false, 2.0)
+	Stil.panel(self, sr, Color("#8a74b0"), 14, Color(0, 0, 0, 0.85))
 	_orta_x(metin, 960.0, YERLESIM["sure_y"], Color("#ff8a6a") if k < 15.0 else Color("#e8ded4"), YERLESIM["sure_boy"])
 
 func _ipuclari() -> void:
@@ -163,21 +166,22 @@ func _ipuclari() -> void:
 	c.a = a
 	for t in 2:
 		var x := YARI_EN * t + 480.0
-		draw_rect(Rect2(YARI_EN * t + 20.0, 1000.0, 920.0, 70.0), Color(0, 0, 0, 0.65 * a))
+		Stil.panel(self, Rect2(YARI_EN * t + 20.0, 1000.0, 920.0, 70.0), Color(Stil.SOLUK, a), 14, Color(0, 0, 0, 0.65 * a))
 		var iy: Array = YERLESIM["ipucu_y"]
 		_orta_x("SOVALYE  sol cubuk kos   Carpi kilic (aydinlik muhur)   Kare kalkan", x, iy[0], c, YERLESIM["ipucu_boy"])
 		_orta_x("RUH  sol cubuk uc   R2 basili isik   Carpi sahte kivilcim (rakip odada)", x, iy[1], c, YERLESIM["ipucu_boy"])
 
 func _sonuc() -> void:
-	draw_rect(YERLESIM["sonuc"], Color(0, 0, 0, 0.85))
-	draw_rect(YERLESIM["sonuc"], Color("#5a4a72"), false, 2.0)
 	var baslik := "BERABERE"
 	var bc := Color("#d8c4ff")
 	if oyun.kazanan == 0 or oyun.kazanan == 1:
 		baslik = "%s TAKIM KAZANDI" % oyun._ad(oyun.kazanan)
 		bc = Figur.TAKIM_RENGI[oyun.kazanan]
-	_orta_x(baslik, 960.0, 410.0, bc, 48)
-	_orta_x(oyun.sonuc_metni, 960.0, 460.0, Color("#c8bcb4"), 20)
+	Stil.panel(self, YERLESIM["sonuc"], bc.darkened(0.15), 18, Color(0, 0, 0, 0.85))
+	Stil.ust_susleme(self, YERLESIM["sonuc"], bc, 18, "†")
+	Stil.gotik_orta(self, baslik, 960.0, 408.0, bc.lerp(Color.WHITE, 0.1), 58, 0)
+	Stil.susleme(self, 960.0, 436.0, Color(Stil.ALTIN, 0.7), 10, 14)
+	_orta_x(oyun.sonuc_metni, 960.0, 474.0, Color("#c8bcb4"), 20)
 	for t in 2:
 		var satir := "%s   muhur %d/%d   puan %d" % [oyun._ad(t).rpad(8), oyun.mahzen.kirik_sayisi(t),
 				oyun.denge.muhur_sayisi, oyun.puan[t]]
