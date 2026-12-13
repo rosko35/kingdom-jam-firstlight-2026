@@ -11,7 +11,7 @@ extends Control
 
 const Stil = preload("res://betikler/arayuz_stil.gd")
 
-const PANEL_EN := 600.0
+const PANEL_EN := 520.0      # 13 Aralik (Emre): can barlari bir tik kuculdu (600 -> 520)
 const PANEL_BOY := 190.0
 const TAKIM := [Color("#4aa8ff"), Color("#ff5a4a")]
 const STAMINA := Color("#f2d060")
@@ -261,13 +261,13 @@ func _panel(t: int) -> void:
 			draw_colored_polygon(ic, bc)
 		draw_polyline(PackedVector2Array([k[0], k[1], k[2], k[3], k[0]]), Stil.ALTIN if dolu else Color(Stil.SOLUK, 0.9), 2.0)
 	for rol in 2:
-		_oyuncu_satiri(t, rol, x0 + 22.0, 74.0 + rol * 46.0)
+		_oyuncu_satiri(t, rol, x0 + 22.0, 74.0 + rol * 40.0)
 	# bond ulti bari (takimin ortak bari; dolunca parlar)
-	var ub := Rect2(x0 + 122.0, 172.0, PANEL_EN - 262.0, 16.0)
+	var ub := Rect2(x0 + 122.0, 158.0, PANEL_EN - 262.0, 16.0)
 	var uo: float = clampf(oyun.ulti_bar[t] / maxf(oyun.denge.ulti_bar_ust, 1.0), 0.0, 1.0)
 	var hazir: bool = oyun.ulti_hazir(t)
 	var nb := 0.5 + 0.5 * sin(oyun.gercek_t * 9.0)
-	_yaz("Bond Ulti", Vector2(x0 + 22.0, 188.0), Stil.ALTIN if hazir else Stil.SOLUK.lerp(Color.WHITE, 0.35), 20)
+	_yaz("Bond Ulti", Vector2(x0 + 22.0, 174.0), Stil.ALTIN if hazir else Stil.SOLUK.lerp(Color.WHITE, 0.35), 20)
 	draw_rect(ub, Color(0, 0, 0, 0.35))
 	var uc := Color(tr.lerp(Stil.ALTIN, 0.55), 0.88)
 	if hazir:
@@ -278,14 +278,14 @@ func _panel(t: int) -> void:
 	draw_rect(Rect2(ub.position, Vector2(ub.size.x * uo, 4.0)), Color(1, 1, 1, 0.3))
 	if hazir:
 		# L2 / LT: sovalye ve ruh farkli kol kullaniyorsa iki ikon
-		_kol_ikon(Vector2(ub.end.x + 24.0, 180.0), t * 2, "l2", 10.0)
+		_kol_ikon(Vector2(ub.end.x + 24.0, 166.0), t * 2, "l2", 10.0)
 		var lx := 46.0
 		if _tipler[t * 2] != _tipler[t * 2 + 1]:
-			_kol_ikon(Vector2(ub.end.x + 52.0, 180.0), t * 2 + 1, "l2", 10.0)
+			_kol_ikon(Vector2(ub.end.x + 52.0, 166.0), t * 2 + 1, "l2", 10.0)
 			lx = 72.0
-		_yaz("Hazır", Vector2(ub.end.x + lx, 188.0), Color(Stil.ALTIN.lerp(Color.WHITE, nb * 0.6)), 20)
+		_yaz("Hazır", Vector2(ub.end.x + lx, 174.0), Color(Stil.ALTIN.lerp(Color.WHITE, nb * 0.6)), 20)
 	else:
-		_yaz("%%%d" % int(uo * 100.0), Vector2(ub.end.x + 14.0, 188.0), Stil.SOLUK.lerp(Color.WHITE, 0.4), 18)
+		_yaz("%%%d" % int(uo * 100.0), Vector2(ub.end.x + 14.0, 174.0), Stil.SOLUK.lerp(Color.WHITE, 0.4), 18)
 
 func _oyuncu_satiri(t: int, rol: int, x: float, y: float) -> void:
 	var ix := t * 2 + rol
@@ -297,10 +297,10 @@ func _oyuncu_satiri(t: int, rol: int, x: float, y: float) -> void:
 		sars = Vector2(sin(oyun.gercek_t * 90.0) * 3.0, 0.0) * (_vuruldu[ix] / 0.18)
 	var yer := Vector2(x, y) + sars
 	var ayakta: bool = o.ayakta
-	_yaz("Şövalye" if rol == 0 else "Ruh", yer + Vector2(0.0, 19.0), Stil.KEMIK if ayakta else Stil.SOLUK, 20)
-	_yaz("Stamina" if rol == 0 else "Mana", yer + Vector2(0.0, 40.0), Color(STAMINA if rol == 0 else MANA, 0.9), 16)
+	_yaz("Şövalye" if rol == 0 else "Ruh", yer + Vector2(0.0, 16.0), Stil.KEMIK if ayakta else Stil.SOLUK, 20)
+	_yaz("Stamina" if rol == 0 else "Mana", yer + Vector2(0.0, 33.0), Color(STAMINA if rol == 0 else MANA, 0.9), 16)
 	# can
-	var cb := Rect2(yer + Vector2(78.0, 0.0), Vector2(478.0, 24.0))
+	var cb := Rect2(yer + Vector2(78.0, 0.0), Vector2(398.0, 18.0))
 	draw_rect(cb, Color(0, 0, 0, 0.35))
 	var oran: float = clampf(o.can / maxf(o.can_ust, 1.0), 0.0, 1.0)
 	var iz: float = clampf(_iz[ix] / maxf(o.can_ust, 1.0), 0.0, 1.0)
@@ -314,30 +314,30 @@ func _oyuncu_satiri(t: int, rol: int, x: float, y: float) -> void:
 	for i in range(1, 4):
 		draw_rect(Rect2(cb.position + Vector2(cb.size.x * i / 4.0, 0.0), Vector2(1.0, cb.size.y)), Color(0, 0, 0, 0.45))
 	if not ayakta:
-		_orta_x("Nakavt", cb.position.x + cb.size.x * 0.5, cb.position.y + 19.0, Color("#ff8a6a"), 20)
+		_orta_x("Nakavt", cb.position.x + cb.size.x * 0.5, cb.position.y + 15.0, Color("#ff8a6a"), 16)
 	else:
 		var cm := "%d / %d" % [int(ceil(o.can)), int(o.can_ust)]
-		draw_string_outline(yazi, Vector2(roundf(cb.position.x + cb.size.x * 0.5 - _en(cm, 19) * 0.5), cb.position.y + 19.0), cm,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color(0.02, 0.02, 0.04, 0.95))
-		_orta_x(cm, cb.position.x + cb.size.x * 0.5, cb.position.y + 19.0, Color("#fff8e8"), 19)
+		draw_string_outline(yazi, Vector2(roundf(cb.position.x + cb.size.x * 0.5 - _en(cm, 16) * 0.5), cb.position.y + 15.0), cm,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color(0.02, 0.02, 0.04, 0.95))
+		_orta_x(cm, cb.position.x + cb.size.x * 0.5, cb.position.y + 15.0, Color("#fff8e8"), 16)
 	# stamina / mana
 	var ik: float = (o.stamina / maxf(o.stamina_ust, 1.0)) if rol == 0 else (o.mana / maxf(o.mana_ust, 1.0))
-	var ib := Rect2(yer + Vector2(78.0, 29.0), Vector2(478.0, 10.0))
+	var ib := Rect2(yer + Vector2(78.0, 22.0), Vector2(398.0, 8.0))
 	draw_rect(ib, Color(0, 0, 0, 0.35))
 	draw_rect(Rect2(ib.position, Vector2(ib.size.x * clampf(ik, 0.0, 1.0), ib.size.y)), Color(STAMINA if rol == 0 else MANA, 0.88))
 
 # --- beceri cubugu (13 Aralik, Emre): MMORPG tarzi ikon karolari, ekranin alt koselerinde ---
 # Mavi sol alt, kirmizi sag alt; solda sovalyenin dort becerisi, saginda ruhun dordu. Her karonun altinda
 # o oyuncunun kol tipine gore dugme ikonu. Bekleme: ikon grilesir, asagidan yukari dolar (SkillKaro).
-const KARO := 48.0
-const KARO_ARA := 8.0
+const KARO := 60.0            # 13 Aralik (Emre): beceri karolari bir tik buyudu (48 -> 60)
+const KARO_ARA := 9.0
 const GRUP_ARA := 28.0
-const CUBUK_EN := 4.0 * 48.0 * 2.0 + 6.0 * 8.0 + 28.0      # 460
+const CUBUK_EN := 4.0 * KARO * 2.0 + 6.0 * KARO_ARA + GRUP_ARA
 func _beceri_cubugu(t: int) -> void:
 	var d = oyun.denge
 	var tr: Color = TAKIM[t]
 	var x0 := 36.0 if t == 0 else 1920.0 - 36.0 - CUBUK_EN
-	var y0 := 984.0
+	var y0 := 962.0
 	for rol in 2:
 		var ix := t * 2 + rol
 		var o = oyun.oyuncular[ix]
@@ -353,7 +353,7 @@ func _beceri_cubugu(t: int) -> void:
 			liste = [["alev_topu", "b", 0.0, 1.0, d.top_mana, false],
 				["isinlanma", "a", o.isinlanma_bekleme, d.isinlanma_bekleme, d.isinlanma_mana, true],
 				["heal", "daire", o.heal_bekleme, d.heal_bekleme, d.heal_mana, true],
-				["heal", "ucgen", o.heal_bekleme, d.heal_bekleme, d.heal_mana, true]]
+				["heal_es", "ucgen", o.heal_bekleme, d.heal_bekleme, d.heal_mana, true]]
 		var kaynak: float = o.stamina if rol == 0 else o.mana
 		for n in liste.size():
 			var b: Array = liste[n]
@@ -362,7 +362,7 @@ func _beceri_cubugu(t: int) -> void:
 			var oran := clampf(kalan / maxf(b[3], 0.001), 0.0, 1.0)
 			var etkin: bool = o.ayakta and kaynak >= float(b[4])
 			SkillKaro.ciz(self, Vector2(kx, y0), KARO, b[0], oran, kalan if b[5] else 0.0, tr.lerp(Color.WHITE, 0.35), yazi, etkin)
-			_kol_ikon(Vector2(kx + KARO * 0.5, y0 + KARO + 18.0), ix, b[1], 9.0, 1.0 if o.ayakta else 0.45)
+			_kol_ikon(Vector2(kx + KARO * 0.5, y0 + KARO + 20.0), ix, b[1], 12.0, 1.0 if o.ayakta else 0.45)
 
 func _bekleme(yer: Vector2, ad: String, kalan: float, toplam: float, renk: Color, en := 84.0) -> void:
 	var r := Rect2(yer + Vector2(0.0, 1.0), Vector2(en, 20.0))
