@@ -26,6 +26,7 @@ Claude icin kurallar:
 ## Turnuva sirasi (Emre, 12 Aralik)
 1. Alev Diyari, 2. Golge Mahzeni, 3. Vice City Tatili (tanimli, taslak: "Oyun 3: Vice City Tatili"; puansiz mola / easter egg bolumu), 4. Hayat Kosusu (tanimli, taslak: "Oyun 4: Hayat Kosusu"), 5. Olum Dansi, 6. Son Savas (son oyun).
 Tanimli olmayan oyunlari UYDURMA; Emre'ye sor. Puanin oyunlar arasi aktarimi da henuz tanimli degil.
+Klasik mod (Emre, 13 Aralik; takim karari): oyuna baslama lobisinde "oyna"ya girilince klasik modda hikayeden BAGIMSIZ dort oyun gorunur: Hayat Kosusu, Olum Dansi, Duello, Vice City Tatili. Duello eski "Son Savas"in duello fikrinin bastan yazilmis halidir (bkz. "Oyun: Duello"); `son_savas` dosyalari depoda durur, silinmedi. Lobi / mod ekrani Emirhan'in isi.
 
 ## Commit
 - Kisa ve aciklayici commit mesajlari. Commit mesajlarina `Co-Authored-By` satiri ekleme (takim karari).
@@ -1165,3 +1166,71 @@ Ara sahne noktasi: sonuc ekrani (`tur_bitti`) turnuvanin sonu. Final / toren ara
 13. Bag hamlesi Kare + Carpi ile (0,12 sn icinde). Bag doluyken Kare'ye once basilirsa 0,12 sn icinde gelen Carpi parry'yi bag hamlesine cevirir (varsayim).
 14. Buz dikenlerinin hasari bag gostergesine sayilmaz (varsayim). Atilmanin dokunulmazligi diken hasarini da onler.
 15. Can tokmaginin sersemi 0,8 sn (tarifte); "sersem en cok ~0,7" hedefinin disinda birakildi.
+
+---
+
+# Oyun: Duello - Yapim Plani
+
+Kaynak: Emre'nin tarifi (13 Aralik): "hikayeden bagimsiz duello oyununu bastan yaziyorum". Klasik modun dort oyunundan biri. Eski "Oyun 6: Son Savas" bolumu ve dosyalari bu oyundan etkilenmez (ikisi ayri sahne). Su anki hali oynanabilir ve cilali TASLAK: gorunumler yer tutucu (Kaan'in yeni ASCII sovalyesi ve ruh cizimi kullanilir; pozlar, arena ve efekt yerlesimi Claude'un taslagi, son sanat Kaan'in), ses yok (sinyaller var, Emirhan baglar), menu / lobi / sahne gecisi yok. "Takim karari" yazanlar kesin (Emre'nin tarifi); "varsayim" yazanlar takim oynayip degistirebilir. Burada yazmayan mekanik eklenmez (Alev Diyari'daki "plana baglilik" kurallari burada da gecerli).
+
+Dosyalar: sahne `sahneler/duello.tscn` (ana sahne degil; `Godot --path . res://sahneler/duello.tscn`; kok `Duello`, cocuklar `Zemin`, `Karakterler`, `Efektler`, `Arayuz`), mantik `betikler/duello.gd` (tur akisi, sim, isabet cozumu, kamera, sinyaller, ekran araci; basindaki yorum sunum sozlesmesidir), `duello_arena.gd`, `duello_sovalye.gd`, `duello_ruh.gd`, `duello_mermi.gd` (alev topu), `duello_kalkan.gd`, `duello_titresim.gd`, `duello_bot.gd` (yalniz test / ekran araci), sunum `duello_figur.gd` (pozlar ve mikro animasyon), `duello_katmani.gd` (`karakter_katmani.gd`'yi genisletir), `duello_efekt.gd` (piksel sprite efekt havuzu), `duello_zemin.gd` + `duello_malzeme.gd` + `efektler/duello.gdshader` (tas arena), `duello_arayuz.gd` (yer tutucu HUD, `arayuz_stil.gd` gotik stili), denge `betikler/duello_denge.tres` (alanlar ve varsayilanlar `duello_denge.gd`), test `betikler/duello_testi.gd`, olcum `betikler/duello_olcumu.gd`, piksel efektler `efektler/piksel/` (`liste.tsv` kare bilgisi ve kaynaklar). Ortak dosyalarda degisiklik YOK.
+
+## DU1. Ozet (takim karari)
+- Battlerite / Brawlhalla turunde (yalniz tur ve tempo referansi), cok hizli, bol yetenekli yerel 2v2 arena dovusu. Tek ekran, sabit kamera. Kollar: cihaz 0 = mavi sovalye, 1 = mavi ruh, 2 = kirmizi sovalye, 3 = kirmizi ruh.
+- Arenada kullanilabilir nesne YOK; yalniz kolonlar. Arena tastan, "cok da buyuk degil".
+- Dort oyuncunun da cani var. Bir takimin ikisi de dusunce raundu rakip alir. 2 raunt; 1-1 olursa 3. raunt.
+- Gorsel yon (Emre): karakterler ve arena ASCII; efektler GERCEK PIKSEL SPRITE olarak ustune basilir (Emre'nin Leira PixelFX uygulamasindaki CC0 efektler; `CREDITS.md`). Bu, "0. Gorsel yon"a bu oyun icin bilincli istisnadir.
+- Animasyon sarti (Emre): "kutuk gibi hissettirmesin", butun hareketlerde mikro animasyon.
+
+## DU2. Sovalye (takim karari: kombo, stamina, dash, ziplama, tekme; sayilar varsayim)
+- Sol analog: kosu 7,5 m/sn. Can 140. Stamina 100; harcadiktan 0,6 sn sonra 30/sn dolar. Stamina yetmezse hamle cikmaz ("YORGUN").
+- Kare = 3'lu kombo: hasar 8 / 8 / 15, stamina 10 / 10 / 16; ucuncu vurus bitiricidir ve 3,5 m iter. Sonraki vurus icin pencere 0,35 sn. Menzil 1,9 m, +-65 derece; yakin rakibe yonelme yardimi.
+- Daire = dash: 0,15 sn'de 5 m, ilk 0,12 sn dokunulmaz, stamina 22, bekleme 0,4 sn. Dash bitiminden 0,2 sn icinde Kare = dash vurusu (Claude'un ek fikri).
+- Carpi = ziplama: 0,5 sn, tepe 1,6 m, stamina 8; alev toplari alttan gecer. Havada Kare = dalis vurusu: inis noktasinda 2,2 m alan, 12 hasar (Claude'un ek fikri).
+- Ucgen = tekme: 5 hasar, 5,5 m geri itme, stamina 18, bekleme 1 sn. Itilen oyuncu kolona / duvara carparsa +8 hasar ve 0,6 sn sersem; tekme kalkani kirar (carpma ve kirma Claude'un ek fikri).
+- Kilicin etkin karesi alev topuna denk gelirse top geri seker (sahiplik gecer, hiz x1,2; Claude'un ek fikri). Sektirilen top 0,25 sn baska topla carpismaz.
+
+## DU3. Ruh (takim karari: top, isinlanma, kalkan + deflect, toplarin carpismasi; sayilar varsayim)
+- Sol analog: ucus 8 m/sn. Can 85. Mana 100, 17/sn dolar.
+- Kare = alev topu: 19 m/sn, 14 hasar, mana 18, atis araligi 0,32 sn, hafif nisan yardimi; dost atesi yok. Kolona / duvara carpinca soner.
+- Carpi = isinlanma: cubuk yonune 6,5 m, mana 20, bekleme 3 sn, kisa dokunulmazlik.
+- Daire = kalkan basma: 1,6 sn suren 1,7 m'lik kubbe; kendi sovalyesine (6 m icinde ve o yone bakiyorsa) ya da kendine. Dusman alev topu kalkana degerse DEFLECT olur: geri seker, sahiplik gecer, hiz ve hasar x1,25. Kalkan 20 hasar emer; mana 30, bekleme 6 sn.
+- Farkli takimlarin iki alev topu havada carpisirsa carpistiklari noktada BUYUK PATLAMA: 4 m yaricap, merkezde 30 / kenarda 12 hasar, 4,5 m itme; iki takimi da etkiler.
+
+## DU4. Arena, raunt ve puan
+- Arena 22 x 14 m tas dikdortgen, cevresi duvar; 4 kolon (+-4,5, +-3,3; yaricap 0,7 m, boy 3,3 m). Oyuncular birbirine carpmaz; kolon ve duvar carpisir (varsayim).
+- 3 sn geri sayim -> raunt. Ilk 2 raundu alan kazanir. Raunt arasi 2,5 sn; raunt siniri 60 sn (dolunca toplam can yuzdesi yuksek olan alir; esitse ANI OLUM: herkes 1 can). Cift nakavtta raunt tekrar oynanir (varsayim).
+- His: isabette kisa duraksama (0,04 - 0,18 sn), ekran sarsintisi, son nakavtta 0,7 sn agir cekim. Kamera sabit 73 px/m, tam piksel (olcek degisirse harf izgarasi titrer; Hayat Kosusu H2).
+- Puan: kazanan 5, kaybeden 2 (varsayim; diger oyunlarla ayni). Sonuc ekraninda Carpi yeniden baslatir. Options (herhangi bir kol) duraklatir.
+
+## DU5. Kontroller (PS5 DualSense)
+| Tus | Sovalye | Ruh |
+|---|---|---|
+| Sol analog | Kosu | Ucus |
+| Kare | Kombo (3 vurus); havada dalis; dash sonrasi dash vurusu | Alev topu |
+| Carpi | Ziplama | Isinlanma |
+| Daire | Dash | Kalkan basma |
+| Ucgen | Tekme | - |
+| Options | Duraklat | Duraklat |
+
+Klavye (`betikler/girdi.gd`, degismedi): mavi sovalye WASD + Space (Carpi) / Q (Kare) / Z (Ucgen) / X (Daire); mavi ruh TFGH + R / Y / V / B; kirmizi sovalye IJKL + U / O / M / virgul; kirmizi ruh ok tuslari + Enter / Shift / Numpad 8 / Numpad 6. Esc duraklatir. Komut satiri: `-- --bot` (dort bot), `--botlar 1,2,3` (tek basina deneme), `--zorluk 0..1`, `--ekran <png> --sahne <ad>`.
+
+## DU6. Olcum (botlarla, 120 mac, zorluk 0,7; insanla DENENMEDI)
+Raunt ortalama 26,9 sn (p10 18,4 / p90 36,8), mac ~82 sn. Nakavt nedeni: yakin dovus %51 (kombo %38, bitirici %8, tekme %3, duvar %2), top %32, patlama %17. Rauntta ilk dusen: sovalye %62. Raunt basina 43 top, 2,8 buyuk patlama, 6,1 deflect, 2,1 kilicla sektirme. Mavi %45 / kirmizi %55 (baska bir 300 maclik denemede %51 / %49; yapisal taraf farki gorulmedi, kesin degil).
+
+## DU7. Kaan'in yeniden cizecegi gorunumler (simdi yer tutucu)
+- Sovalye pozlari: bekleme, kosu, kombo 1 / 2 / 3, dash, dash vurusu, ziplama, dalis, inis, tekme, sendeleme, sersem, yerde, zafer.
+- Ruh: tek parca PNG oldugu icin atis ve kalkan pozlari egme / germe ile yapildi, kollar ayri oynamiyor; kollu pozlar (atis, kalkan basma, isinlanma) cizilirse baglanir.
+- Arena: tas plakalar, arma, duvar kemerleri, sancaklar, mesaleler, kolonlar, basamaklar. Kalkan kubbesi, alev topu izi.
+- Piksel efektler hazir CC0 sprite'lardir (`efektler/piksel/`); takim isterse Kaan kendi efektleriyle degistirir.
+
+## DU8. Emirhan'in baglayacagi sinyaller ve ekranlar
+Sinyaller `Duello` dugumunde (ses calinmaz): `geri_sayim_degisti(kalan)`, `raunt_basladi(no)`, `raunt_bitti(no, kazanan)` (2 = berabere), `kombo_savruldu(takim, adim)`, `kombo_isabet(takim, adim)`, `dash(takim)`, `zipladi(takim)`, `dalis_vurusu(takim, isabet)`, `tekme(takim, isabet)`, `duvara_carpti(takim, rol)`, `top_atildi(takim)`, `top_isabet(takim, hedef_rol)`, `top_sektirildi(takim)`, `top_deflect(takim)`, `toplar_carpisti()`, `isinlandi(takim)`, `kalkan_basildi(takim)`, `kalkan_kirildi(takim)`, `hasar_aldi(takim, rol, miktar)`, `nakavt(takim, rol)`, `ani_olum_basladi()`, `takim_kazandi(takim)`, `tur_bitti(sonuc)` (sozluk: kazanan, rauntlar, puanlar, metin), `duraklatildi_degisti(durum)`. Rol 0 sovalye, 1 ruh.
+Yer tutucu ekranlar (`betikler/duello_arayuz.gd`): ust koselerde takim panelleri (sovalye ve ruh can cubugu, stamina / mana, beceri beklemeleri, raunt isaretleri), ust ortada raunt ve sure, geri sayim, raunt sonu, ANI OLUM, sonuc paneli, ilk 5 sn tus ipuclari, duraklatma. Klasik mod lobisi ve sahne gecisi bu taslakta YOK.
+
+## DU9. Varsayimlar ve acik noktalar (takim karar verecek)
+1. Butun sayilar varsayim (`duello_denge.gd`); Emre'nin tarifindeki kararlar yalniz yetenek listesi, deflect, toplarin carpisip patlamasi, stamina dengesi, kolonlu tas arena, 2 raunt + 1-1'de 3. raunt.
+2. Claude'un ek fikirleri (Emre "baska fikrin varsa ekleyebilirsin" dedi; begenilmezse cikarilir): kilicla top sektirme, dalis vurusu, dash vurusu, tekmeyle duvara / kolona carpma hasari ve sersemi, tekmenin kalkani kirmasi, raunt siniri ve ani olum.
+3. Denge yalniz bot-bot olculdu. Sovalye hala daha sik ilk dusuyor (%62); dalis ve tekme botta az kullaniliyor.
+4. Gercek kol hissi, titresim siddetleri, tarayici (WebGL) performansi ve sistem yazi tipi olculmedi.
+5. Puanin turnuvada / klasik modda nereye aktarilacagi tanimli degil.
