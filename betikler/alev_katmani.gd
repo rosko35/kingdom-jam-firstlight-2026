@@ -105,3 +105,93 @@ func _yazilari_ciz() -> void:
 			draw_rect(Rect2(yer + Vector2(-4.0, -boy), Vector2(en + 8.0, boy + 5.0)), Color(0, 0, 0, 0.65 * c.a))
 			draw_string_outline(yazi, yer, yz["metin"], HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 4, Color(0, 0, 0, c.a))
 			draw_string(yazi, yer, yz["metin"], HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
+
+# --- Ilk 5 sn tus ipuclari: oyuncunun KOL TIPINE gore ikonlu (PS / Xbox; KolAyari) ---
+# Ortak karakter_katmani._ipuclari'nin yerine gecer (ortak dosya degismedi); yerlesim kurali ayni:
+# sovalye isi cubugunun ustunde, ruh kendi ustunde ve sovalyenin etiketine binerse yukari kayar.
+# Yuva: 0 mavi sovalye, 1 mavi ruh, 2 kirmizi sovalye, 3 kirmizi ruh. Tipler ilk cizimde bir kez okunur.
+const PS_TUS_RENGI := {"carpi": Color("#7ab8ff"), "kare": Color("#ff8ad0")}
+const IPUCU_IKON := 20
+var _kol_tip: Array = []
+var _tus_doku := {}
+
+func kol_tiplerini_oku() -> void:
+	# ekran araci: -- --kol-tipi ps,xbox,xbox,ps (yuva sirasiyla; yalniz hata ayiklama)
+	var argv := OS.get_cmdline_user_args()
+	var i := argv.find("--kol-tipi")
+	if i >= 0 and i + 1 < argv.size():
+		var kp := argv[i + 1].split(",")
+		for y in mini(4, kp.size()):
+			KolAyari._elle[KolAyari.cihaz(y)] = "xbox" if kp[y].strip_edges() == "xbox" else "ps"
+	_kol_tip = [KolAyari.tip(0), KolAyari.tip(1), KolAyari.tip(2), KolAyari.tip(3)]
+
+func _tus_dokusu(tip: String, ad: String) -> Texture2D:
+	var anahtar := tip + "/" + ad
+	if _tus_doku.has(anahtar):
+		return _tus_doku[anahtar]
+	var sonuc: Texture2D = null
+	var kaynak := KolAyari.ikon_tip(tip, ad)
+	if kaynak != null:
+		var im := kaynak.get_image()
+		if im != null:
+			if im.is_compressed():
+				im.decompress()
+			im.resize(IPUCU_IKON, IPUCU_IKON, Image.INTERPOLATE_LANCZOS)
+			sonuc = ImageTexture.create_from_image(im)
+	_tus_doku[anahtar] = sonuc
+	return sonuc
+
+func _ipuclari() -> void:
+	if oyun.durum != "oyun" or oyun.zaman >= 5.5:
+		return
+	if _kol_tip.is_empty():
+		kol_tiplerini_oku()
+	var a := clampf((5.5 - oyun.zaman) / 0.5, 0.0, 1.0)
+	var fo: float = oyun.denge.figur_olcegi
+	var sov := [["carpi", "sicra"], ["kare", "atil"]]
+	var ruh := [["carpi", "sondur"], ["kare", "ruzgar"]]
+	for t in 2:
+		var s: Sovalye = oyun.sovalyeler[t]
+		var r: Ruh = oyun.ruhlar[t]
+		if s.yandi:
+			continue
+		if _yazilar[t] != null:
+			continue
+		var tc: Color = Figur.TAKIM_RENGI[t].lerp(Color.WHITE, 0.45)
+		var ps := ekran(s.u, s.v, s.z + 1.8 * fo + 0.45) + Vector2(0.0, -34.0)
+		var rs := _kol_ipucu(t * 2, sov, ps, tc, a, true)
+		var pr := ekran(r.u, r.v, r.z + 0.9) + Vector2(0.0, -6.0)
+		var kutu := _kol_ipucu(t * 2 + 1, ruh, pr, tc, a, false)
+		while kutu.intersects(rs) and kutu.position.y > -200.0:
+			pr.y -= 4.0
+			kutu = _kol_ipucu(t * 2 + 1, ruh, pr, tc, a, false)
+		_kol_ipucu(t * 2 + 1, ruh, pr, tc, a, true)
+
+# parcalar: [[tus adi, eylem], ...]. ciz false = yalniz kutuyu hesapla.
+func _kol_ipucu(yuva: int, parcalar: Array, p: Vector2, c: Color, a: float, ciz: bool) -> Rect2:
+	var boy := 14
+	var en := 0.0
+	for pc in parcalar:
+		en += IPUCU_IKON + 4.0 + yazi.get_string_size(pc[1], HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
+	en += 14.0 * (parcalar.size() - 1)
+	var yer := Vector2(p.x - en * 0.5, p.y).round()
+	var kutu := Rect2(yer + Vector2(-5.0, -boy - 3.0), Vector2(en + 10.0, boy + 11.0))
+	if not ciz:
+		return kutu
+	draw_rect(kutu, Color(0, 0, 0, 0.62 * a))
+	c.a = a
+	var tip: String = _kol_tip[yuva]
+	var x := yer.x
+	for pc in parcalar:
+		var ad: String = pc[0]
+		var tr: Color = KolAyari.XBOX_RENK.get(ad, Color.WHITE) if tip == "xbox" else PS_TUS_RENGI.get(ad, Color.WHITE)
+		tr.a = a
+		var d := _tus_dokusu(tip, ad)
+		if d != null:
+			draw_texture(d, Vector2(x, yer.y - boy * 0.36 - IPUCU_IKON * 0.5).round(), tr)
+		else:
+			draw_string(yazi, Vector2(x, yer.y), KolAyari.tus_yazisi_tip(tip, ad).left(1), HORIZONTAL_ALIGNMENT_LEFT, -1, boy, tr)
+		x += IPUCU_IKON + 4.0
+		draw_string(yazi, Vector2(x, yer.y), pc[1], HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
+		x += yazi.get_string_size(pc[1], HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x + 14.0
+	return kutu

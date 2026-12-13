@@ -27,6 +27,18 @@ var yazi_ince: SystemFont
 
 const RENK := {"a": Color("#6eaaff"), "b": Color("#ff86d6"), "daire": Color("#ff5a5a"), "ucgen": Color("#3ee39a")}
 const SIRA := {"b": 0, "a": 1, "daire": 2, "ucgen": 3}   # atlas sutunu
+# Kol tipi (13 Aralik, Emre istegi): Xbox oyuncusunun hattinda ayni notalar A / X / B / Y harfli dugme ve
+# Xbox renkleriyle (KolAyari.XBOX_RENK); atlasin 4-7. sutunlari. Tus adlari KolAyari'nin adlarina cevrilir.
+const KOL_AD := {"a": "carpi", "b": "kare", "daire": "daire", "ucgen": "ucgen"}
+var _tipler := ["ps", "ps", "ps", "ps"]   # oyuncu (yuva) -> "ps" / "xbox"; her karede KolAyari'dan okunur
+var _xbox := false                        # su an cizilen sekil Xbox gorunumunde mi
+
+func _rk(tu: String) -> Color:
+	return KolAyari.XBOX_RENK[KOL_AD[tu]] if _xbox else RENK[tu]
+
+func _tipleri_oku() -> void:
+	for oi in 4:
+		_tipler[oi] = KolAyari.tip(oi)
 const NOTA_R := 20.0                # nota seklinin yaricapi (px)
 const FINAL_R := 31.0
 const HALKA_R := 25.0               # hedef halkasi yaricapi (px)
@@ -48,7 +60,29 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# sekiller buyuk cizilip bir kez dokuya alinir, her karede kucultulmus doku basilir (FPS)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	kol_tipi_arg()
 	_atlas_kur()
+
+# Duraklatma dugmesinin adi: bagli kol tiplerine gore "Options", "Menu" ya da ikisi
+static func duraklat_adi() -> String:
+	var adlar := []
+	for y in 4:
+		var ad := KolAyari.tus_yazisi(y, "options")
+		if not adlar.has(ad):
+			adlar.append(ad)
+	return " / ".join(PackedStringArray(adlar))
+
+# Ekran araci / deneme: `-- --kol-tipi ps,xbox,xbox,ps` yuva sirasiyla kol tipini elle yazar (karisik kol goruntusu).
+static func kol_tipi_arg() -> void:
+	var argv := OS.get_cmdline_user_args()
+	var i := argv.find("--kol-tipi")
+	if i < 0 or i + 1 >= argv.size():
+		return
+	var liste := argv[i + 1].split(",")
+	for y in mini(liste.size(), 4):
+		var t := liste[y].strip_edges().to_lower()
+		if t == "ps" or t == "xbox":
+			KolAyari._elle[KolAyari.cihaz(y)] = t
 
 # --- sekil atlasi: her tus icin 3 hal (nota, soluk nota, parlak nota) ---
 
@@ -63,22 +97,24 @@ func _atlas_kur() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	var vp := SubViewport.new()
-	vp.size = Vector2i(HUCRE * 4, HUCRE * 9)
+	vp.size = Vector2i(HUCRE * 8, HUCRE * 9)
 	vp.transparent_bg = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var cizer := Node2D.new()
 	cizer.draw.connect(func() -> void:
-		for tu in SIRA:
-			var m := Vector2(SIRA[tu] * HUCRE + HUCRE * 0.5, HUCRE * 0.5)
-			var dy := Vector2(0.0, HUCRE)
-			# satir 0-2 tam sekil (HUD ipuclari), 3-5 yalniz ic dolgu, 6-8 yalniz kontur+halka+sembol
-			# (nota: dolgu soldugunda kontur >= 0,9 alfada kalsin diye ayri basilir)
-			for k in 3:
-				var rk: Color = SOLUK if k == 1 else RENK[tu]
-				var pr := 1.0 if k == 2 else 0.0
-				_sekil_ham(cizer, m + dy * k, AR, tu, rk, pr)
-				_sekil_ham(cizer, m + dy * (k + 3), AR, tu, rk, pr, 1)
-				_sekil_ham(cizer, m + dy * (k + 6), AR, tu, rk, pr, 2))
+		for xb in 2:
+			for tu in SIRA:
+				var m := Vector2((SIRA[tu] + xb * 4) * HUCRE + HUCRE * 0.5, HUCRE * 0.5)
+				var dy := Vector2(0.0, HUCRE)
+				# satir 0-2 tam sekil (HUD ipuclari), 3-5 yalniz ic dolgu, 6-8 yalniz kontur+halka+sembol
+				# (nota: dolgu soldugunda kontur >= 0,9 alfada kalsin diye ayri basilir)
+				for k in 3:
+					var tr: Color = KolAyari.XBOX_RENK[KOL_AD[tu]] if xb == 1 else RENK[tu]
+					var rk: Color = SOLUK if k == 1 else tr
+					var pr := 1.0 if k == 2 else 0.0
+					_sekil_ham(cizer, m + dy * k, AR, tu, rk, pr, 0, xb == 1)
+					_sekil_ham(cizer, m + dy * (k + 3), AR, tu, rk, pr, 1, xb == 1)
+					_sekil_ham(cizer, m + dy * (k + 6), AR, tu, rk, pr, 2, xb == 1))
 	vp.add_child(cizer)
 	add_child(vp)
 	await RenderingServer.frame_post_draw
@@ -93,7 +129,7 @@ func _atlas_kur() -> void:
 func _atlas_bas(m: Vector2, r: float, tus: String, satir: int, a: float) -> void:
 	var s := HUCRE * 0.5 * r / AR
 	draw_texture_rect_region(_atlas, Rect2(m.x - s, m.y - s, s * 2.0, s * 2.0),
-			Rect2(SIRA[tus] * HUCRE, satir * HUCRE, HUCRE, HUCRE), Color(1, 1, 1, a))
+			Rect2((SIRA[tus] + (4 if _xbox else 0)) * HUCRE, satir * HUCRE, HUCRE, HUCRE), Color(1, 1, 1, a))
 
 func temizle() -> void:
 	_pq.clear()
@@ -213,7 +249,8 @@ func _sembol(ci: CanvasItem, m: Vector2, r: float, tus: String, c: Color, w: flo
 # Seffaf nota sekli: cok hafif koyu ic (zemini biraz karartir, panel degil) + koyu ince konturlu renkli halka
 # ve sembol. Kontur notayi taverna zemininde okunur tutar. parlak: ic takim/tus renginde hafif dolar.
 # kisim: 0 tam, 1 yalniz ic dolgu, 2 yalniz kontur / halka / sembol
-func _sekil_ham(ci: CanvasItem, m: Vector2, r: float, tus: String, renk: Color, parlak: float, kisim := 0) -> void:
+func _sekil_ham(ci: CanvasItem, m: Vector2, r: float, tus: String, renk: Color, parlak: float, kisim := 0,
+		xb := false) -> void:
 	var ic := renk.darkened(0.82).lerp(renk.darkened(0.4), parlak)
 	if kisim != 2:
 		ci.draw_circle(m, r, Color(ic.r, ic.g, ic.b, 0.42 + 0.3 * parlak), true, -1.0, true)
@@ -224,6 +261,16 @@ func _sekil_ham(ci: CanvasItem, m: Vector2, r: float, tus: String, renk: Color, 
 	var koyu := Color(0.0, 0.0, 0.0, 0.85)
 	# koyu ince kontur: halkanin disi ve ici, sembolun cevresi
 	ci.draw_arc(m, r - hw * 0.5, 0.0, TAU, 64, koyu, hw + r * 0.09, true)
+	if xb:
+		# Xbox: ayni halka, ortada dugmenin harfi (A / X / B / Y)
+		ci.draw_arc(m, r - hw * 0.5, 0.0, TAU, 64, _alfa(renk, 0.95), hw, true)
+		var harf: String = KolAyari.TUS_YAZISI["xbox"][KOL_AD[tus]]
+		var boy := maxi(8, int(round(r * 1.45)))
+		var olcu := yazi.get_string_size(harf, HORIZONTAL_ALIGNMENT_LEFT, -1, boy)
+		var yer := Vector2(m.x - olcu.x * 0.5, m.y + (yazi.get_ascent(boy) - yazi.get_descent(boy)) * 0.5)
+		ci.draw_string_outline(yazi, yer, harf, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, maxi(2, int(r * 0.16)), koyu)
+		ci.draw_string(yazi, yer, harf, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, renk.lerp(Color.WHITE, 0.18 + 0.2 * parlak))
+		return
 	_sembol(ci, m, r, tus, koyu, sw + r * 0.1)
 	ci.draw_arc(m, r - hw * 0.5, 0.0, TAU, 64, _alfa(renk, 0.95), hw, true)
 	_sembol(ci, m, r, tus, renk.lerp(Color.WHITE, 0.18 + 0.2 * parlak), sw)
@@ -237,7 +284,7 @@ func _sekil(m: Vector2, r: float, tus: String, renk: Color, a := 1.0, parlak := 
 		else:
 			_atlas_bas(m, r, tus, satir, a)
 		return
-	_sekil_ham(self, m, r, tus, renk, parlak)
+	_sekil_ham(self, m, r, tus, renk, parlak, 0, _xbox)
 
 # --- parcaciklar ve halka patlamalari ---
 
@@ -299,6 +346,8 @@ func _ciz() -> void:
 		return
 	# kapanis pozu ve sonucta hat, halka ve rozet yok (sahne kapanis pozuna kalir)
 	var nota_gorunur: bool = oyun.faz == "dans" or oyun.faz == "geri_sayim"
+	_tipleri_oku()
+	_xbox = false
 	if nota_gorunur:
 		for oi in 4:
 			_kilavuz(oi)
@@ -349,7 +398,7 @@ func _ciz() -> void:
 	if oyun.duraklatildi:
 		Stil.panel(self, Rect2(660.0, 450.0, 600.0, 130.0), Stil.ALTIN.darkened(0.2), 18, Color(0, 0, 0, 0.85))
 		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 518.0, Color("#ffd9a0"), 56, 0)
-		_orta_x("Options ile devam", 960.0, 560.0, Color("#9a8fa8"), 18)
+		_orta_x("%s ile devam" % duraklat_adi(), 960.0, 560.0, Color("#9a8fa8"), 18)
 
 # Hat icin cok silik ince kilavuz (takim renginde, yukarida kaybolur)
 func _kilavuz(oi: int) -> void:
@@ -387,7 +436,9 @@ func _hedef_halkasi(oi: int) -> void:
 	# tutma surerken halka tutulan tusun renginde dolar
 	if o.tutulan >= 0:
 		var tu: String = o.notalar[o.tutulan]["tuslar"][0]
-		draw_arc(m, r + 4.0, 0.0, TAU, 48, _alfa(RENK[tu], 0.8), 2.0, true)
+		_xbox = _tipler[oi] == "xbox"
+		draw_arc(m, r + 4.0, 0.0, TAU, 48, _alfa(_rk(tu), 0.8), 2.0, true)
+		_xbox = false
 
 # Ilk 5 sn: karakterin ustunde (halkanin hemen ustu) "KOL N - ROL"
 func _etiket(oi: int, a: float) -> void:
@@ -401,6 +452,17 @@ func _etiket(oi: int, a: float) -> void:
 	draw_rect(kutu, Color(tr.r * 0.22, tr.g * 0.22, tr.b * 0.22, 0.85 * a))
 	draw_rect(kutu, _alfa(tr, a), false, 1.5)
 	_orta_x(metin, m.x, kutu.position.y + 17.0, _alfa(tr.lerp(Color.WHITE, 0.55), a), boy)
+	# o oyuncunun kendi dort dugmesi (kol tipine gore); 1. asamada olmayan tus soluk
+	_xbox = _tipler[oi] == "xbox"
+	var tuslar: Array = ["b", "a", "daire", "ucgen"]
+	var ix := m.x - 39.0
+	var iy := kutu.position.y - 18.0
+	draw_rect(Rect2(roundf(m.x - 56.0), roundf(iy - 15.0), 112.0, 30.0), Color(0, 0, 0, 0.6 * a))
+	for tu in tuslar:
+		var aktif: bool = oyun.denge.asama_tuslari(1).has(tu)
+		_sekil(Vector2(ix, iy), 11.0, tu, _rk(tu), a * (1.0 if aktif else 0.4))
+		ix += 26.0
+	_xbox = false
 
 # Bir oyuncunun dusen notalari (uzaktakiler once: yakindaki ustte)
 func _notalar(oi: int) -> void:
@@ -408,6 +470,7 @@ func _notalar(oi: int) -> void:
 	var hy: float = halka(oi).y
 	var ust: float = oyun.denge.hat_ust_y
 	var ilk := maxi(0, o.ilk - 4)
+	_xbox = _tipler[oi] == "xbox"
 	for i in range(o.notalar.size() - 1, ilk - 1, -1):
 		var n: Dictionary = o.notalar[i]
 		var y := nota_y(oi, n["t"])
@@ -419,6 +482,7 @@ func _notalar(oi: int) -> void:
 		if d == DansOyuncu.D.ISABET:
 			continue
 		_nota(oi, o, i, n, y, d)
+	_xbox = false
 
 # Kacan nota: soluk griye doner, halkanin altina kisa bir yol dusup kaybolur
 func _kacan_alfa(oi: int, y: float) -> float:
@@ -449,7 +513,7 @@ func _nota_ic(oi: int, o: DansOyuncu, i: int, n: Dictionary, y: float, d: int) -
 		"final":
 			# dort hatta ayni anda buyuk, parlayan sekil (altin halkalar vurusla nabiz atar)
 			var m := Vector2(x, y)
-			var rk: Color = SOLUK if kacti else RENK[tuslar[0]]
+			var rk: Color = SOLUK if kacti else _rk(tuslar[0])
 			if not kacti:
 				for k in 3:
 					draw_arc(m, FINAL_R + 4.0 + k * 5.0 + 2.0 * oyun.nabiz, 0.0, TAU, 40,
@@ -472,13 +536,13 @@ func _nota_ic(oi: int, o: DansOyuncu, i: int, n: Dictionary, y: float, d: int) -
 		for j in 2:
 			var tu: String = sirali[j]
 			var p := pa if j == 0 else pb
-			_sekil(p, NOTA_R, tu, SOLUK if kacti else RENK[tu], a, 1.0 if kb.has(tu) else 0.0)
+			_sekil(p, NOTA_R, tu, SOLUK if kacti else _rk(tu), a, 1.0 if kb.has(tu) else 0.0)
 		return
 	var m2 := Vector2(x, y)
 	if n["tur"] == "esli":
 		draw_arc(m2, NOTA_R + 5.0, 0.0, TAU, 40, Color(0, 0, 0, 0.7 * a), 6.0, true)
 		draw_arc(m2, NOTA_R + 5.0, 0.0, TAU, 40, _alfa(SOLUK if kacti else ALTIN, a), 3.0, true)
-	_sekil(m2, NOTA_R, tuslar[0], SOLUK if kacti else RENK[tuslar[0]], a)
+	_sekil(m2, NOTA_R, tuslar[0], SOLUK if kacti else _rk(tuslar[0]), a)
 
 # Tutma: seklin ustunde ayni renkte yari saydam kuyruk (bitis ucunda kucuk nokta). Tutulurken bas halkada durur.
 func _tutma(oi: int, o: DansOyuncu, n: Dictionary, y: float, d: int, a: float, kacti: bool) -> void:
@@ -490,7 +554,7 @@ func _tutma(oi: int, o: DansOyuncu, n: Dictionary, y: float, d: int, a: float, k
 	var bas_y := hy if tutuluyor else y
 	var yb := nota_y(oi, n["bitis"])
 	var uc := maxf(yb, ust)
-	var rk: Color = SOLUK if kacti else RENK[tus]
+	var rk: Color = SOLUK if kacti else _rk(tus)
 	var ka := (0.75 if tutuluyor else 0.5) * (a if not tutuluyor else 1.0)
 	if kacti:
 		ka = a * 0.6
@@ -741,11 +805,20 @@ func _asama_afisi() -> void:
 	var a := 1.0 if gecen < 1.0 else (1.4 - gecen) / 0.4
 	var y := 72.0
 	if oyun.asama == 2:
-		var w := _en("ASAMA 2  +", 15) + 8.0 + 24.0 + _en("+ TUTMA", 15)
+		# kollarda hangi tipler varsa o ikon(lar): PS ucgen ve / veya Xbox Y
+		var gor := []
+		for tp in ["ps", "xbox"]:
+			if _tipler.has(tp):
+				gor.append(tp)
+		var w := _en("ASAMA 2  +", 15) + 8.0 + 24.0 * gor.size() + _en("+ TUTMA", 15)
 		var x := 960.0 - w * 0.5
 		x += _yaz("ASAMA 2  +", Vector2(x, y), Color(1.0, 0.85, 0.5, a), 15) + 8.0 + 11.0
-		_sekil(Vector2(x, y - 5.0), 11.0, "ucgen", RENK["ucgen"], a)
-		x += 13.0 + 6.0
+		for tp in gor:
+			_xbox = tp == "xbox"
+			_sekil(Vector2(x, y - 5.0), 11.0, "ucgen", _rk("ucgen"), a)
+			x += 24.0
+		_xbox = false
+		x += -24.0 + 13.0 + 6.0
 		_yaz("+ TUTMA", Vector2(x, y), Color(1.0, 0.85, 0.5, a), 15)
 	else:
 		_golgeli("ASAMA 3  en hizli + KOMBO", 960.0, y, Color(1.0, 0.85, 0.5, a), 15, 4)
@@ -753,18 +826,14 @@ func _asama_afisi() -> void:
 # Ilk 5 sn: alt ortada tek satir tus ipucu
 func _tus_ipucu(a: float) -> void:
 	var y := 1046.0
-	var bas := "Nota halkaya gelince ayni tusa bas:"
-	var son := "(Ucgen 2. asamada)"
-	var tuslar: Array = ["b", "a", "daire", "ucgen"]
-	var w := _en(bas, 17) + 12.0 + tuslar.size() * 32.0 + 10.0 + _en(son, 14)
+	# dugme sekilleri kol tipine gore her oyuncunun kendi etiketinin ustunde (_etiket); burada yalniz yazi
+	var bas := "Nota halkaya gelince ayni tusa bas"
+	var son := "(soluk dugme 2. asamada)"
+	var w := _en(bas, 17) + 14.0 + _en(son, 14)
 	var x := 960.0 - w * 0.5
 	draw_rect(Rect2(x - 14.0, y - 24.0, w + 28.0, 34.0), Color(0, 0, 0, 0.72 * a))
-	x += _yaz(bas, Vector2(x, y), Color(1.0, 0.92, 0.75, a), 17) + 12.0 + 14.0
-	for tu in tuslar:
-		var aktif: bool = oyun.denge.asama_tuslari(1).has(tu)
-		_sekil(Vector2(x, y - 6.0), 13.0, tu, RENK[tu], a * (1.0 if aktif else 0.4))
-		x += 32.0
-	_yaz(son, Vector2(x - 6.0, y), Color(0.75, 0.7, 0.7, a), 14)
+	x += _yaz(bas, Vector2(x, y), Color(1.0, 0.92, 0.75, a), 17) + 14.0
+	_yaz(son, Vector2(x, y), Color(0.75, 0.7, 0.7, a), 14)
 
 func _sonuc() -> void:
 	var s: Dictionary = oyun.sonuc
@@ -789,5 +858,7 @@ func _sonuc() -> void:
 			_orta_x(basliklar[i], x, yy, Color("#a89ab0"), 14)
 			_orta_x(degerler[i], x, yy + 30.0, Color.WHITE if i < 3 else ALTIN, 28 if i == 0 else 24)
 	var yx := 960.0 - (_en("ile yeniden", 16) + 28.0) * 0.5
-	_sekil(Vector2(yx + 10.0, 544.0), 11.0, "a", RENK["a"])
+	_xbox = _tipler[0] == "xbox"      # 0. yuvanin (mavi sovalye) kol tipine gore
+	_sekil(Vector2(yx + 10.0, 544.0), 11.0, "a", _rk("a"))
+	_xbox = false
 	_yaz("ile yeniden", Vector2(yx + 28.0, 550.0), Color("#9a8fa8"), 16)

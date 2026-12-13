@@ -1461,6 +1461,12 @@ func _arg_s(argv: PackedStringArray, ad: String) -> String:
 
 func _ekran_al() -> void:
 	var argv := OS.get_cmdline_user_args()
+	var kol_tip_arg := _arg_s(argv, "--kol-tipi")          # ekran araci: --kol-tipi ps,xbox,xbox,ps (yuva sirasiyla)
+	if kol_tip_arg != "":
+		var kp := kol_tip_arg.split(",")
+		for i in mini(kp.size(), 4):
+			if kp[i] == "ps" or kp[i] == "xbox":
+				KolAyari._elle[KolAyari.cihaz(i)] = kp[i]
 	var cikti := _arg_s(argv, "--ekran")
 	if cikti == "":
 		return

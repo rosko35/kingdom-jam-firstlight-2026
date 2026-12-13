@@ -4,6 +4,7 @@ extends RefCounted
 # Hayat Kosusu hata ayiklama araci: ekran goruntusu ve FPS olcumu (oyunda kullanilmaz).
 # Kullanim (pencereli): Godot --path . res://sahneler/hayat_kosusu.tscn -- --ekran cikti.png --sahne 2_kosu
 #   [--fps-olc --sure 10]  [--kirp kirpim.png]  (kirpim: sahnenin odak noktasi cevresi, %200, en yakin komsu)
+#   [--kol-tipi ps,xbox,xbox,ps]  (yuva sirasiyla kol tipi: mavi sovalye, mavi kadin, kirmizi sovalye, kirmizi kadin)
 # Sahneler: 0_kok_neden 1_baslangic 2_kosu fark_0 fark_30 fark_100 kamera_hareket 4_dusen_kaya_uyari
 #   5_isabet 6_kutuk 7_ruh_alevi 8_ruzgar 9_catal_yol 10_olum 11_yeniden_dogma 12_yardim_kilit
 #   13_yakalama menzil ruh_hamlesi genis_bosluk kil_payi yari_gecis izleyenler 15_bitis 16_sonuc
@@ -168,6 +169,13 @@ func calis(argv: PackedStringArray) -> void:
 	var fps := argv.has("--fps-olc")
 	if fps:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var kt := _arg_s(argv, "--kol-tipi")
+	if kt != "":
+		var kp := kt.split(",")
+		for y in mini(4, kp.size()):
+			KolAyari._elle[KolAyari.cihaz(y)] = "xbox" if kp[y].strip_edges() == "xbox" else "ps"
+		for kat in katmanlar:
+			kat.kol_tiplerini_oku()
 	var sahne := _arg_s(argv, "--sahne")
 	if sahne == "":
 		sahne = "2_kosu"

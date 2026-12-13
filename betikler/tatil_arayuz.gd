@@ -26,6 +26,28 @@ func _ready() -> void:
 	_kart_yazilari()
 	_portre_pisir()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kol_tipi_arg()
+
+# Duraklatma dugmesinin adi: bagli kol tiplerine gore "Options", "Menu" ya da ikisi
+static func duraklat_adi() -> String:
+	var adlar := []
+	for y in 4:
+		var ad := KolAyari.tus_yazisi(y, "options")
+		if not adlar.has(ad):
+			adlar.append(ad)
+	return " / ".join(PackedStringArray(adlar))
+
+# Ekran araci / deneme: `-- --kol-tipi ps,xbox,xbox,ps` yuva sirasiyla kol tipini elle yazar (karisik kol goruntusu).
+static func kol_tipi_arg() -> void:
+	var argv := OS.get_cmdline_user_args()
+	var i := argv.find("--kol-tipi")
+	if i < 0 or i + 1 >= argv.size():
+		return
+	var liste := argv[i + 1].split(",")
+	for y in mini(liste.size(), 4):
+		var t := liste[y].strip_edges().to_lower()
+		if t == "ps" or t == "xbox":
+			KolAyari._elle[KolAyari.cihaz(y)] = t
 
 func temizle() -> void:
 	_tik_zamani.clear()
@@ -100,7 +122,7 @@ func _draw() -> void:
 	if oyun.duraklatildi:
 		draw_rect(Rect2(0, 0, 1920, 1080), Color(0, 0, 0, 0.45))
 		_golgeli("DURAKLATILDI", 960.0, 540.0, Color.WHITE, 48)
-		_golgeli("Options ile devam", 960.0, 590.0, Color("#d0c0e0"), 18, 4)
+		_golgeli("%s ile devam" % duraklat_adi(), 960.0, 590.0, Color("#d0c0e0"), 18, 4)
 	cizim_ms = lerpf(cizim_ms, (Time.get_ticks_usec() - t0) / 1000.0, 0.1)
 
 func _giris() -> void:
@@ -386,7 +408,9 @@ func _sonuc() -> void:
 		var sure: float = sureler[t]
 		_golgeli("%d sn" % roundi(sure) if sure >= 0.0 else "-", x, 486.0, Color.WHITE, 22, 4)
 	var a := 0.6 + 0.4 * sin(oyun.zaman * 4.0)
-	_golgeli("Carpi ile yeniden", 960.0, 552.0, Color(1.0, 0.92, 0.75, a), 18, 4)
+	# dugme adi kol tipine gore; iki sovalyenin kolu farkliysa notr ad
+	var dugme := KolAyari.tus_yazisi(0, "carpi") if KolAyari.tip(0) == KolAyari.tip(2) else "Alt dugme"
+	_golgeli("%s ile yeniden" % dugme, 960.0, 552.0, Color(1.0, 0.92, 0.75, a), 18, 4)
 
 # Baslik harf gecisi (paletin bes sicak rengi, soldan saga)
 static func _gecis(k: float) -> Color:

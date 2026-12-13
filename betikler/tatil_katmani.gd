@@ -634,7 +634,7 @@ func _ipuclari_v() -> void:
 		var tc: Color = Figur.TAKIM_RENGI[t].lerp(Color.WHITE, 0.45)
 		var s: TatilSovalye = oyun.sovalyeler[t]
 		var r: TatilRuh = oyun.ruhlar[t]
-		_ipucu_yaz("KOL %d SOVALYE: yuru, Carpi = satin al / hediye ver" % (t * 2 + 1),
+		_ipucu_yaz("KOL %d SOVALYE: yuru, %s = satin al / hediye ver" % [t * 2 + 1, KolAyari.tus_yazisi(t * 2, "carpi")],
 				oyun.ekran_ab(s.a, s.b, 1.8 * fo + 0.95), tc, a)
 		_ipucu_yaz("KOL %d RUH: altinlara dokun, sovalyene getir" % (t * 2 + 2),
 				oyun.ekran_ab(r.a, r.b, oyun.denge.ruh_yuksekligi + 1.6), tc, a)

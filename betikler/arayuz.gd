@@ -28,6 +28,15 @@ func _orta_x(metin: String, x: float, y: float, c: Color, boy := 10) -> void:
 	var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 	_yaz(metin, Vector2(x - en * 0.5, y), c, boy)
 
+# Dugme adi bagli kol tiplerine gore (PS "Carpi", Xbox "A"; karisiksa "Carpi / A"). Herhangi bir kol basabilir.
+func _tus_adlari(ad: String) -> String:
+	var adlar: Array = []
+	for y in 4:
+		var m := KolAyari.tus_yazisi(y, ad)
+		if not adlar.has(m):
+			adlar.append(m)
+	return " / ".join(adlar)
+
 func _orta(metin: String, y: float, c: Color, boy := 10) -> void:
 	var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 	_yaz(metin, Vector2(960.0 - en * 0.5, y), c, boy)
@@ -48,7 +57,7 @@ func _draw() -> void:
 	if oyun.duraklatildi:
 		Stil.panel(self, Rect2(660.0, 440.0, 600.0, 145.0), Stil.ALTIN.darkened(0.2), 18, Color(0, 0, 0, 0.85))
 		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 515.0, Color("#ffd27a"), 56, 0)
-		_orta("Options ile devam", 560.0, Color("#9a8f8a"), 18)
+		_orta("%s ile devam" % _tus_adlari("options"), 560.0, Color("#9a8f8a"), 18)
 
 func _ilerleme() -> void:
 	# ekranin ust ortasinda: iki sovalye ve lav tek cizgide
@@ -129,5 +138,5 @@ func _sonuc() -> void:
 	_orta("puanlar bir sonraki minigame'e aktarilir", 646.0, Color("#8a7a74"), 18)
 	# test kolayligi, planda yok
 	var p := 0.5 + 0.5 * sin(oyun.zaman * 4.0)
-	_orta("Carpi  ya da  Ü   ->   tekrar oyna", 690.0,
+	_orta("%s  ya da  Ü   ->   tekrar oyna" % _tus_adlari("carpi"), 690.0,
 			Color("#ffd27a").lerp(Color("#fff6d8"), p), 22)

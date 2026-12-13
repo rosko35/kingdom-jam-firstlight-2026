@@ -28,6 +28,13 @@ Claude icin kurallar:
 Tanimli olmayan oyunlari UYDURMA; Emre'ye sor. Puanin oyunlar arasi aktarimi da henuz tanimli degil.
 Klasik mod (Emre, 13 Aralik; takim karari): oyuna baslama lobisinde "oyna"ya girilince klasik modda hikayeden BAGIMSIZ dort oyun gorunur: Hayat Kosusu, Olum Dansi, Duello, Vice City Tatili. Duello eski "Son Savas"in duello fikrinin bastan yazilmis halidir (bkz. "Oyun: Duello"); `son_savas` dosyalari depoda durur, silinmedi. Lobi / mod ekrani Emirhan'in isi.
 
+## Kol ayari, taraf secimi ve tus ikonlari (13 Aralik, Emre istegi)
+- `betikler/kol_ayari.gd` (KolAyari, statik): yuva -> gercek kol eslemesi (`atama`; taraf secimi yapilmadiysa yuva N = cihaz N, eski davranis) ve kol tipi ("ps" / "xbox"; kol adindan ve uretici kimliginden, bilinmiyorsa "ps", elle degistirilebilir). `Girdi.cihaz` artik `KolAyari.cihaz(yuva)` dondurur; oyunlarin kodu degismedi. Yuvalar butun oyunlarda: 0 mavi sovalye, 1 mavi ruh / kadin, 2 kirmizi sovalye, 3 kirmizi ruh / kadin.
+- Ikonlar `arayuz/kol_ikon/<ps|xbox>/` (Zacksly, CREDITS.md); Xbox'ta AYNI KONUMDAKI dugme: carpi = A, daire = B, kare = X, ucgen = Y, L1 = LB, R1 = RB, L2 = LT, R2 = RT, Options = Menu. Tus atamasi DEGISTIRILEMEZ (Emre karari), yalniz gosterilir.
+- YER TUTUCU menu `sahneler/kol_menusu.tscn` (`betikler/kol_menusu.gd`; ana sahne DEGIL, takim kendi menusuyle degistirecek): ana (OYNA / KONTROLLER), taraf secimi (sol / sag takim, yukari / asagi rol, alt dugme hazir, ust dugme PS <-> Xbox; yuvadaki butun kollar hazir olunca 1 sn sonra `KolAyari.ata`), oyun secimi (7 oyun), kontroller (PS ve Xbox sekmeleri, oyun oyun tus tablosu).
+- Oyun ici: her oyuncunun tus simgesi / yazisi kendi kol tipine gore. Dans: Xbox hattinda A / X / B / Y harfli notalar (Xbox renkleri). Duello: HUD beceri karolari (ikon + bekleme), ulti L2 / LT. Hayat Kosusu ve Alev Diyari: ikonlu ipuclari, tuzak dugmesi, rozetler. Vice City, Son Savas, Golge Mahzeni: yalniz yazi. Deneme: `-- --kol-tipi ps,xbox,xbox,ps`.
+- DOGRULANMADI: gercek kolla otomatik tanima, menunun tus mantigi, tarayici (WebGL). Ali'nin yukleme ekrani (ogretici) hala PS simgeli ve menuye bagli degil.
+
 ## Commit
 - Kisa ve aciklayici commit mesajlari. Commit mesajlarina `Co-Authored-By` satiri ekleme (takim karari).
 
@@ -1254,3 +1261,12 @@ Yer tutucu ekranlar (`betikler/duello_arayuz.gd`): ust koselerde takim panelleri
 9. Hasar / heal sayilari (13 Aralik, Emre istegi; yalniz sunum): her hasarda hedefin ustunde Leira "Pop damage number" ile GERCEK hasar; 15 ve ustu "Crit star number" gorunumu; hasar sayilari KIRMIZI, kritik koyu kirmizi (`sayi_olcek` 2, `sayi_kritik_olcek` 1); alev topu ucusu / isabeti / buyuk patlama Leira Fireball / Explosion / Big explosion (5. tur); heal her 9 canda yesil "+N" (toplam gercek miktar). Rakam atlasi (`leira_dmg_*`), ayni anda en cok 14 sayi (`sayi_kritik_esik`, `sayi_azami`, `heal_sayi_adimi`). Kritik gorunum ve yaylimdaki kalabalik kare olarak dogrulanmadi; normal rakamlar kucuk (~24 px).
 8. 13 Aralik 3. tur (can 260 / 160, heal 45, sinematik, buyuk HUD barlari: can 290x24 px + sayi, stamina / mana 10 px, ulti 16 px) sonrasi 60 bot maci: raunt ort. 33,4 sn, mac ~114 sn; ilk ulti 14,5. sn; raunt basina 3,5 ulti (takim basina ~1,75); ulti basina 2,28 / 5 isabet; ilk dusen ruh %51; mavi %50. Sinematikte dunya etiketleri gizlenmiyor; bag cizgisi, son patlama ve kameranin geri acilisi kare olarak gorulmedi.
 7. 13 Aralik 2. tur (heal, can 180 / 110, Bond Ulti) sonrasi 60 bot maci: raunt ort. 23,8 sn, mac ~81 sn; ilk dusen ruh %59; raunt basina 1,95 ulti (takim basina ~1), ilk ulti ort. 16,8. sn; ulti basina 1,78 / 5 top isabet (botlar dash ile kaciyor), nakavtlarin %18'i ulti; heal raunt basina 2,5, 1,7'si hasarla kesiliyor. "Heal plus numbers" efektindeki rakamlar sabit (+25 / +8), gercek miktarla uyusmuyor. L2 klavye: mavi sovalye C, mavi ruh N, kirmizi sovalye nokta, kirmizi ruh Numpad 1.
+
+---
+
+# Yukleme ekrani ve cadi girisi - TASLAK
+
+Kaynak: Ali'nin istegi (13 Aralik). Ekran / akis Emirhan'in alani; bunlar ORNEK / YER TUTUCU. Sahne akisina (turnuva sirasi) baglanmadi.
+- `sahneler/yukleme_ekrani.tscn` (`betikler/yukleme_ekrani.gd`, `--oyun AD`): her minigame oncesi sahte yukleme + 3 panellik ogretici; paneller oyunun kendi kliplerini oynatir (`arayuz/yukleme/*.ogv`). Dort oyuncu Carpi ile hazir olunca ya da Options / Esc ile gecer.
+- Cadi girisi (`betikler/cadi_girisi.gd`): gecerken oyun sahnesi kurulur, agac duraklatilir; buyucu (`arayuz/cadi_girisi/buyucu.png`) oyunun atmosferine uygun kisa cumlesini (`OYUNLAR[..]["cadi"]`, Claude'un metni) Turkce yazi (harf harf) ve INGILIZCE sesle (`sesler/cadi/<oyun>.wav`, Gemini TTS, Vindemiatrix sesi; Ali karari: yazi Turkce, ses Ingilizce) soyler, kahkaha atip gider; sure sese gore (~9-13 sn). Sonra oyunun geri sayimi baslar. Son Savas'ta cadi girisi YOK (Ali karari; `cadi` bos). Options / Esc atlar. Kapatmak: `cadi_girisi = false` ya da `--cadisiz`. Cumle degisirse ses yeniden uretilmeli.
+- Oyun sahnesi dogrudan acilirsa cadi gelmez. Duraklama sirasinda oyunun ilk karesi (geri sayimin "3"u dahil) karartmanin arkasinda gorunur.

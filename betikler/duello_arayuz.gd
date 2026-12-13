@@ -33,13 +33,80 @@ var _son_takim := -1                           # son nakavti yapan takim (kenar 
 func kur(o: Node) -> void:
 	oyun = o
 
+# --- kol tipine gore dugme ikonlari (13 Aralik, Emre): her oyuncu kendi kolunun (PS / Xbox) ikonunu gorur ---
+const IKON_ADI := {"a": "carpi", "b": "kare", "daire": "daire", "ucgen": "ucgen", "r1": "r1", "l1": "l1", "l2": "l2", "options": "options"}
+const PS_RENK := {"carpi": Color("#6aa8ff"), "kare": Color("#ff8ad8"), "daire": Color("#ff5a4a"), "ucgen": Color("#5ae08a")}
+var _tipler := ["ps", "ps", "ps", "ps"]         # oyuncu sirasi -> "ps" / "xbox" (saniyede bir yenilenir)
+var _tip_t := -99.0
+var _ikonlar: Array = []                       # bu karede basilacak ikonlar: [doku, Rect2, renk]
+var _ikon_katmani: Control
+
+class IkonKatmani extends Control:
+	var liste: Array = []
+	func _draw() -> void:
+		for i in liste:
+			draw_texture_rect(i[0], i[1], false, i[2])
+
+func _tipleri_oku() -> void:
+	for i in 4:
+		var y := i
+		if i < oyun.girdiler.size() and oyun.girdiler[i] != null:
+			y = oyun.girdiler[i].yuva
+		_tipler[i] = KolAyari.tip(y)
+
+# Dugme ikonu (ix = oyuncu sirasi: takim * 2 + rol). Ikon dogrusal suzgecli alt katmanda basilir.
+func _kol_ikon(m: Vector2, ix: int, ad: String, r: float, a := 1.0) -> void:
+	var tip: String = _tipler[clampi(ix, 0, 3)]
+	var ikon_ad: String = IKON_ADI.get(ad, ad)
+	var doku := KolAyari.ikon_tip(tip, ikon_ad)
+	if doku == null:
+		_tus_sekli(m, ad, r)
+		return
+	var renk: Color = (KolAyari.XBOX_RENK if tip == "xbox" else PS_RENK).get(ikon_ad, Color("#f0e8d8"))
+	draw_circle(m, r + 3.0, Color(0.03, 0.03, 0.05, 0.9 * a))
+	var b := (r + 2.0) * 2.0
+	_ikonlar.append([doku, Rect2(m - Vector2(b, b) * 0.5, Vector2(b, b)), Color(renk, a)])
+
+# Bir rolun (0 sovalye, 1 ruh; -1 herkes) oyuncularinin farkli kol tipleri icin ikon(lar); genisligi doner.
+func _rol_ikon(m: Vector2, rol: int, ad: String, r: float, a := 1.0) -> float:
+	var kimler: Array = []
+	for ix in 4:
+		if rol >= 0 and ix % 2 != rol:
+			continue
+		var var_mi := false
+		for k in kimler:
+			var_mi = var_mi or _tipler[k] == _tipler[ix]
+		if not var_mi:
+			kimler.append(ix)
+	for n in kimler.size():
+		_kol_ikon(m + Vector2(n * (r * 2.0 + 8.0), 0.0), kimler[n], ad, r, a)
+	return kimler.size() * (r * 2.0 + 8.0)
+
+# Dugmenin yazi adi; rolun oyunculari farkli kol kullaniyorsa "KARE / X"
+func _rol_tus_adi(rol: int, ad: String) -> String:
+	var adlar: Array = []
+	for ix in 4:
+		if rol >= 0 and ix % 2 != rol:
+			continue
+		var s := KolAyari.tus_yazisi_tip(_tipler[ix], ad).to_upper()
+		if not adlar.has(s):
+			adlar.append(s)
+	return " / ".join(adlar)
+
 func _ready() -> void:
 	yazi = Dokular.yazi_tipi(700)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ikon_katmani = IkonKatmani.new()
+	_ikon_katmani.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ikon_katmani.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_child(_ikon_katmani)
 
 func _process(_dt: float) -> void:
 	if oyun == null or oyun.arena == null:
 		return
+	if absf(oyun.gercek_t - _tip_t) > 1.0:
+		_tip_t = oyun.gercek_t
+		_tipleri_oku()
 	if oyun.gercek_t != _son_gercek:
 		var dt: float = clampf(oyun.gercek_t - _son_gercek, 0.0, 0.05) if _son_gercek >= 0.0 else 0.0
 		_son_gercek = oyun.gercek_t
@@ -129,7 +196,13 @@ func _draw() -> void:
 		var r := Rect2(660, 440, 600, 170)
 		Stil.panel(self, r, Stil.ALTIN, 18)
 		Stil.gotik_orta(self, "Duraklatıldı", 960.0, 535.0, Stil.KEMIK, 64, 8)
-		_orta_x("OPTIONS: DEVAM", 960.0, 580.0, Stil.SOLUK.lerp(Color.WHITE, 0.3), 16)
+		_ikonlar.clear()                        # karartmanin altinda kalan ikonlar basilmaz
+		var dm := "DEVAM"
+		var dw := _rol_ikon(Vector2(960.0 - _en(dm, 16) * 0.5 - 30.0, 574.0), -1, "options", 9.0)
+		_yaz(dm, Vector2(960.0 - _en(dm, 16) * 0.5 - 44.0 + dw, 580.0), Stil.SOLUK.lerp(Color.WHITE, 0.3), 16)
+	_ikon_katmani.liste = _ikonlar.duplicate()
+	_ikonlar.clear()
+	_ikon_katmani.queue_redraw()
 
 # --- bond ulti sinematigi: sinema bantlari, kenar kararmasi, takim renginde baslik (duz cizim) ---
 func _sinema_ciz() -> void:
@@ -200,8 +273,13 @@ func _panel(t: int) -> void:
 	draw_rect(Rect2(ub.position, Vector2(ub.size.x * uo, ub.size.y)), uc)
 	draw_rect(Rect2(ub.position, Vector2(ub.size.x * uo, 4.0)), Color(1, 1, 1, 0.3))
 	if hazir:
-		_tus_sekli(Vector2(ub.end.x + 26.0, 180.0), "l2", 10.0)
-		_yaz("HAZIR", Vector2(ub.end.x + 46.0, 186.0), Color(Stil.ALTIN.lerp(Color.WHITE, nb * 0.6)), 15)
+		# L2 / LT: sovalye ve ruh farkli kol kullaniyorsa iki ikon
+		_kol_ikon(Vector2(ub.end.x + 24.0, 180.0), t * 2, "l2", 10.0)
+		var lx := 46.0
+		if _tipler[t * 2] != _tipler[t * 2 + 1]:
+			_kol_ikon(Vector2(ub.end.x + 52.0, 180.0), t * 2 + 1, "l2", 10.0)
+			lx = 72.0
+		_yaz("HAZIR", Vector2(ub.end.x + lx, 186.0), Color(Stil.ALTIN.lerp(Color.WHITE, nb * 0.6)), 15)
 	else:
 		_yaz("%%%d" % int(uo * 100.0), Vector2(ub.end.x + 14.0, 186.0), Stil.SOLUK.lerp(Color.WHITE, 0.4), 14)
 
@@ -249,13 +327,33 @@ func _oyuncu_satiri(t: int, rol: int, x: float, y: float) -> void:
 	var bx := yer.x + 384.0
 	if rol == 0:
 		# dort dar kutu (ruhun iki kutusuyla ayni toplam en): dash, tekme, blok (R1), kilic dalgasi (L1)
-		_bekleme(Vector2(bx, yer.y + 2.0), "DSH", o.dash_bekleme, d.dash_bekleme, STAMINA, 41.0)
-		_bekleme(Vector2(bx + 45.0, yer.y + 2.0), "TKM", o.tekme_bekleme, d.tekme_bekleme, STAMINA, 41.0)
-		_bekleme(Vector2(bx + 90.0, yer.y + 2.0), "BLK", o.blok_bekleme, d.blok_bekleme, Color("#9ad0ff"), 41.0)
-		_bekleme(Vector2(bx + 135.0, yer.y + 2.0), "DLG", o.dalga_bekleme, d.dalga_bekleme, Color("#c89aff"), 41.0)
+		# alti karo (ruhun dort karosuyla ayni toplam en): her karoda o oyuncunun kolundaki dugme, altinda beceri adi
+		_karo(Vector2(bx, yer.y), ix, "b", "KMB", 0.0, 1.0, STAMINA, 28.0)
+		_karo(Vector2(bx + 30.0, yer.y), ix, "a", "ZPL", 0.0, 1.0, STAMINA, 28.0)
+		_karo(Vector2(bx + 60.0, yer.y), ix, "daire", "DSH", o.dash_bekleme, d.dash_bekleme, STAMINA, 28.0)
+		_karo(Vector2(bx + 90.0, yer.y), ix, "ucgen", "TKM", o.tekme_bekleme, d.tekme_bekleme, STAMINA, 28.0)
+		_karo(Vector2(bx + 120.0, yer.y), ix, "r1", "BLK", o.blok_bekleme, d.blok_bekleme, Color("#9ad0ff"), 28.0)
+		_karo(Vector2(bx + 150.0, yer.y), ix, "l1", "DLG", o.dalga_bekleme, d.dalga_bekleme, Color("#c89aff"), 28.0)
 	else:
-		_bekleme(Vector2(bx, yer.y + 2.0), "ISINLAN", o.isinlanma_bekleme, d.isinlanma_bekleme, MANA)
-		_bekleme(Vector2(bx + 92.0, yer.y + 2.0), "HEAL", o.heal_bekleme, d.heal_bekleme, Color("#6adf8a"))
+		_karo(Vector2(bx, yer.y), ix, "b", "TOP", 0.0, 1.0, MANA, 43.0)
+		_karo(Vector2(bx + 45.0, yer.y), ix, "a", "ISINLA", o.isinlanma_bekleme, d.isinlanma_bekleme, MANA, 43.0)
+		_karo(Vector2(bx + 90.0, yer.y), ix, "daire", "HEAL", o.heal_bekleme, d.heal_bekleme, Color("#6adf8a"), 43.0)
+		_karo(Vector2(bx + 135.0, yer.y), ix, "ucgen", "ES HEAL", o.heal_bekleme, d.heal_bekleme, Color("#6adf8a"), 43.0)
+
+# Beceri karosu: hazirken dugme ikonu (oyuncunun kol tipi), beklemede kalan sure; altinda kisa ad
+func _karo(yer: Vector2, ix: int, tus: String, ad: String, kalan: float, toplam: float, renk: Color, en: float) -> void:
+	var r := Rect2(yer + Vector2(0.0, 1.0), Vector2(en, 24.0))
+	var hazir := kalan <= 0.0
+	draw_rect(r, Color(0.02, 0.02, 0.04, 0.9))
+	if not hazir:
+		var k := clampf(1.0 - kalan / maxf(toplam, 0.001), 0.0, 1.0)
+		draw_rect(Rect2(r.position, Vector2(r.size.x * k, r.size.y)), Color(renk, 0.28))
+	draw_rect(r, Color(renk, 0.95) if hazir else Color(Stil.SOLUK, 0.8), false, 1.0)
+	if hazir:
+		_kol_ikon(r.get_center(), ix, tus, 8.0)
+	else:
+		_orta_x("%.1f" % kalan, r.get_center().x, r.position.y + 17.0, Stil.SOLUK.lerp(Color.WHITE, 0.4), 12)
+	_orta_x(ad, r.get_center().x, r.end.y + 12.0, renk.lerp(Color.WHITE, 0.3) if hazir else Stil.SOLUK.lerp(Color.WHITE, 0.25), 9)
 
 func _bekleme(yer: Vector2, ad: String, kalan: float, toplam: float, renk: Color, en := 84.0) -> void:
 	var r := Rect2(yer + Vector2(0.0, 1.0), Vector2(en, 20.0))
@@ -326,8 +424,8 @@ func _sonuc() -> void:
 		Stil.gotik_orta(self, "+%d" % pn[t], x, 652.0, Color(Stil.ALTIN if t == kz else Stil.KEMIK, a), 52, 6)
 	_orta_x("CADININ PUANI", 960.0, 630.0, Color(Stil.SOLUK.lerp(Color.WHITE, 0.3), a), 14)
 	if oyun.faz_t > oyun.denge.yeniden_bekleme and fmod(oyun.gercek_t, 1.0) < 0.65:
-		_tus_sekli(Vector2(876.0, 676.0), "a", 9.0)
-		_yaz("YENIDEN OYNA", Vector2(894.0, 682.0), Color(Stil.KEMIK, a), 16)
+		var yw := _rol_ikon(Vector2(876.0, 676.0), -1, "a", 9.0)
+		_yaz("YENIDEN OYNA", Vector2(868.0 + yw, 682.0), Color(Stil.KEMIK, a), 16)
 
 # --- tus sekilleri (cizim; hicbir oyunun simge dosyasi degil) ---
 func _tus_sekli(m: Vector2, ad: String, r: float) -> void:
@@ -352,7 +450,7 @@ func _tus_sekli(m: Vector2, ad: String, r: float) -> void:
 
 func _ipuclari(a: float) -> void:
 	var satirlar := [
-		["SOVALYE", [["b", "KOMBO (basili tut: AGIR VURUS)"], ["a", "ZIPLA (havada KARE: DALIS)"], ["daire", "DASH (sonra KARE: HUCUM)"], ["ucgen", "TEKME"]]],
+		["SOVALYE", [["b", "KOMBO (basili tut: AGIR)"], ["a", "ZIPLA (havada KOMBO: DALIS)"], ["daire", "DASH (sonra KOMBO: HUCUM)"], ["ucgen", "TEKME"]]],
 		["", [["r1", "BLOK / PARRY"], ["l1", "KILIC DALGASI"], ["", "2 vurustan sonra:"], ["ucgen", "HAVAYA KALDIR"], ["a", "DALIS"]]],
 		["RUH", [["b", "ALEV TOPU"], ["a", "ISINLAN"], ["daire", "HEAL"], ["ucgen", "ESINE HEAL"], ["l2", "BOND ULTI (bar dolunca, iki es de basabilir)"]]],
 	]
@@ -369,10 +467,11 @@ func _ipuclari(a: float) -> void:
 			if cift[0] == "":
 				x += _yaz(cift[1], Vector2(x, y), Color(Stil.ALTIN, a * 0.9), 14) + 14.0
 				continue
+			var iw := 24.0
 			if a > 0.5:
-				_tus_sekli(Vector2(x + 12.0, y - 6.0), cift[0], 9.0)
-			x += 32.0
-			x += _yaz(cift[1], Vector2(x, y), Color(Stil.KEMIK, a), 15) + 26.0
+				iw = _rol_ikon(Vector2(x + 12.0, y - 6.0), (1 if s == 2 else 0) if cift[0] != "l2" else -1, cift[0], 9.0, a)
+			x += iw + 6.0
+			x += _yaz(cift[1], Vector2(x, y), Color(Stil.KEMIK, a), 15) + 20.0
 	_orta_x("Iki alev topu carpisirsa BUYUK PATLAMA  -  kilic ve blok alev topunu geri sektirir  -  hasar yiyen heal kesilir", 960.0, 942.0, Color(Stil.KEMIK, a * 0.9), 14)
 
 # --- ekran hissi: dusuk canda takim kenari kizarir; son vurusta kazanan renginde vurgu ---

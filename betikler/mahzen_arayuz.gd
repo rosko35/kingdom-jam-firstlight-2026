@@ -66,6 +66,20 @@ func _kapandi_acik(t: int, sira: int) -> bool:
 func _yaz(metin: String, yer: Vector2, c: Color, boy := 16) -> void:
 	draw_string(yazi, yer, metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
 
+# Dugme adi oyuncunun kol tipine gore (13 Aralik, Emre): ixler = oyuncu siralari (0 mavi sovalye, 1 mavi ruh,
+# 2 kirmizi sovalye, 3 kirmizi ruh); kollar farkliysa "Carpi/A".
+func _tus(ad: String, ixler: Array) -> String:
+	var adlar: Array = []
+	var gl = oyun.get("girdiler") if oyun != null else null
+	for ix in ixler:
+		var y: int = ix
+		if gl is Array and ix < gl.size() and gl[ix] != null:
+			y = gl[ix].yuva
+		var s := KolAyari.tus_yazisi(y, ad)
+		if not adlar.has(s):
+			adlar.append(s)
+	return "/".join(adlar)
+
 func _orta_x(metin: String, x: float, y: float, c: Color, boy := 16) -> void:
 	var en := yazi.get_string_size(metin, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 	_yaz(metin, Vector2(x - en * 0.5, y), c, boy)
@@ -90,7 +104,7 @@ func _draw() -> void:
 	if oyun.duraklatildi:
 		Stil.panel(self, YERLESIM["duraklat"], Color("#9a84c8"), 18, Color(0, 0, 0, 0.85))
 		Stil.gotik_orta(self, "DURAKLATILDI", 960.0, 518.0, Color("#d8c4ff"), 56, 0)
-		_orta_x("Options ile devam", 960.0, 560.0, Color("#9a8fa8"), 18)
+		_orta_x("%s ile devam" % _tus("options", [0, 1, 2, 3]), 960.0, 560.0, Color("#9a8fa8"), 18)
 
 func _panel(t: int) -> void:
 	var x0 := YARI_EN * t
@@ -168,8 +182,8 @@ func _ipuclari() -> void:
 		var x := YARI_EN * t + 480.0
 		Stil.panel(self, Rect2(YARI_EN * t + 20.0, 1000.0, 920.0, 70.0), Color(Stil.SOLUK, a), 14, Color(0, 0, 0, 0.65 * a))
 		var iy: Array = YERLESIM["ipucu_y"]
-		_orta_x("SOVALYE  sol cubuk kos   Carpi kilic (aydinlik muhur)   Kare kalkan", x, iy[0], c, YERLESIM["ipucu_boy"])
-		_orta_x("RUH  sol cubuk uc   R2 basili isik   Carpi sahte kivilcim (rakip odada)", x, iy[1], c, YERLESIM["ipucu_boy"])
+		_orta_x("SOVALYE  sol cubuk kos   %s kilic (aydinlik muhur)   %s kalkan" % [_tus("carpi", [t * 2]), _tus("kare", [t * 2])], x, iy[0], c, YERLESIM["ipucu_boy"])
+		_orta_x("RUH  sol cubuk uc   %s basili isik   %s sahte kivilcim (rakip odada)" % [_tus("r2", [t * 2 + 1]), _tus("carpi", [t * 2 + 1])], x, iy[1], c, YERLESIM["ipucu_boy"])
 
 func _sonuc() -> void:
 	var baslik := "BERABERE"
@@ -187,4 +201,4 @@ func _sonuc() -> void:
 				oyun.denge.muhur_sayisi, oyun.puan[t]]
 		_orta_x(satir, 960.0, 530.0 + t * 44.0, Figur.TAKIM_RENGI[t], 26)
 	var p := 0.5 + 0.5 * sin(oyun.zaman * 4.0)
-	_orta_x("Carpi  ->  tekrar oyna", 960.0, 690.0, Color("#d8c4ff").lerp(Color.WHITE, p), 22)
+	_orta_x("%s  ->  tekrar oyna" % _tus("carpi", [0, 1, 2, 3]), 960.0, 690.0, Color("#d8c4ff").lerp(Color.WHITE, p), 22)

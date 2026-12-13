@@ -56,6 +56,7 @@ func _ready() -> void:
 	super()
 	k_rng.seed = 77
 	_ci = self
+	kol_tiplerini_oku()
 	# temiz sekiller dogrusal suzgecle (ASCII hucreleri en yakin komsu kalir; harfler bulanmaz)
 	_alt = Node2D.new()
 	_alt.show_behind_parent = true
@@ -1283,11 +1284,8 @@ func _dugme_sekli(e: Vector2, tur: int, durum: String, oran: float, secili: bool
 	if secili:
 		_ci.draw_arc(e, r + 9.0, 0.0, TAU, 44, Color(1, 1, 1, 0.9 if hazir else 0.4), 2.5, true)
 		var xp := e + Vector2(r + 10.0, -r - 8.0)
-		_ci.draw_circle(xp, 11.0, Color(0.05, 0.06, 0.1, 0.95))
-		_ci.draw_arc(xp, 11.0, 0.0, TAU, 24, Color(1, 1, 1, 0.9 if hazir else 0.4), 2.0, true)
-		var xc := Color("#7ab8ff") if hazir else Color(0.45, 0.46, 0.5)
-		_ci.draw_line(xp + Vector2(-5, -5), xp + Vector2(5, 5), xc, 3.0, true)
-		_ci.draw_line(xp + Vector2(5, -5), xp + Vector2(-5, 5), xc, 3.0, true)
+		# simge dugmeye basan sovalye ruhunun kol tipine gore (PS Carpi / Xbox A: ayni konumdaki dugme)
+		_tus_ikon(kullanan * 2, "carpi", xp, 24, 1.0, not hazir)
 
 # Dugme montaji (ekran araci): her tur x her durum
 func _dugme_montaj_ciz() -> void:
@@ -1351,8 +1349,7 @@ func _rozetler(t: int) -> void:
 	var hazir := oran >= 1.0
 	_ci.draw_circle(p, 9.0, Color(0.05, 0.06, 0.1, 0.85))
 	_ci.draw_arc(p, 9.0, -PI * 0.5, -PI * 0.5 + TAU * oran, 24, tr.lerp(Color.WHITE, 0.4) if hazir else Color(0.55, 0.57, 0.64), 3.0, true)
-	if hazir:
-		_ci.draw_circle(p, 3.5, tr.lerp(Color.WHITE, 0.5))
+	_tus_ikon(t * 2, "kare", p, 14, 1.0, not hazir)      # HAMLE / YARDIM tusu: o ruhun kol tipine gore
 	var yc := tr.lerp(Color.WHITE, 0.4) if hazir else Color(0.55, 0.57, 0.64)
 	if yan > 0.0:
 		_ci.draw_string(yazi, p + Vector2(13.0, 5.0), metin, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, yc)
@@ -1425,8 +1422,8 @@ func _ipuclari_ciz() -> void:
 	# "KOS!" yalniz yaris basladiginda; geri sayimda baslik yalniz "X KADIN"
 	var baslik: String = "%s KADIN: KOS!" % oyun.AD[s] if oyun.faz == "yaris" else "%s KADIN" % oyun.AD[s]
 	_ipucu_son = Rect2()
-	_ipucu([baslik, "X zipla   Kare atil", "genis bosluk: zipla + havada atil"],
-			ekran(k.u, k.v, k.z + 2.4), tr, a)
+	_ipucu([baslik, "{carpi} zipla   {kare} atil", "genis bosluk: zipla + havada atil"],
+			ekran(k.u, k.v, k.z + 2.4), tr, a, Color(0, 0, 0, 0), false, s * 2 + 1)
 	for t in 2:
 		var tc: KosuTuzakci = oyun.tuzakcilar[t]
 		if tc.oda != s:
@@ -1435,19 +1432,20 @@ func _ipuclari_ciz() -> void:
 		var rk: Color = Figur.TAKIM_RENGI[1 - t].lerp(Color.WHITE, 0.35)
 		if tc.rakip_kopruda():
 			_ipucu(["%s SOVALYE RUHU" % oyun.AD[t], "%s KADINA TUZAK KUR" % oyun.AD[1 - t],
-					"X dugmeye bas   Kare ruh hamlesi", "esine yardim: ortadaki cizgiden gec"], ekran(tc.u, tc.v, -0.2), tt, a, rk, true)
+					"{carpi} dugmeye bas   {kare} ruh hamlesi", "esine yardim: ortadaki cizgiden gec"], ekran(tc.u, tc.v, -0.2), tt, a, rk, true, t * 2)
 		else:
-			_ipucu(["%s SOVALYE RUHU" % oyun.AD[t], "Kare: esine yardim"], ekran(tc.u, tc.v, -0.2), tt, a, Color(0, 0, 0, 0), true)
+			_ipucu(["%s SOVALYE RUHU" % oyun.AD[t], "{kare} esine yardim"], ekran(tc.u, tc.v, -0.2), tt, a, Color(0, 0, 0, 0), true, t * 2)
 
 var _ipucu_son := Rect2()       # ayni yaridaki onceki ipucu paneli (ust uste binmesin)
 const IPUCU_ARA := 7.0
 
-func _ipucu(satirlar: Array, p: Vector2, c: Color, a: float, ikinci := Color(0, 0, 0, 0), alta := false) -> void:
+func _ipucu(satirlar: Array, p: Vector2, c: Color, a: float, ikinci := Color(0, 0, 0, 0), alta := false, yuva := -1) -> void:
 	var boy := 14
+	var ara := boy + 7          # satir araligi (ikonlar sigsin diye 3 yerine 5)
 	var en := 0.0
 	for s in satirlar:
-		en = maxf(en, yazi.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x)
-	var yuk := satirlar.size() * (boy + 3)
+		en = maxf(en, _satir_en(s, boy))
+	var yuk := satirlar.size() * ara
 	var sol := Vector2(p.x - en * 0.5, p.y + boy if alta else p.y - yuk).round()
 	var al := cizim_alani
 	sol.x = clampf(sol.x, al.position.x + 10.0, al.end.x - en - 10.0)
@@ -1470,7 +1468,85 @@ func _ipucu(satirlar: Array, p: Vector2, c: Color, a: float, ikinci := Color(0, 
 		elif j >= 1 and satirlar.size() > 1:
 			cc = Color("#d8dce8")
 		cc.a = a
-		_ci.draw_string(yazi, sol + Vector2(0.0, j * (boy + 3)), satirlar[j], HORIZONTAL_ALIGNMENT_LEFT, -1, boy, cc)
+		_satir_ciz(satirlar[j], sol + Vector2(0.0, j * ara), boy, cc, yuva)
+
+# --- Kol tipine gore tus ikonlari (PS / Xbox; KolAyari) ---
+# Tipler sahne acilirken bir kez okunur (taraf secimi menusu once calisir); ekran araci yeniden okutabilir.
+var kol_tip: Array = ["ps", "ps", "ps", "ps"]     # yuva -> "ps" / "xbox"
+var _tus_doku := {}                               # "tip/ad/boy" -> ImageTexture (128 px ikon bir kez kucultulur)
+const PS_RENK := {"carpi": Color("#7ab8ff"), "kare": Color("#ff8ad0"), "daire": Color("#ff6a6a"), "ucgen": Color("#6ad8a0")}
+const IKON_BOSLUK := 3.0
+
+func kol_tiplerini_oku() -> void:
+	for y in 4:
+		kol_tip[y] = KolAyari.tip(y)
+
+func tus_rengi(tip: String, ad: String) -> Color:
+	if tip == "xbox":
+		return KolAyari.XBOX_RENK.get(ad, Color.WHITE)
+	return PS_RENK.get(ad, Color.WHITE)
+
+# Ikonun istenen boyda (px) kucultulmus dokusu; yoksa null
+func tus_doku(tip: String, ad: String, boy: int) -> Texture2D:
+	var anahtar := "%s/%s/%d" % [tip, ad, boy]
+	if _tus_doku.has(anahtar):
+		return _tus_doku[anahtar]
+	var sonuc: Texture2D = null
+	var kaynak := KolAyari.ikon_tip(tip, ad)
+	if kaynak != null:
+		var im := kaynak.get_image()
+		if im != null:
+			if im.is_compressed():
+				im.decompress()
+			im.resize(boy, boy, Image.INTERPOLATE_LANCZOS)
+			sonuc = ImageTexture.create_from_image(im)
+	_tus_doku[anahtar] = sonuc
+	return sonuc
+
+# Koyu disk ustunde ikon (merkez: ekran pikseli). soluk: basilamiyor / beklemede.
+func _tus_ikon(yuva: int, ad: String, merkez: Vector2, boy: int, a := 1.0, soluk := false) -> void:
+	var tip: String = kol_tip[yuva]
+	var c := Color(0.5, 0.51, 0.56) if soluk else tus_rengi(tip, ad)
+	c.a = a
+	merkez = merkez.round()
+	_ci.draw_circle(merkez, boy * 0.5 + 1.0, Color(0.05, 0.06, 0.1, 0.95 * a))
+	var d := tus_doku(tip, ad, boy)
+	if d != null:
+		_ci.draw_texture(d, merkez - Vector2(boy, boy) * 0.5, c)
+	else:                                        # ikon yoksa yazi (yedek)
+		var m := KolAyari.tus_yazisi_tip(tip, ad).left(1)
+		_ci.draw_string(yazi, merkez + Vector2(-4.0, 5.0), m, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, c)
+
+# Ipucu satiri: "{carpi} zipla   {kare} atil" -> yazi arasina kucuk ikon. Parcalar: [metin, ikon, metin, ...]
+func _satir_parcalari(s: String) -> PackedStringArray:
+	return s.replace("}", "{").split("{")
+
+func _satir_en(s: String, boy: int) -> float:
+	if not s.contains("{"):
+		return yazi.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
+	var en := 0.0
+	var pr := _satir_parcalari(s)
+	for i in pr.size():
+		if i % 2 == 1:
+			en += boy + 6.0 + IKON_BOSLUK
+		elif pr[i] != "":
+			en += yazi.get_string_size(pr[i], HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
+	return en
+
+func _satir_ciz(s: String, p: Vector2, boy: int, c: Color, yuva: int) -> void:
+	if not s.contains("{") or yuva < 0:
+		_ci.draw_string(yazi, p, s.replace("{", "").replace("}", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
+		return
+	var x := p.x
+	var pr := _satir_parcalari(s)
+	var ib := boy + 6
+	for i in pr.size():
+		if i % 2 == 1:
+			_tus_ikon(yuva, pr[i], Vector2(x + ib * 0.5, p.y - boy * 0.36), ib, c.a)
+			x += ib + IKON_BOSLUK
+		elif pr[i] != "":
+			_ci.draw_string(yazi, Vector2(x, p.y), pr[i], HORIZONTAL_ALIGNMENT_LEFT, -1, boy, c)
+			x += yazi.get_string_size(pr[i], HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
 
 # Ekran araci: pozlari izgarada ciz (bu yarinin kayitlari)
 func _montaj_ciz() -> void:
