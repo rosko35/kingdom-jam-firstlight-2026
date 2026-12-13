@@ -1,0 +1,47 @@
+{
+ "suzulme": {
+  "dosya": "ruh_sovalye_kirmizi_suzulme.png",
+  "kare_sayisi": 8,
+  "sutun": 8,
+  "satir": 1,
+  "kare_en": 77,
+  "kare_boy": 150,
+  "kare_ms": 300,
+  "fps": 3.33,
+  "ankraj_ayak": [
+   44,
+   131
+  ],
+  "dongu": true
+ },
+ "ucus": {
+  "dosya": "ruh_sovalye_kirmizi_ucus.png",
+  "kare_sayisi": 8,
+  "sutun": 8,
+  "satir": 1,
+  "kare_en": 77,
+  "kare_boy": 150,
+  "kare_ms": 125,
+  "fps": 8.0,
+  "ankraj_ayak": [
+   44,
+   131
+  ],
+  "dongu": true
+ },
+ "suzulme_8_yon": {
+  "dosya": "ruh_sovalye_kirmizi_suzulme_8_yon.png",
+  "kare_sayisi": 8,
+  "sutun": 8,
+  "satir": 1,
+  "kare_en": 77,
+  "kare_boy": 150,
+  "kare_ms": 300,
+  "fps": 3.33,
+  "ankraj_ayak": [
+   44,
+   131
+  ],
+  "dongu": false
+ }
+}

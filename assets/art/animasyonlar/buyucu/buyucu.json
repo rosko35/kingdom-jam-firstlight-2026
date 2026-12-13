@@ -1,0 +1,62 @@
+{
+ "bekleme": {
+  "dosya": "buyucu_bekleme.png",
+  "kare_sayisi": 29,
+  "sutun": 8,
+  "satir": 4,
+  "kare_en": 319,
+  "kare_boy": 323,
+  "kare_ms": 83,
+  "fps": 12.05,
+  "ankraj_ayak": [
+   161,
+   270
+  ],
+  "dongu": true
+ },
+ "beslenme": {
+  "dosya": "buyucu_beslenme.png",
+  "kare_sayisi": 38,
+  "sutun": 8,
+  "satir": 5,
+  "kare_en": 319,
+  "kare_boy": 323,
+  "kare_ms": 83,
+  "fps": 12.05,
+  "ankraj_ayak": [
+   161,
+   270
+  ],
+  "dongu": true
+ },
+ "buyu": {
+  "dosya": "buyucu_buyu.png",
+  "kare_sayisi": 19,
+  "sutun": 8,
+  "satir": 3,
+  "kare_en": 319,
+  "kare_boy": 323,
+  "kare_ms": 83,
+  "fps": 12.05,
+  "ankraj_ayak": [
+   161,
+   270
+  ],
+  "dongu": true
+ },
+ "kahkaha": {
+  "dosya": "buyucu_kahkaha.png",
+  "kare_sayisi": 19,
+  "sutun": 8,
+  "satir": 3,
+  "kare_en": 319,
+  "kare_boy": 323,
+  "kare_ms": 83,
+  "fps": 12.05,
+  "ankraj_ayak": [
+   161,
+   270
+  ],
+  "dongu": true
+ }
+}

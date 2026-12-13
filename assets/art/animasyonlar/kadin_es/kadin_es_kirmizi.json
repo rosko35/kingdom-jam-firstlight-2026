@@ -1,0 +1,62 @@
+{
+ "bekleme": {
+  "dosya": "kadin_es_kirmizi_bekleme.png",
+  "kare_sayisi": 8,
+  "sutun": 8,
+  "satir": 1,
+  "kare_en": 59,
+  "kare_boy": 114,
+  "kare_ms": 375,
+  "fps": 2.67,
+  "ankraj_ayak": [
+   28,
+   101
+  ],
+  "dongu": true
+ },
+ "yurume": {
+  "dosya": "kadin_es_kirmizi_yurume.png",
+  "kare_sayisi": 10,
+  "sutun": 8,
+  "satir": 2,
+  "kare_en": 59,
+  "kare_boy": 114,
+  "kare_ms": 90,
+  "fps": 11.11,
+  "ankraj_ayak": [
+   28,
+   101
+  ],
+  "dongu": true
+ },
+ "kosu": {
+  "dosya": "kadin_es_kirmizi_kosu.png",
+  "kare_sayisi": 10,
+  "sutun": 8,
+  "satir": 2,
+  "kare_en": 59,
+  "kare_boy": 114,
+  "kare_ms": 60,
+  "fps": 16.67,
+  "ankraj_ayak": [
+   28,
+   101
+  ],
+  "dongu": true
+ },
+ "bekleme_8_yon": {
+  "dosya": "kadin_es_kirmizi_bekleme_8_yon.png",
+  "kare_sayisi": 8,
+  "sutun": 8,
+  "satir": 1,
+  "kare_en": 59,
+  "kare_boy": 114,
+  "kare_ms": 300,
+  "fps": 3.33,
+  "ankraj_ayak": [
+   28,
+   101
+  ],
+  "dongu": false
+ }
+}
