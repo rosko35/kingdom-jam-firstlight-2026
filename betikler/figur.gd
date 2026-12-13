@@ -217,7 +217,7 @@ static func sovalye(s, silahli := false, savas := false) -> Array:
 	var gogus := kalca + 0.26
 	var bas := omuz + 0.10
 
-	# --- bacaklar: ust, alt, cizme ---
+	# --- bacaklar: uyluk, sivri dizlik, asagi genisleyen baldir zirhi, sivri burunlu cizme ---
 	for i in 2:
 		var ya := -ayak_yan if i == 0 else ayak_yan
 		var ay := sol_ayak if i == 0 else sag_ayak
@@ -231,23 +231,25 @@ static func sovalye(s, silahli := false, savas := false) -> Array:
 			# salinimda diz one ve yukari surulur, topuk kalcaya dogru katlanir
 			diz = Vector3(ya - 0.01 * signf(ya), ileri_ayak * 0.5 + 0.30 * kalk + 0.04, kalca - 0.40 + 0.20 * kalk)
 			ayak = Vector3(ya, ileri_ayak - 0.10 * kalk, 0.11 + 0.36 * kalk * kalk)
-		u.append(_s(Vector3(ya, 0.0, kalca), diz, 0.088, Tur.ZIRH))
-		u.append(_s(diz, ayak, 0.066, Tur.ZIRH))
-		u.append(_s(ayak, ayak + Vector3(0.0, 0.10, -0.09), 0.085, Tur.KAYIS))
-	# --- govde ---
-	u.append(_s(Vector3(0.0, 0.0, kalca), Vector3(0.0, egim * 0.3, gogus), 0.150, Tur.ZIRH))
-	u.append(_s(Vector3(-0.17, 0.0, kalca + 0.02), Vector3(0.17, 0.0, kalca + 0.02), 0.072, Tur.KAYIS))
-	u.append(_s(Vector3(0.0, egim * 0.3, gogus), Vector3(0.0, egim * 0.55, omuz), 0.182, Tur.ZIRH))
+		u.append(_k(Vector3(ya, 0.0, kalca), diz, 0.096, 0.068, Tur.ZIRH))
+		u.append(_k(diz + Vector3(0.0, -0.01, 0.0), diz + Vector3(0.0, 0.085, 0.035), 0.076, 0.020, Tur.ZIRH))
+		u.append(_k(diz, ayak, 0.058, 0.078, Tur.ZIRH))
+		u.append(_k(ayak + Vector3(0.0, -0.05, -0.01), ayak + Vector3(0.0, 0.13, -0.09), 0.086, 0.030, Tur.KAYIS))
+	# --- govde: asagi acilan etek plakalari, dar bel, V gogus ---
+	u.append(_k(Vector3(0.0, egim * 0.10, kalca - 0.13), Vector3(0.0, egim * 0.20, kalca + 0.08), 0.155, 0.110, Tur.ZIRH))
+	u.append(_s(Vector3(-0.15, egim * 0.18, kalca + 0.06), Vector3(0.15, egim * 0.18, kalca + 0.06), 0.052, Tur.KAYIS))
+	u.append(_k(Vector3(0.0, egim * 0.20, kalca + 0.06), Vector3(0.0, egim * 0.55, omuz - 0.04), 0.104, 0.200, Tur.ZIRH))
 	if savas:
-		# takim renginde gogus plakasi (yer tutucu - Kaan'a haber)
+		# takim renginde gogus plakasi (Son Savas: ust uste binen iki sovalye pelerine bakmadan ayirt edilsin)
 		u.append(_s(Vector3(-0.13, egim * 0.3 + 0.11, gogus + 0.05), Vector3(0.13, egim * 0.3 + 0.11, gogus + 0.05),
 				0.085, Tur.TAKIM, 0.35))
-	# --- omuzluklar ve kollar ---
+	# --- omuzluklar (asagi sarkan plaka + kisa sivri ust kenar) ve kollar ---
 	for i in 2:
 		var ya2 := -1.0 if i == 0 else 1.0
 		var kl := sol_kol if i == 0 else sag_kol
-		u.append(_s(Vector3(0.15 * ya2, egim * 0.4, omuz - 0.02), Vector3(0.238 * ya2, egim * 0.28, omuz + 0.03), 0.106,
+		u.append(_k(Vector3(0.13 * ya2, egim * 0.42, omuz + 0.02), Vector3(0.265 * ya2, egim * 0.30, omuz - 0.12), 0.112, 0.066,
 				Tur.TAKIM if savas else Tur.ZIRH, 0.3 if savas else 0.0))
+		u.append(_k(Vector3(0.19 * ya2, egim * 0.38, omuz + 0.03), Vector3(0.245 * ya2, egim * 0.34, omuz + 0.10), 0.040, 0.008, Tur.ZIRH))
 		if silahli:
 			_silahli_kol(u, i, s, egim, omuz, kl, kosu, sv)
 			continue
@@ -258,36 +260,35 @@ static func sovalye(s, silahli := false, savas := false) -> Array:
 			var ky := egim * 0.4
 			dirsek = Vector3(0.24 * ya2, ky + kl * 0.42, omuz - 0.30 + 0.10 * maxf(0.0, -kl))
 			el = Vector3(0.21 * ya2, dirsek.y + 0.24, omuz - 0.30 + 0.06 + 0.24 * maxf(0.0, kl))
-		u.append(_s(Vector3(0.20 * ya2, egim * 0.4, omuz - 0.06), dirsek, 0.060, Tur.ZIRH))
-		u.append(_s(dirsek, el, 0.053, Tur.ZIRH))
-		u.append(_s(el, el + Vector3(0.0, 0.07, -0.08 if not kosu else 0.0), 0.068, Tur.KAYIS))
-	# --- boyun, migfer, siper, tuy ---
+		u.append(_k(Vector3(0.20 * ya2, egim * 0.4, omuz - 0.06), dirsek, 0.062, 0.050, Tur.ZIRH))
+		u.append(_k(dirsek, el, 0.048, 0.066, Tur.ZIRH))
+		u.append(_k(el, el + Vector3(0.0, 0.07, -0.08 if not kosu else 0.0), 0.058, 0.038, Tur.KAYIS))
+	# --- yaka zirhi ve sivri vizorlu migfer ---
 	# sersemlemede (yalnizca 'diz'): bas yana yalpalar (sallanma) ve one duser (bas_egim)
 	var bs := sallanma
 	var be := bas_egim
-	u.append(_s(Vector3(0.0, egim * 0.55, omuz), Vector3(bs * 0.5, egim * 0.58 + be * 0.5, bas), 0.068, Tur.KAYIS))
-	u.append(_s(Vector3(bs * 0.5, egim * 0.58 + be * 0.5, bas), Vector3(bs, egim * 0.60 + be, bas + 0.17), 0.108, Tur.ZIRH))
-	u.append(_s(Vector3(bs, egim * 0.60 + 0.085 + be, bas + 0.04), Vector3(bs, egim * 0.60 + 0.09 + be, bas + 0.11), 0.052, Tur.SIPER))
-	var tuy_k := 1.45 if savas else 1.0     # Son Savas: tuy daha kalin, parlak (takim rengi)
-	var tuy_p := 0.5 if savas else 0.0
-	u.append(_s(Vector3(bs, egim * 0.60 - 0.02 + be, bas + 0.19), Vector3(bs, egim * 0.60 - 0.12 + be, bas + 0.29), 0.046 * tuy_k, Tur.TAKIM, tuy_p))
-	u.append(_s(Vector3(bs, egim * 0.60 - 0.12 + be, bas + 0.29), Vector3(bs, egim * 0.60 - 0.26 + be, bas + 0.23), 0.034 * tuy_k, Tur.TAKIM, tuy_p))
-	# --- pelerin: uc serit, ayri dalgalarla ---
-	var pel_arka := -0.36
+	var hy := egim * 0.60 + be
+	var pr := _pelerin_ruzgar(s)
+	var rz: Vector3 = pr["w"]
+	u.append(_k(Vector3(0.0, egim * 0.55, omuz - 0.03), Vector3(bs * 0.5, egim * 0.58 + be * 0.5, bas), 0.112, 0.084, Tur.ZIRH))
+	u.append(_k(Vector3(bs * 0.5, egim * 0.58 + be * 0.5, bas + 0.03), Vector3(bs, hy - 0.07, bas + 0.21), 0.128, 0.100, Tur.ZIRH))
+	u.append(_k(Vector3(bs, hy + 0.02, bas + 0.10), Vector3(bs, hy + 0.29, bas + 0.05), 0.106, 0.020, Tur.ZIRH))
+	# vizorun ust sirti altin: sivri burun her acidan okunur
+	var sirt_c := _k(Vector3(bs, hy + 0.05, bas + 0.17), Vector3(bs, hy + 0.28, bas + 0.07), 0.024, 0.010, Tur.ZIRH, 0.6)
+	sirt_c["on"] = 0.03
+	u.append(sirt_c)
+	var yarik := _s(Vector3(bs - 0.075, hy + 0.16, bas + 0.12), Vector3(bs + 0.075, hy + 0.16, bas + 0.12), 0.020, Tur.SIPER)
+	yarik["on"] = 0.08
+	u.append(yarik)
+	# tepede kisa takim rengi sorguc: geriye yatik, pelerinle ayni ruzgarla savrulur
+	var tepe := Vector3(bs, hy - 0.04, bas + 0.29)
+	var tuy_k := 1.45 if savas else 1.0     # Son Savas: sorguc daha kalin, parlak (takim rengi)
+	u.append(_k(tepe, tepe + Vector3(rz.x * 0.10, -0.17 + rz.y * 0.10, -0.03 + rz.z * 0.08), 0.050 * tuy_k, 0.012 * tuy_k,
+			Tur.TAKIM, 0.5 if savas else 0.3))
+	# --- pelerin: yirtik uclu dort dil; sovalyenin hareketini geriden izler ---
 	# kosuda sirt (pelerin ve odun baglantisi) one egilen govdeyle gider; diger pozlar eskisi gibi
 	var sirt := egim * 0.5 if kosu else 0.0
-	for i in 3:
-		var ya3 := (i - 1) * 0.16
-		var dalga := sin(s.adim * 1.6 + i * 1.1) * 0.05
-		if kosu:
-			# kosuda pelerin geriye savrulur: ucu kalkar, daralir, hizli dalgalanir.
-			# Kamera sovalyeyi hep arkadan gordugu icin dar tutulur; bacak ve kollar gorunsun.
-			dalga = sin(s.adim * 2.3 + i * 1.3) * 0.08
-			u.append(_s(Vector3(ya3 * 0.8, sirt - 0.09, omuz + 0.02),
-					Vector3(ya3 * 0.9, -0.70 + dalga, kalca + 0.08 + dalga), 0.080, Tur.PELERIN))
-		else:
-			u.append(_s(Vector3(ya3, sirt - 0.09, omuz + 0.02),
-					Vector3(ya3 * 1.45, pel_arka + dalga, kalca - 0.40), 0.100, Tur.PELERIN))
+	_pelerin(u, pr, sirt, omuz)
 	if silahli:
 		if burulma != 0.0 or ezil != 1.0 or uzat != 1.0 or yan_egim != 0.0:
 			_govde_donustur(u, kalca, burulma, ezil, uzat, yan_egim)
@@ -300,6 +301,84 @@ static func sovalye(s, silahli := false, savas := false) -> Array:
 	u.append(_s(Vector3(-0.19, sirt - 0.30, oz + 0.02), Vector3(0.14, 0.10, kalca + 0.12), 0.040, Tur.KAYIS))
 	u.append(_s(Vector3(0.19, sirt - 0.30, oz + 0.02), Vector3(-0.14, 0.10, kalca + 0.12), 0.040, Tur.KAYIS))
 	return u
+
+# Sivrilen uzuv: a ucunda yaricap r, b ucunda rb (karakter katmani aradaki yaricapi dogrusal gecirir).
+static func _k(a: Vector3, b: Vector3, r: float, rb: float, tur: int, parlak := 0.0) -> Dictionary:
+	return {"a": a, "b": b, "r": r, "rb": rb, "tur": tur, "parlak": parlak}
+
+# --- Pelerin ---------------------------------------------------------------
+# Yirtik uclu dort dil. Her sovalyede bir "ruzgar" vektoru (yerel: x yan, y ileri, z yukari) yay-sonumleyici
+# ile hedefine gider: kosuda geriye savrulup kalkar, yana kayista ve donuste (dans, savurma) disa acilir,
+# durunca hafifce asip oturur. Durum sovalyenin meta verisinde (_pelerin) durur; pozlar ve sureler degismez.
+static var pelerin_dt := -1.0        # >= 0: sabit zaman adimi (dokum/test); < 0: gercek saat
+# [ust x, boy (m), dalga fazi]; boylar farkli: uc yirtik gorunur
+const _PEL_DIL := [[-0.165, 0.80, 0.0], [-0.055, 0.96, 1.7], [0.055, 0.72, 3.1], [0.165, 0.88, 4.6]]
+const _PEL_YAY := 38.0               # yay sertligi
+const _PEL_SONUM := 7.5              # sonum (biraz az: durunca bir kez asar)
+
+static func _pelerin_ruzgar(s) -> Dictionary:
+	var simdi := Time.get_ticks_usec() * 0.000001
+	var gu = s.get("u")
+	var gv = s.get("v")
+	var gy = s.get("yon")
+	var u0: float = gu if gu != null else 0.0
+	var v0: float = gv if gv != null else 0.0
+	var y0: float = gy if gy != null else 0.0
+	if not s.has_meta("_pelerin"):
+		s.set_meta("_pelerin", {"t": simdi, "u": u0, "v": v0, "yon": y0, "w": Vector3.ZERO,
+				"wh": Vector3.ZERO, "faz": 0.0, "hiz": 0.0})
+	var d: Dictionary = s.get_meta("_pelerin")
+	var dt: float = pelerin_dt if pelerin_dt >= 0.0 else simdi - float(d["t"])
+	d["t"] = simdi
+	dt = clampf(dt, 0.0, 0.1)
+	if dt > 0.0001:
+		var du: float = u0 - float(d["u"])
+		var dv: float = v0 - float(d["v"])
+		if du * du + dv * dv > 4.0:
+			du = 0.0      # isinlanma (yeniden dogma): pelerin savrulmasin
+			dv = 0.0
+		var don: float = wrapf(y0 - float(d["yon"]), -PI, PI) / dt
+		var f := Vector2(cos(y0), sin(y0))
+		var p := Vector2(-f.y, f.x)
+		var ileri := (du * f.x + dv * f.y) / dt
+		var yan := (du * p.x + dv * p.y) / dt
+		var hiz := clampf(Vector2(ileri, yan).length(), 0.0, 8.0)
+		var hedef := Vector3(clampf(-yan * 0.10 - don * 0.07, -0.7, 0.7),
+				-clampf(ileri, -2.0, 8.0) * 0.14 - absf(don) * 0.04,
+				hiz * 0.08 + absf(don) * 0.03)
+		var w: Vector3 = d["w"]
+		var wh: Vector3 = d["wh"]
+		wh += ((hedef - w) * _PEL_YAY - wh * _PEL_SONUM) * dt
+		w += wh * dt
+		d["w"] = w
+		d["wh"] = wh
+		d["hiz"] = lerpf(float(d["hiz"]), hiz, 1.0 - exp(-dt * 6.0))
+		d["faz"] = float(d["faz"]) + dt * (2.2 + float(d["hiz"]) * 1.6)
+	d["u"] = u0
+	d["v"] = v0
+	d["yon"] = y0
+	return d
+
+static func _pelerin(u: Array, d: Dictionary, sirt: float, omuz: float) -> void:
+	var w: Vector3 = d["w"]
+	var faz: float = d["faz"]
+	var dalga := 0.05 + 0.09 * clampf(float(d["hiz"]) / 5.0, 0.0, 1.0)
+	# omuzlarin arkasinda yaka: dillerin ust kismini tek kumas gibi baglar
+	u.append(_k(Vector3(-0.19, sirt - 0.12, omuz + 0.01), Vector3(0.19, sirt - 0.12, omuz + 0.01), 0.072, 0.072, Tur.PELERIN))
+	var yar := [0.095, 0.082, 0.056, 0.012]
+	for dil in _PEL_DIL:
+		var x0: float = dil[0]
+		var parca: float = float(dil[1]) / 3.0
+		var nokta := Vector3(x0, sirt - 0.13, omuz - 0.02)
+		for j in 3:
+			var k := float(j + 1) / 3.0
+			var dal: float = sin(faz * 2.0 - j * 1.25 + float(dil[2])) * dalga * k
+			var yon := Vector3(x0 * 0.55 + dal, -0.20, -1.0) + w * (0.35 + 0.65 * k)
+			yon.z += cos(faz * 2.0 - j * 1.25 + float(dil[2])) * dalga * 0.5 * k
+			yon.y = minf(yon.y, -0.08)       # pelerin daima sirtta: govdenin icine girmez
+			var sonraki := nokta + yon.normalized() * parca
+			u.append(_k(nokta, sonraki, yar[j], yar[j + 1], Tur.PELERIN))
+			nokta = sonraki
 
 # Golge Mahzeni: i = 0 sol kol + kalkan, i = 1 sag kol + kilic.
 # s.vurus_faz: 0 = savurma yok, 0..1 kalkis -> vurus -> toparlanma. s.kalkan_faz: 0..1 itis.
@@ -364,9 +443,9 @@ static func _silahli_kol(u: Array, i: int, s, egim: float, omuz: float, kl: floa
 				el.x += tr
 				el.z += tr * 0.6
 		var dirsek := (omuz_n + el) * 0.5 + Vector3(0.07, -0.06, -0.04)
-		u.append(_s(omuz_n, dirsek, 0.060, Tur.ZIRH))
-		u.append(_s(dirsek, el, 0.053, Tur.ZIRH))
-		u.append(_s(el - kd * 0.06, el + kd * 0.06, 0.064, Tur.KAYIS))
+		u.append(_k(omuz_n, dirsek, 0.062, 0.050, Tur.ZIRH))
+		u.append(_k(dirsek, el, 0.048, 0.066, Tur.ZIRH))
+		u.append(_s(el - kd * 0.06, el + kd * 0.06, 0.062, Tur.KAYIS))
 		# kabza, siper (yan yana), namlu
 		var yan := Vector3(kd.y, -kd.x, 0.0).normalized() if absf(kd.z) < 0.95 else Vector3(1.0, 0.0, 0.0)
 		var siper := el + kd * 0.12
@@ -376,13 +455,13 @@ static func _silahli_kol(u: Array, i: int, s, egim: float, omuz: float, kl: floa
 		var isik = s.get("kilic_isik")
 		var namlu: Dictionary
 		if isik == 2:
-			namlu = _s(el + kd * 0.14, el + kd * 1.16, 0.050, Tur.TAKIM, 1.0)
+			namlu = _k(el + kd * 0.14, el + kd * 1.16, 0.052, 0.014, Tur.TAKIM, 1.0)
 		elif isik == 1:
-			namlu = _s(el + kd * 0.14, el + kd * 1.04, 0.048, Tur.RUN, 1.0)
+			namlu = _k(el + kd * 0.14, el + kd * 1.04, 0.050, 0.012, Tur.RUN, 1.0)
 		elif s.get("guclu") == true:
-			namlu = _s(el + kd * 0.14, el + kd * 1.04, 0.046, Tur.ALTIN, 0.8)
+			namlu = _k(el + kd * 0.14, el + kd * 1.04, 0.048, 0.012, Tur.ALTIN, 0.8)
 		else:
-			namlu = _s(el + kd * 0.14, el + kd * 0.98, 0.038, Tur.CELIK, 0.35)
+			namlu = _k(el + kd * 0.14, el + kd * 0.98, 0.042, 0.010, Tur.CELIK, 0.35)
 		namlu["kilic"] = true      # kilic izi icin (karakter katmani namlunun ucunu izler)
 		u.append(namlu)
 	else:
@@ -397,11 +476,11 @@ static func _silahli_kol(u: Array, i: int, s, egim: float, omuz: float, kl: floa
 		if sv.has("kalkan"):
 			el = (sv["kalkan"] as Vector3) + Vector3(0.0, 0.0, omuz)
 		var dirsek2 := (omuz_n + el) * 0.5 + Vector3(-0.07, -0.05, -0.04)
-		u.append(_s(omuz_n, dirsek2, 0.060, Tur.ZIRH))
-		u.append(_s(dirsek2, el, 0.053, Tur.ZIRH))
+		u.append(_k(omuz_n, dirsek2, 0.062, 0.050, Tur.ZIRH))
+		u.append(_k(dirsek2, el, 0.048, 0.066, Tur.ZIRH))
 		var m := el + Vector3(-0.04, 0.10, 0.02)
-		# Son Savas parry: kalkan yuzu parlar
-		u.append(_s(m - Vector3(0.0, 0.0, 0.20), m + Vector3(0.0, 0.0, 0.20), 0.215, Tur.KALKAN,
+		# kalkan: ust kenari genis, alti sivri (heater). Son Savas parry: kalkan yuzu parlar
+		u.append(_k(m + Vector3(0.0, 0.0, 0.17), m - Vector3(0.0, 0.0, 0.24), 0.205, 0.030, Tur.KALKAN,
 				0.7 if s.durum == "parry" else 0.0))
 		u.append(_s(m + Vector3(0.0, 0.05, -0.02), m + Vector3(0.0, 0.07, 0.02), 0.070, Tur.CELIK, 0.6))
 
