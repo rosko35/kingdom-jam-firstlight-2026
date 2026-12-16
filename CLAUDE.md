@@ -1,5 +1,7 @@
 # Kingdom Jam 2026 - Proje Kurallari
 
+Yeni sohbette once DEVAM_NOTLARI.md'yi oku (son durum, kalici kurallar, acik isler).
+
 4 kisilik takim, 48 saatlik game jam. Teslim: Pazar 18.30. Kurallar icin README.md'ye bak.
 
 ## Teknik
